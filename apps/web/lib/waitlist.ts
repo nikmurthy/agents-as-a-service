@@ -1,5 +1,6 @@
 /**
- * Adds an email to the waitlist in Supabase, with the public (anon) key. The database only lets that key add a row:
+ * Adds an email to the waitlist in Supabase, with the public (anon) key. The site is served by the platform's own
+ * server, which gives out the Supabase address and public key at /admin/config.json (the admin app uses the same). The database only lets that key add a row:
  * it can't read the list, so a duplicate is reported by the database refusing it (409), never by looking it up.
  */
 
@@ -32,14 +33,24 @@ export function looksLikeEmail(email: string) {
   return email.length <= 254 && /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email);
 }
 
+async function supabaseConfig(): Promise<{ url?: string; key?: string }> {
+  try {
+    const res = await fetch("/admin/config.json", { cache: "no-store" });
+    if (!res.ok) return {};
+    const c = (await res.json()) as { supabaseUrl?: string | null; supabaseAnonKey?: string | null };
+    return { url: c.supabaseUrl ?? undefined, key: c.supabaseAnonKey ?? undefined };
+  } catch {
+    return {};
+  }
+}
+
 export async function joinWaitlist(rawEmail: string): Promise<JoinResult> {
   const email = normaliseEmail(rawEmail);
   if (!looksLikeEmail(email)) return "invalid";
 
-  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
-  const key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+  const { url, key } = await supabaseConfig();
   if (!url || !key) {
-    // Local preview without keys: behave as if it worked, so the page can be checked. Never in production.
+    // Local preview (`npm run web:dev`, no platform server): behave as if it worked, so the page can be checked.
     if (process.env.NODE_ENV !== "production") {
       console.info("[waitlist] No Supabase keys set: pretending to save", { email, ...readUtm() });
       await new Promise((r) => setTimeout(r, 600));

@@ -1,6 +1,9 @@
 node_modules
 apps/admin/node_modules
 apps/admin/dist
+apps/web/node_modules
+apps/web/.next
+apps/web/out
 .git
 .github
 .env

@@ -68,7 +68,7 @@ export default function Privacy() {
         <p>We use a small number of companies to run the site. They act only on our instructions:</p>
         <ul>
           <li><strong>Supabase</strong> stores the waitlist, in its London data centre.</li>
-          <li><strong>Vercel</strong> hosts this website. Like any web host, it briefly processes your IP address to deliver the page. [Confirm Vercel&apos;s data location and transfer terms.]</li>
+          <li><strong>Fly.io</strong> runs this website, in its London data centre. Like any web host, it briefly processes your IP address to deliver the page.</li>
           <li><strong>[ANALYTICS TOOL]</strong> counts visits without cookies and without identifying you. [Confirm once chosen.]</li>
           <li><strong>[EMAIL SERVICE]</strong> will send our emails. [Add once chosen.]</li>
         </ul>

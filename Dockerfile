@@ -9,6 +9,14 @@ RUN npm ci
 COPY apps/admin/ ./
 RUN npm run build
 
+# Build the HeyWorkBot website (apps/web) into static files.
+FROM node:22-slim AS web
+WORKDIR /build/apps/web
+COPY apps/web/package.json apps/web/package-lock.json ./
+RUN npm ci
+COPY apps/web/ ./
+RUN npm run build
+
 FROM node:22-slim
 ENV NODE_ENV=production
 WORKDIR /app
@@ -20,6 +28,7 @@ COPY src ./src
 COPY config ./config
 COPY supabase ./supabase
 COPY --from=admin /build/apps/admin/dist ./apps/admin/dist
+COPY --from=web /build/apps/web/out ./apps/web/out
 USER node
 EXPOSE 8080
 CMD ["node", "--import", "tsx", "src/server.ts"]
