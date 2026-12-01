@@ -40,8 +40,9 @@ function SignIn() {
   const submit = (e: FormEvent) => { e.preventDefault(); run(() => auth.signIn(email, password)); };
   return (
     <div className="centre">
+      <div className="wordmark" aria-hidden="true">HeyWork<span>Bot</span></div>
       <form className="card narrow" onSubmit={submit}>
-        <h1>Sign in</h1>
+        <h1>Sign in to HeyWorkBot</h1>
         <label className="field"><span className="label">Email</span>
           <input type="email" autoComplete="username" required value={email} onChange={(e) => setEmail(e.target.value)} /></label>
         <label className="field"><span className="label">Password</span>
@@ -105,7 +106,7 @@ function Shell({ me }: { me: Me }) {
   return (
     <div className="shell">
       <header className="top">
-        <NavLink to="/" className="brand">Admin</NavLink>
+        <NavLink to="/" className="brand" aria-label="HeyWorkBot home">HeyWork<span>Bot</span></NavLink>
         {me.isAdmin && <NavLink to="/map">Map</NavLink>}
         {me.isAdmin && <NavLink to="/agents">Agents</NavLink>}
         {me.isAdmin && <NavLink to="/platform">Keys</NavLink>}

@@ -27,7 +27,7 @@ export function SetupChecklist() {
               <div>
                 {canFix ? <Link to={href}><strong>{s.label}</strong></Link> : <strong>{s.label}</strong>}
                 {s.optional && !s.done && <span className="muted small"> (optional)</span>}
-                {!s.done && <div className="muted small">{s.why}{s.admin && !isAdmin ? " The platform team sorts this out." : ""}{s.key === "active" && s.status === "todo" ? " Use the switch below." : ""}</div>}
+                {!s.done && <div className="muted small">{s.why}{s.admin && !isAdmin ? " The HeyWorkBot team sorts this out." : ""}{s.key === "active" && s.status === "todo" ? " Use the switch below." : ""}</div>}
               </div>
               <span className={`pill ${tone}`}>{word}</span>
             </li>

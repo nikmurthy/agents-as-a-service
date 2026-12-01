@@ -40,7 +40,7 @@ export function Overview() {
           <ErrorNote message={pause.error} />
           {isAdmin
             ? <button className="primary" disabled={pause.busy} onClick={() => pause.run(async () => { await put(`/businesses/${id}/status`, { status: "active" }); location.reload(); })}>Switch on</button>
-            : <p className="note">The platform team switches new businesses on.</p>}
+            : <p className="note">The HeyWorkBot team switches new businesses on.</p>}
         </Card>
       )}
       {canManage && (business.status === "active" || business.status === "paused") && (
