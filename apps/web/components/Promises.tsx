@@ -1,7 +1,7 @@
 const promises = [
   { title: "Traceable", body: "Every step recorded and searchable." },
   { title: "Accountable", body: "You decide what it may do alone." },
-  { title: "Easy", body: "Talk to it, or use WhatsApp. That's it." },
+  { title: "Easy", body: "Talk to it, or open your Inbox. That's it." },
   { title: "Plug and play", body: "Our AI, or bring your own model." },
 ];
 

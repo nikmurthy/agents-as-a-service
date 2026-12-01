@@ -4,7 +4,7 @@ const features = [
   { title: "Plans jobs in a sensible order", body: "Groups work by area, leaves time to travel, fits surveys between jobs and never double-books. You OK the day's plan." },
   { title: "Keeps customers in the loop", body: "Confirmations, a reminder the day before, a heads-up if you're running late, and a thank-you once the job's done." },
   { title: "Chases quotes that go quiet", body: "Polite follow-ups on quotes nobody's answered, so work doesn't slip away while you're busy." },
-  { title: "Knows when to hand over", body: "Complaints, awkward questions and anything outside your rules come straight to you, with a draft ready." },
+  { title: "Knows when to hand over", body: "Complaints, awkward questions and anything outside your rules wait for you in your Inbox, with a draft ready." },
 ];
 
 const channels = ["Gmail & Outlook", "WhatsApp", "Checkatrade", "Website forms", "Instagram & Facebook DMs", "Google Calendar"];
