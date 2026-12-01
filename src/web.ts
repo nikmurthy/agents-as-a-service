@@ -1,12 +1,12 @@
 import { Hono } from "hono";
 import { readFile, stat } from "node:fs/promises";
 import { extname, join, normalize, resolve, sep } from "node:path";
-import { env } from "./env.js";
+import { withAdmin } from "./db.js";
 
 /**
  * The HeyWorkBot website (apps/web, built to plain files by `npm run web:build`), served at the root: heyworkbot.com/
  * and /privacy. Anything that isn't one of its files falls through to the rest of the platform (/admin, /api, webhooks).
- * Sign-ups go straight from the browser to Supabase with the public key, which can only add to the waitlist.
+ * Sign-ups are posted to /waitlist on this server (joinWaitlist), never to Supabase's web API.
  */
 
 const TYPES: Record<string, string> = {
@@ -36,10 +36,9 @@ export function webSite(root: string) {
     for (const p of candidates) if ((found = await file(p))) break;
     if (!found) return next();
 
-    const supabase = env.supabaseUrl ? ` ${new URL(env.supabaseUrl).origin}` : "";
     // Next.js puts small inline scripts and styles in each page; the site has no user content, so they're allowed here.
     c.header("Content-Security-Policy",
-      `default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self'${supabase}; frame-ancestors 'none'; base-uri 'none'; form-action 'self'`);
+      "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'");
     c.header("X-Content-Type-Options", "nosniff");
     c.header("Referrer-Policy", "strict-origin-when-cross-origin");
     c.header("X-Frame-Options", "DENY");
@@ -49,4 +48,35 @@ export function webSite(root: string) {
   });
 
   return site;
+}
+
+// ---------------------------------------------------------------- Waitlist sign-ups
+
+const EMAIL = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
+const tag = (v: unknown) => (typeof v === "string" && v.trim() ? v.trim().slice(0, 100) : null);
+
+/** A few sign-ups a minute from one address is plenty for a person; more is a script. Per server process. */
+const recent = new Map<string, number[]>();
+export function tooMany(ip: string, now = Date.now(), limit = 5, windowMs = 60_000): boolean {
+  const times = (recent.get(ip) ?? []).filter((t) => now - t < windowMs);
+  times.push(now);
+  recent.set(ip, times);
+  if (recent.size > 10_000) recent.clear(); // never grows without bound
+  return times.length > limit;
+}
+
+export type JoinOutcome = "joined" | "invalid";
+
+/**
+ * Adds an email to the waitlist. Someone already on it gets the same answer as a new sign-up, so the form can't be
+ * used to find out who has signed up. Only the email and the link's UTM tags are kept; the database sets the times.
+ * Email addresses are never logged.
+ */
+export async function joinWaitlist(body: Record<string, unknown>): Promise<JoinOutcome> {
+  const email = typeof body.email === "string" ? body.email.trim().toLowerCase() : "";
+  if (!email || email.length > 254 || !EMAIL.test(email)) return "invalid";
+  await withAdmin((db) => db.query(
+    `insert into waitlist (email, utm_source, utm_medium, utm_campaign) values ($1, $2, $3, $4) on conflict (email) do nothing`,
+    [email, tag(body.utm_source), tag(body.utm_medium), tag(body.utm_campaign)]));
+  return "joined";
 }
