@@ -11,6 +11,7 @@ import { googleConnectLink, googleRedirectUri } from "./google-link.js";
 import { whatsappConnectLink } from "./whatsapp-link.js";
 import { admin } from "./admin/routes.js";
 import { adminApp } from "./admin/static.js";
+import { webSite } from "./web.js";
 
 export const app = new Hono();
 
@@ -18,6 +19,8 @@ app.get("/health", (c) => c.json({ ok: true }));
 
 // Admin web app API (Supabase sign-in). See src/admin/.
 app.route("/api", admin);
+// The HeyWorkBot website at the root (heyworkbot.com). Before adminApp, so the site keeps its own headers.
+app.route("/", webSite("./apps/web/out"));
 app.route("/", adminApp);
 
 // ---------------------------------------------------------------- WhatsApp (customers and owners)

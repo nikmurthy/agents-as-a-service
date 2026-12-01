@@ -8,3 +8,4 @@ apps/admin/dist/
 apps/web/.next/
 apps/web/next-env.d.ts
 apps/web/*.tsbuildinfo
+apps/web/out/

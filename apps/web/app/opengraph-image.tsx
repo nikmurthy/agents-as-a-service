@@ -38,3 +38,5 @@ export default async function Image() {
     { ...size, fonts: [{ name: "Inter", data: regular, weight: 400 }, { name: "Inter", data: bold, weight: 700 }] },
   );
 }
+
+export const dynamic = "force-static";
