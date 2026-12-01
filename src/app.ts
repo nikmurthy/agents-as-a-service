@@ -11,7 +11,7 @@ import { googleConnectLink, googleRedirectUri } from "./google-link.js";
 import { whatsappConnectLink } from "./whatsapp-link.js";
 import { admin } from "./admin/routes.js";
 import { adminApp } from "./admin/static.js";
-import { webSite } from "./web.js";
+import { joinWaitlist, tooMany, webSite } from "./web.js";
 
 export const app = new Hono();
 
@@ -21,6 +21,15 @@ app.get("/health", (c) => c.json({ ok: true }));
 app.route("/api", admin);
 // The HeyWorkBot website at the root (heyworkbot.com). Before adminApp, so the site keeps its own headers.
 app.route("/", webSite("./apps/web/out"));
+app.post("/waitlist", async (c) => {
+  const ip = c.req.header("fly-client-ip") ?? (c.req.header("x-forwarded-for") ?? "").split(",")[0].trim();
+  if (tooMany(ip || "unknown")) return c.json({ ok: false, reason: "busy" }, 429);
+  const body = await c.req.json().catch(() => null);
+  if (!body || typeof body !== "object") return c.json({ ok: false, reason: "invalid" }, 400);
+  if ((body as any).company) return c.json({ ok: true }); // the hidden field only bots fill in
+  const r = await joinWaitlist(body as Record<string, unknown>);
+  return r === "joined" ? c.json({ ok: true }) : c.json({ ok: false, reason: "invalid" }, 400);
+});
 app.route("/", adminApp);
 
 // ---------------------------------------------------------------- WhatsApp (customers and owners)

@@ -1,7 +1,6 @@
 /**
- * Adds an email to the waitlist in Supabase, with the public (anon) key. The site is served by the platform's own
- * server, which gives out the Supabase address and public key at /admin/config.json (the admin app uses the same). The database only lets that key add a row:
- * it can't read the list, so a duplicate is reported by the database refusing it (409), never by looking it up.
+ * Adds an email to the waitlist by posting it to the platform's own server (POST /waitlist), which saves it.
+ * The server gives the same answer whether or not the email was already on the list.
  */
 
 export type JoinResult = "joined" | "invalid" | "error";
@@ -33,40 +32,22 @@ export function looksLikeEmail(email: string) {
   return email.length <= 254 && /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email);
 }
 
-async function supabaseConfig(): Promise<{ url?: string; key?: string }> {
-  try {
-    const res = await fetch("/admin/config.json", { cache: "no-store" });
-    if (!res.ok) return {};
-    const c = (await res.json()) as { supabaseUrl?: string | null; supabaseAnonKey?: string | null };
-    return { url: c.supabaseUrl ?? undefined, key: c.supabaseAnonKey ?? undefined };
-  } catch {
-    return {};
-  }
-}
-
 export async function joinWaitlist(rawEmail: string): Promise<JoinResult> {
   const email = normaliseEmail(rawEmail);
   if (!looksLikeEmail(email)) return "invalid";
-
-  const { url, key } = await supabaseConfig();
-  if (!url || !key) {
-    // Local preview (`npm run web:dev`, no platform server): behave as if it worked, so the page can be checked.
-    if (process.env.NODE_ENV !== "production") {
-      console.info("[waitlist] No Supabase keys set: pretending to save", { email, ...readUtm() });
-      await new Promise((r) => setTimeout(r, 600));
-      return "joined";
-    }
-    return "error";
-  }
-
   try {
-    const res = await fetch(`${url}/rest/v1/waitlist`, {
+    const res = await fetch("/waitlist", {
       method: "POST",
-      headers: { apikey: key, Authorization: `Bearer ${key}`, "Content-Type": "application/json", Prefer: "return=minimal" },
+      headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ email, ...readUtm() }),
     });
-    if (res.ok || res.status === 409) return "joined"; // 409: already on the list, which is fine
+    if (res.ok) return "joined";
     if (res.status === 400) return "invalid";
+    // Local preview (`npm run web:dev`, no platform server): behave as if it worked, so the page can be checked.
+    if (res.status === 404 && process.env.NODE_ENV !== "production") {
+      console.info("[waitlist] No platform server: pretending to save", { email, ...readUtm() });
+      return "joined";
+    }
     return "error";
   } catch {
     return "error";

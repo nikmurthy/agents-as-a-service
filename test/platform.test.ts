@@ -85,29 +85,35 @@ test("every table is locked: Row-Level Security on, and Supabase's public API ro
   const granted = (await getPool().query("select table_name, privilege_type from information_schema.role_table_grants where grantee = 'anon' and table_schema = 'public'")).rows;
   assert.deepEqual(granted, [], "tables the anon role can use");
   const cols = (await getPool().query("select table_name, column_name, privilege_type from information_schema.column_privileges where grantee = 'anon' and table_schema = 'public' order by column_name")).rows;
-  assert.deepEqual(cols.map((c) => `${c.table_name}.${c.column_name}:${c.privilege_type}`),
-    ["waitlist.email:INSERT", "waitlist.utm_campaign:INSERT", "waitlist.utm_medium:INSERT", "waitlist.utm_source:INSERT"], "the only thing the public key can do: join the waitlist");
+  assert.deepEqual(cols, [], "columns the anon role can use");
 });
 
-test("waitlist: the public can join once, but can't read the list or backdate consent", async () => {
-  const c = await getPool().connect();
-  const asPublic = async (sql: string, params: unknown[] = []) => {
-    await c.query("begin; set local role anon");
-    try { await c.query(sql, params); await c.query("commit"); return "ok"; }
-    catch (e: any) { await c.query("rollback"); return e.code as string; }
-  };
-  try {
-    assert.equal(await asPublic("insert into waitlist (email, utm_source) values ($1, 'instagram')", ["sam@example.co.uk"]), "ok");
-    assert.equal(await asPublic("insert into waitlist (email) values ($1)", ["sam@example.co.uk"]), "23505", "a second sign-up is refused");
-    assert.equal(await asPublic("insert into waitlist (email) values ($1)", ["Not An Email"]), "23514");
-    assert.equal(await asPublic("insert into waitlist (email, consent_at) values ($1, '2020-01-01')", ["old@example.co.uk"]), "42501", "consent time is the database's");
-    assert.equal(await asPublic("select * from waitlist"), "42501", "nobody outside can read it");
-    assert.equal(await asPublic("delete from waitlist"), "42501");
-  } finally { c.release(); }
-  const rows = (await getPool().query("select email, utm_source, consent_at from waitlist")).rows;
-  assert.equal(rows.length, 1);
+test("waitlist: sign-ups go through our server; a repeat gets the same answer; Supabase's public key can't touch it", async () => {
+  const join = (body: unknown, ip = "203.0.113.7") => app.request("/waitlist", {
+    method: "POST", headers: { "Content-Type": "application/json", "fly-client-ip": ip }, body: JSON.stringify(body) });
+
+  const first = await join({ email: "  Sam@Example.co.uk ", utm_source: "instagram", utm_campaign: "launch" });
+  assert.equal(first.status, 200);
+  const again = await join({ email: "sam@example.co.uk" });
+  assert.equal(again.status, 200, "already on the list: same answer, so nobody can check who signed up");
+  assert.deepEqual(await again.json(), await first.json());
+  assert.equal((await join({ email: "not an email" })).status, 400);
+  assert.equal((await join({ email: "bot@example.co.uk", company: "Acme" })).status, 200, "the bot trap says yes...");
+
+  const rows = (await getPool().query("select email, utm_source, utm_campaign, consent_at from waitlist")).rows;
+  assert.deepEqual(rows.map((r) => r.email), ["sam@example.co.uk"], "...but saves nothing");
   assert.equal(rows[0].utm_source, "instagram");
   assert.ok(rows[0].consent_at);
+
+  for (let i = 0; i < 5; i++) await join({ email: `p${i}@example.co.uk` }, "198.51.100.9");
+  assert.equal((await join({ email: "p6@example.co.uk" }, "198.51.100.9")).status, 429, "too many from one address");
+
+  const c = await getPool().connect();
+  try {
+    await c.query("begin; set local role anon");
+    await assert.rejects(c.query("insert into waitlist (email) values ('x@example.co.uk')"), /permission denied/);
+    await c.query("rollback");
+  } finally { c.release(); }
 });
 
 test("owner connects Google through the signed link", async () => {
