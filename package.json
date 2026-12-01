@@ -17,7 +17,10 @@
     "prod:data": "bws run --project-id \"$BWS_PROJECT_ID\" -- tsx src/cli/data.ts",
     "admin:install": "npm install --prefix apps/admin",
     "admin:build": "npm run build --prefix apps/admin",
-    "admin:dev": "npm run dev --prefix apps/admin"
+    "admin:dev": "npm run dev --prefix apps/admin",
+    "web:install": "npm install --prefix apps/web",
+    "web:dev": "npm run dev --prefix apps/web",
+    "web:build": "npm run build --prefix apps/web"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^0.60.0",
