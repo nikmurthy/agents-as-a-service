@@ -35,7 +35,7 @@ export function shortWhen(d: Date | string, tz: string, withTime = true): string
 export async function feed(db: Db, tz: string, opts: { limit?: number; before?: number } = {}): Promise<FeedItem[]> {
   const rows = await many<any>(db,
     `select a.id, a.at, a.actor, a.action, a.entity, a.entity_id, a.detail,
-       coalesce(m.name, case when a.actor like 'admin:%' then 'The platform team' end) as actor_name,
+       coalesce(m.name, case when a.actor like 'admin:%' then 'The HeyWorkBot team' end) as actor_name,
        d.kind as draft_kind, d.category, d.reply_route, d.auto_sent, d.conversation_id as draft_conv,
        coalesce(dc.name, hc.name, mc.name, cc.name) as customer,
        h.start_at, h.expires_at, h.service, h.conversation_id as hold_conv, h.status as hold_status,

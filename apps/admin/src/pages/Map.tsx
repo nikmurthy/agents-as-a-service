@@ -253,7 +253,7 @@ export function WorkforceMap() {
   return (
     <section className="map">
       <div className="map-head">
-        <div className="eyebrow">Agents as a Service · live map</div>
+        <div className="eyebrow">HeyWorkBot · live map</div>
         <h1>Agent workforce map</h1>
         <p className="lead">Left: what people want done. Middle: the services that do it, in the order a message flows through them. Right: the infrastructure underneath, shared by every business. The colour is the block's role on the map; the line under each block is what's running today, across every business over the last 7 days.</p>
         <div className="legend">

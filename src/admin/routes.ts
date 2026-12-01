@@ -173,7 +173,7 @@ admin.put("/businesses/:id/status", async (c) => {
   if (!current) throw notFound();
   if (role !== "admin") {
     if (status === "closed" || !["active", "paused"].includes(current.status)) {
-      throw new HTTPException(403, { message: "Ask the platform team to change this" });
+      throw new HTTPException(403, { message: "Ask the HeyWorkBot team to change this" });
     }
   }
   await setTenantStatus(tenantId, status as "active" | "paused");
