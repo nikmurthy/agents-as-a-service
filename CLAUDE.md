@@ -20,3 +20,12 @@ Multi-tenant platform: each business is a tenant. Keep to these rules in every c
 ## Testing
 - `npm run typecheck` and `npm test` must pass. Tests wipe the database in TEST_DATABASE_URL: never point it at a real one.
 - External APIs (Google, WhatsApp) go through `clients` in `src/integrations/index.ts` so tests can use fakes.
+
+## Brand: HeyWorkBot
+The platform is being rebranded HeyWorkBot. The approved look is `design/landing.html`; match it (layout, copy, colours, fonts, spacing) unless the owner asks for a change.
+- Name HeyWorkBot. The wordmark is "HeyWork" in ink (#0F2A24) and "Bot" in green (#1F7A5C), bold, letter-spacing -0.03em.
+- Domain always lowercase: heyworkbot.com. Wake word: "Hey WorkBot"; the assistant on its own is "WorkBot".
+- Tone: warm, plain UK English, no jargon.
+- Fonts: Inter for everything; IBM Plex Mono for timestamps, job numbers and step numbers.
+- Colours: ink #0F2A24, green #1F7A5C, mint #8FD6B4 (on dark panels), background #F4F6F3, cards #FFFFFF. Body text #3E4C48, muted #5A6662, nav #23332F; on dark: #E4EEEA, muted #C9D8D2. Borders #DDE3DF (section rules), #E1E6E2 (cards), #C9D2CD (inputs), #D5DBD7 (secondary buttons).
+- Keep `[PRICE]` and `[X]` until the owner gives real numbers. No invented stats, testimonials or logos. Ask before adding pages or paid tools.

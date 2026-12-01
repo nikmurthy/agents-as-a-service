@@ -5,3 +5,6 @@ node_modules/
 *.log
 apps/admin/dist/
 .DS_Store
+apps/web/.next/
+apps/web/next-env.d.ts
+apps/web/*.tsbuildinfo

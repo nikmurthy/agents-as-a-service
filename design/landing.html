@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>HeyWorkBot — Waitlist</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=IBM+Plex+Mono:wght@400;500&amp;display=swap">
+<style>
+body{margin:0}
+a{color:#1F7A5C}a:hover{color:#0F2A24}
+button,input{font-family:inherit}
+</style>
+</head>
+<body>
+<div style="background: #F4F6F3; font-family: Inter, sans-serif; color: #0F2A24; min-height: 100vh">
+  <div style="max-width: 1120px; margin: 0 auto; padding: 0 24px; display: flex; flex-direction: column">
+    <header style="display: flex; justify-content: space-between; align-items: center; padding: 24px 0; flex-wrap: wrap; gap: 12px">
+      <a href="#" aria-label="HeyWorkBot home" style="font-size: 24px; font-weight: 700; letter-spacing: -0.03em; text-decoration: none; color: #0F2A24">HeyWork<span style="color: #1F7A5C">Bot</span></a>
+      <nav style="display: flex; gap: 24px; align-items: center; flex-wrap: wrap; font-size: 15px">
+        <a href="#d-what" style="color: #23332F; text-decoration: none">What it does</a>
+        <a href="#d-audit" style="color: #23332F; text-decoration: none">Audit trail</a>
+        <a href="#d-pricing" style="color: #23332F; text-decoration: none">Pricing</a>
+        <a href="#d-join" style="background: #0F2A24; color: #FFFFFF; text-decoration: none; padding: 12px 18px; border-radius: 10px; font-weight: 600">Join the waitlist</a>
+      </nav>
+    </header>
+
+    <section style="display: flex; flex-wrap: wrap; gap: 48px; align-items: center; padding: 56px 0 72px">
+      <div style="flex: 1 1 480px; min-width: 0; display: flex; flex-direction: column; gap: 22px">
+        <span style="font-size: 13px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: #1F7A5C">AI agents for one-to-three person businesses</span>
+        <h1 style="margin: 0; font-size: 58px; line-height: 1.03; letter-spacing: -0.03em; font-weight: 700">Handles things the way you would, and checks in when it counts.</h1>
+        <p style="margin: 0; font-size: 19px; line-height: 1.5; color: #3E4C48; max-width: 540px">HeyWorkBot picks up how you reply, how you plan your day and what your rules are. Then it gets on with the everyday stuff — and brings you in on anything tricky.</p>
+        <form id="d-join" style="display: flex; flex-wrap: wrap; gap: 10px; max-width: 540px">
+          <label for="d-email" style="position: absolute; width: 1px; height: 1px; overflow: hidden">Email address</label>
+          <input id="d-email" type="email" placeholder="you@yourbusiness.co.uk" style="flex: 1 1 240px; height: 52px; padding: 0 16px; border: 1px solid #C9D2CD; border-radius: 10px; font-size: 16px; background: #FFFFFF; color: #0F2A24">
+          <button type="submit" style="height: 52px; padding: 0 22px; border: 0; border-radius: 10px; background: #1F7A5C; color: #FFFFFF; font-size: 16px; font-weight: 600; cursor: pointer">Join the waitlist</button>
+        </form>
+        <span style="font-size: 14px; color: #5A6662">First five jobs free. No card needed.</span>
+      </div>
+      <div style="flex: 1 1 380px; min-width: 0; background: #0F2A24; color: #FFFFFF; border-radius: 24px; padding: 28px; display: flex; flex-direction: column; gap: 16px">
+        <span style="font-size: 12px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: #8FD6B4">You, from the van</span>
+        <p style="margin: 0; font-size: 22px; line-height: 1.3; font-weight: 600">"Hey WorkBot, anything I need to deal with this morning?"</p>
+        <span style="font-size: 12px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: #8FD6B4">WorkBot</span>
+        <p style="margin: 0; font-size: 16px; line-height: 1.5; color: #E4EEEA">Two. A quote for Sarah, written how you'd say it, and Wednesday's plan — Henleaze first, then Redland. Nine other enquiries answered and three bookings made. It's all in your audit log.</p>
+        <div style="display: flex; align-items: center; gap: 4px; height: 20px; padding-top: 4px" aria-hidden="true"><span style="width: 4px; height: 8px; background: #8FD6B4; border-radius: 2px"></span><span style="width: 4px; height: 16px; background: #8FD6B4; border-radius: 2px"></span><span style="width: 4px; height: 12px; background: #8FD6B4; border-radius: 2px"></span><span style="width: 4px; height: 20px; background: #8FD6B4; border-radius: 2px"></span><span style="width: 4px; height: 10px; background: #8FD6B4; border-radius: 2px"></span><span style="width: 4px; height: 14px; background: #8FD6B4; border-radius: 2px"></span></div>
+      </div>
+    </section>
+
+    <section id="d-what" style="padding: 64px 0; border-top: 1px solid #DDE3DF; display: flex; flex-direction: column; gap: 28px">
+      <div style="display: flex; flex-direction: column; gap: 8px"><h2 style="margin: 0; font-size: 36px; letter-spacing: -0.02em">What WorkBot does</h2><p style="margin: 0; color: #3E4C48; font-size: 17px; max-width: 680px">Your front office, without the hire. For each task you choose: let it act alone, draft it for your OK, or pass it straight to you.</p></div>
+      <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 16px">
+        <div style="background: #FFFFFF; border: 1px solid #E1E6E2; border-radius: 16px; padding: 24px; display: flex; flex-direction: column; gap: 10px"><span style="font-family: 'IBM Plex Mono', monospace; font-size: 13px; color: #1F7A5C">01</span><h3 style="margin: 0; font-size: 20px">Sounds like you</h3><p style="margin: 0; color: #3E4C48; line-height: 1.5; font-size: 15px">It learns your tone from the messages you've already sent: how you say hello, how you talk about price, the words you use. Customers hear from you, not a bot.</p></div>
+        <div style="background: #FFFFFF; border: 1px solid #E1E6E2; border-radius: 16px; padding: 24px; display: flex; flex-direction: column; gap: 10px"><span style="font-family: 'IBM Plex Mono', monospace; font-size: 13px; color: #1F7A5C">02</span><h3 style="margin: 0; font-size: 20px">Answers every enquiry</h3><p style="margin: 0; color: #3E4C48; line-height: 1.5; font-size: 15px">Prices, availability, “do you do…?” — answered from your rates and FAQs on whichever channel they used. It asks for photos or measurements when it needs them.</p></div>
+        <div style="background: #FFFFFF; border: 1px solid #E1E6E2; border-radius: 16px; padding: 24px; display: flex; flex-direction: column; gap: 10px"><span style="font-family: 'IBM Plex Mono', monospace; font-size: 13px; color: #1F7A5C">03</span><h3 style="margin: 0; font-size: 20px">Plans jobs in a sensible order</h3><p style="margin: 0; color: #3E4C48; line-height: 1.5; font-size: 15px">Groups work by area, leaves time to travel, fits surveys between jobs and never double-books. You OK the day's plan.</p></div>
+        <div style="background: #FFFFFF; border: 1px solid #E1E6E2; border-radius: 16px; padding: 24px; display: flex; flex-direction: column; gap: 10px"><span style="font-family: 'IBM Plex Mono', monospace; font-size: 13px; color: #1F7A5C">04</span><h3 style="margin: 0; font-size: 20px">Keeps customers in the loop</h3><p style="margin: 0; color: #3E4C48; line-height: 1.5; font-size: 15px">Confirmations, a reminder the day before, a heads-up if you're running late, and a thank-you once the job's done.</p></div>
+        <div style="background: #FFFFFF; border: 1px solid #E1E6E2; border-radius: 16px; padding: 24px; display: flex; flex-direction: column; gap: 10px"><span style="font-family: 'IBM Plex Mono', monospace; font-size: 13px; color: #1F7A5C">05</span><h3 style="margin: 0; font-size: 20px">Chases quotes that go quiet</h3><p style="margin: 0; color: #3E4C48; line-height: 1.5; font-size: 15px">Polite follow-ups on quotes nobody's answered, so work doesn't slip away while you're busy.</p></div>
+        <div style="background: #FFFFFF; border: 1px solid #E1E6E2; border-radius: 16px; padding: 24px; display: flex; flex-direction: column; gap: 10px"><span style="font-family: 'IBM Plex Mono', monospace; font-size: 13px; color: #1F7A5C">06</span><h3 style="margin: 0; font-size: 20px">Knows when to hand over</h3><p style="margin: 0; color: #3E4C48; line-height: 1.5; font-size: 15px">Complaints, awkward questions and anything outside your rules come straight to you, with a draft ready.</p></div>
+      </div>
+      <div style="display: flex; flex-wrap: wrap; gap: 8px; align-items: center; font-size: 14px; color: #3E4C48">
+        <span style="font-weight: 600; color: #0F2A24; padding-right: 4px">Works with</span>
+        <span style="background: #FFFFFF; border: 1px solid #E1E6E2; padding: 6px 12px; border-radius: 16px">Gmail &amp; Outlook</span>
+        <span style="background: #FFFFFF; border: 1px solid #E1E6E2; padding: 6px 12px; border-radius: 16px">WhatsApp</span>
+        <span style="background: #FFFFFF; border: 1px solid #E1E6E2; padding: 6px 12px; border-radius: 16px">Checkatrade</span>
+        <span style="background: #FFFFFF; border: 1px solid #E1E6E2; padding: 6px 12px; border-radius: 16px">Website forms</span>
+        <span style="background: #FFFFFF; border: 1px solid #E1E6E2; padding: 6px 12px; border-radius: 16px">Instagram &amp; Facebook DMs</span>
+        <span style="background: #FFFFFF; border: 1px solid #E1E6E2; padding: 6px 12px; border-radius: 16px">Google Calendar</span>
+      </div>
+    </section>
+
+    <section id="d-audit" style="padding: 64px 0; border-top: 1px solid #DDE3DF; display: flex; flex-wrap: wrap; gap: 48px; align-items: flex-start">
+      <div style="flex: 1 1 360px; min-width: 0; display: flex; flex-direction: column; gap: 16px">
+        <h2 style="margin: 0; font-size: 36px; letter-spacing: -0.02em; line-height: 1.1">A full audit trail, in plain English</h2>
+        <p style="margin: 0; color: #3E4C48; font-size: 17px; line-height: 1.55">Every job keeps a record of each step: which agent acted, what it checked, which of your rules it followed, what you changed, and when it was sent. Export it any time — for a dispute, or a customer asking what data you hold.</p>
+        <div style="display: flex; flex-direction: column; gap: 8px; font-size: 15px; color: #23332F">
+          <span>✓ Who did it — an agent or you</span>
+          <span>✓ What it used, and how long it's kept</span>
+          <span>✓ Your voice instructions, written out</span>
+          <span>✓ Spot-checks by a real person</span>
+        </div>
+      </div>
+      <div style="flex: 1 1 420px; min-width: 0; background: #FFFFFF; border: 1px solid #E1E6E2; border-radius: 20px; padding: 24px; display: flex; flex-direction: column; gap: 12px; box-shadow: 0 24px 48px -24px rgba(15,42,36,0.25)">
+        <div style="display: flex; justify-content: space-between; align-items: center"><span style="font-weight: 600">Enquiry → booking · Sarah P.</span><span style="font-family: 'IBM Plex Mono', monospace; font-size: 12px; color: #5A6662">Job #0142</span></div>
+        <div style="display: flex; flex-direction: column; gap: 9px; font-family: 'IBM Plex Mono', monospace; font-size: 13px; color: #3E4C48">
+          <div style="display: flex; gap: 12px"><span style="color: #5A6662">07:42</span><span>Checkatrade message received</span></div>
+          <div style="display: flex; gap: 12px"><span style="color: #5A6662">07:42</span><span>Triage: new enquiry → draft for OK</span></div>
+          <div style="display: flex; gap: 12px"><span style="color: #5A6662">07:42</span><span>Calendar: Tue 9am free</span></div>
+          <div style="display: flex; gap: 12px"><span style="color: #5A6662">07:42</span><span>Draft v1 · rate card v3 · price as range</span></div>
+          <div style="display: flex; gap: 12px"><span style="color: #5A6662">08:03</span><span style="color: #0F2A24">Owner (voice): "make it Wednesday"</span></div>
+          <div style="display: flex; gap: 12px"><span style="color: #5A6662">08:04</span><span style="color: #1F7A5C">Owner approved → sent</span></div>
+          <div style="display: flex; gap: 12px"><span style="color: #5A6662">08:19</span><span style="color: #1F7A5C">Booked Wed 9am · reminder set</span></div>
+        </div>
+        <button style="align-self: flex-start; height: 40px; padding: 0 14px; border: 1px solid #D5DBD7; border-radius: 10px; background: #FFFFFF; color: #0F2A24; font-size: 14px; font-weight: 600; cursor: pointer">Export trail</button>
+      </div>
+    </section>
+
+    <section style="padding: 64px 0; border-top: 1px solid #DDE3DF; display: flex; flex-direction: column; gap: 28px">
+      <h2 style="margin: 0; font-size: 36px; letter-spacing: -0.02em">Built on four promises</h2>
+      <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 1px; background: #DDE3DF; border: 1px solid #DDE3DF; border-radius: 16px; overflow: hidden">
+        <div style="background: #FFFFFF; padding: 24px; display: flex; flex-direction: column; gap: 8px"><h3 style="margin: 0; font-size: 18px">Traceable</h3><p style="margin: 0; color: #3E4C48; line-height: 1.5; font-size: 15px">Every step recorded and searchable.</p></div>
+        <div style="background: #FFFFFF; padding: 24px; display: flex; flex-direction: column; gap: 8px"><h3 style="margin: 0; font-size: 18px">Accountable</h3><p style="margin: 0; color: #3E4C48; line-height: 1.5; font-size: 15px">You decide what it may do alone.</p></div>
+        <div style="background: #FFFFFF; padding: 24px; display: flex; flex-direction: column; gap: 8px"><h3 style="margin: 0; font-size: 18px">Easy</h3><p style="margin: 0; color: #3E4C48; line-height: 1.5; font-size: 15px">Talk to it, or use WhatsApp. That's it.</p></div>
+        <div style="background: #FFFFFF; padding: 24px; display: flex; flex-direction: column; gap: 8px"><h3 style="margin: 0; font-size: 18px">Plug and play</h3><p style="margin: 0; color: #3E4C48; line-height: 1.5; font-size: 15px">Our AI, or bring your own model.</p></div>
+      </div>
+    </section>
+
+    <section id="d-pricing" style="padding: 64px 0; border-top: 1px solid #DDE3DF; display: flex; flex-direction: column; gap: 28px">
+      <div style="display: flex; flex-direction: column; gap: 8px"><h2 style="margin: 0; font-size: 36px; letter-spacing: -0.02em">Two simple plans</h2><p style="margin: 0; color: #3E4C48; font-size: 17px">A job is one whole enquiry conversation, start to finish. Your first five are free.</p></div>
+      <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 20px">
+        <div style="background: #FFFFFF; border: 1px solid #E1E6E2; border-radius: 16px; padding: 28px; display: flex; flex-direction: column; gap: 12px"><h3 style="margin: 0; font-size: 20px">Bring your own model</h3><span style="font-size: 36px; font-weight: 700">[PRICE]<span style="font-size: 16px; font-weight: 500; color: #5A6662"> / month</span></span><p style="margin: 0; color: #3E4C48; line-height: 1.5">Your AI account or self-hosted model. We run the agents, channels and audit trail.</p></div>
+        <div style="background: #0F2A24; color: #FFFFFF; border-radius: 16px; padding: 28px; display: flex; flex-direction: column; gap: 12px"><h3 style="margin: 0; font-size: 20px">AI included</h3><span style="font-size: 36px; font-weight: 700">[PRICE]<span style="font-size: 16px; font-weight: 500; color: #C9D8D2"> / month</span></span><p style="margin: 0; color: #C9D8D2; line-height: 1.5">Everything set up for you, up to [X] jobs a month.</p></div>
+      </div>
+    </section>
+
+    <section style="margin: 24px 0 64px; background: #0F2A24; color: #FFFFFF; border-radius: 24px; padding: 56px 40px; display: flex; flex-direction: column; gap: 20px; align-items: flex-start">
+      <h2 style="margin: 0; font-size: 40px; letter-spacing: -0.02em; max-width: 680px">Let WorkBot answer. You stay in charge.</h2>
+      <form style="display: flex; flex-wrap: wrap; gap: 10px; width: 100%; max-width: 520px">
+        <label for="d-email2" style="position: absolute; width: 1px; height: 1px; overflow: hidden">Email address</label>
+        <input id="d-email2" type="email" placeholder="you@yourbusiness.co.uk" style="flex: 1 1 240px; height: 52px; padding: 0 16px; border: 0; border-radius: 10px; font-size: 16px">
+        <button type="submit" style="height: 52px; padding: 0 22px; border: 0; border-radius: 10px; background: #8FD6B4; color: #0F2A24; font-size: 16px; font-weight: 700; cursor: pointer">Join the waitlist</button>
+      </form>
+    </section>
+
+    <footer style="padding: 24px 0 40px; display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px; font-size: 14px; color: #5A6662">
+      <span>Data hosted in London · UK GDPR · People are told when they're talking to AI</span>
+      <span>© 2026 heyworkbot.com</span>
+    </footer>
+  </div>
+</div>
+</body>
+</html>

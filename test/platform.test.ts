@@ -84,6 +84,30 @@ test("every table is locked: Row-Level Security on, and Supabase's public API ro
   assert.deepEqual(open, [], "tables without Row-Level Security");
   const granted = (await getPool().query("select table_name, privilege_type from information_schema.role_table_grants where grantee = 'anon' and table_schema = 'public'")).rows;
   assert.deepEqual(granted, [], "tables the anon role can use");
+  const cols = (await getPool().query("select table_name, column_name, privilege_type from information_schema.column_privileges where grantee = 'anon' and table_schema = 'public' order by column_name")).rows;
+  assert.deepEqual(cols.map((c) => `${c.table_name}.${c.column_name}:${c.privilege_type}`),
+    ["waitlist.email:INSERT", "waitlist.utm_campaign:INSERT", "waitlist.utm_medium:INSERT", "waitlist.utm_source:INSERT"], "the only thing the public key can do: join the waitlist");
+});
+
+test("waitlist: the public can join once, but can't read the list or backdate consent", async () => {
+  const c = await getPool().connect();
+  const asPublic = async (sql: string, params: unknown[] = []) => {
+    await c.query("begin; set local role anon");
+    try { await c.query(sql, params); await c.query("commit"); return "ok"; }
+    catch (e: any) { await c.query("rollback"); return e.code as string; }
+  };
+  try {
+    assert.equal(await asPublic("insert into waitlist (email, utm_source) values ($1, 'instagram')", ["sam@example.co.uk"]), "ok");
+    assert.equal(await asPublic("insert into waitlist (email) values ($1)", ["sam@example.co.uk"]), "23505", "a second sign-up is refused");
+    assert.equal(await asPublic("insert into waitlist (email) values ($1)", ["Not An Email"]), "23514");
+    assert.equal(await asPublic("insert into waitlist (email, consent_at) values ($1, '2020-01-01')", ["old@example.co.uk"]), "42501", "consent time is the database's");
+    assert.equal(await asPublic("select * from waitlist"), "42501", "nobody outside can read it");
+    assert.equal(await asPublic("delete from waitlist"), "42501");
+  } finally { c.release(); }
+  const rows = (await getPool().query("select email, utm_source, consent_at from waitlist")).rows;
+  assert.equal(rows.length, 1);
+  assert.equal(rows[0].utm_source, "instagram");
+  assert.ok(rows[0].consent_at);
 });
 
 test("owner connects Google through the signed link", async () => {
