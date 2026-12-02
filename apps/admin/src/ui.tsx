@@ -14,10 +14,10 @@ export function useLoad<T>(load: () => Promise<T>, deps: unknown[]) {
   return { data, error, loading, reload: run };
 }
 
-export function Page({ title, children, actions }: { title: string; children: ReactNode; actions?: ReactNode }) {
+export function Page({ title, children, actions, eyebrow }: { title: string; children: ReactNode; actions?: ReactNode; eyebrow?: string }) {
   return (
     <section>
-      <div className="page-head"><h1>{title}</h1>{actions}</div>
+      <div className="page-head"><div className="page-title">{eyebrow && <span className="mono">{eyebrow}</span>}<h1>{title}</h1></div>{actions}</div>
       {children}
     </section>
   );
@@ -76,3 +76,6 @@ export function Status({ value }: { value: string }) {
 
 export const when = (iso?: string | null) =>
   iso ? new Date(iso).toLocaleString("en-GB", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }) : "";
+
+/** Today, the way the landing page writes it: "Tuesday 2 December". */
+export const today = () => new Date().toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long" });

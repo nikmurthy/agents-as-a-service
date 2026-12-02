@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { Link, useParams, useSearchParams } from "react-router-dom";
 import { get, post, put } from "../api";
 import { useBiz } from "../ctx";
-import { Card, Empty, ErrorNote, Loading, Page, Status, useAction, useLoad, when } from "../ui";
+import { Card, Empty, ErrorNote, Loading, Page, Status, today, useAction, useLoad, when } from "../ui";
 
 const CHANNEL: Record<string, string> = { whatsapp: "WhatsApp", email: "email", checkatrade: "Checkatrade", checkatrade_message: "Checkatrade", web_form: "website form", sms: "text", phone: "phone" };
 const ROUTE: Record<string, string> = { whatsapp: "WhatsApp", email: "email", checkatrade_message: "Checkatrade (paste in)", sms: "text (send yourself)", phone: "phone call" };
@@ -13,7 +13,7 @@ export function Inbox() {
   const waiting = params.get("waiting") === "1";
   const { data, error, loading } = useLoad(() => get(`/businesses/${id}/conversations${waiting ? "?waiting=1" : ""}`), [id, waiting]);
   return (
-    <Page title="Inbox" actions={
+    <Page title="Inbox" eyebrow={today()} actions={
       <label className="check"><input type="checkbox" checked={waiting} onChange={(e) => setParams(e.target.checked ? { waiting: "1" } : {})} /> Only replies waiting for you</label>}>
       {data && (data.needsYou > 0
         ? <p className="note warn" role="status"><strong>{data.needsYou} {data.needsYou === 1 ? "customer needs" : "customers need"} you</strong>: a reply is written and waiting for you to approve, change or replace.</p>

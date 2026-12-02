@@ -139,6 +139,7 @@ Changes arrive as pull requests. To release one:
 
 | # | Date | What changed |
 |---|---|---|
+| 28 | 2 Dec 2026 | **New panel design** (from the "HeyWorkBot panels" Claude Design canvas): a sidebar in place of the top bar and tabs. It's light in the client panel and ink with a mint **Team** tag in the team panel, and becomes a bar across the top on a phone. The sidebar shows the business and its status, and the Inbox count. New sign-in pages (client: the form beside WorkBot; team: all ink, two steps with the two-factor check). Larger headings, 16px cards and 52px main buttons, as on the website. |
 | 27 | 2 Dec 2026 | **Two panels:** the team panel at /admin/ (platform admins only) and the client panel at /app/ (business owners and staff), both in the HeyWorkBot brand. The website header has a **Sign in** link to /app/. |
 | 26 | 2 Dec 2026 | **Full privacy notice** for heyworkbot.com, written from what the site does (what is collected and why, legal reasons, who handles it, how long it is kept, rights). Only the business details remain to fill in. **Footer** now says "You decide what gets sent" (it promised AI disclosure, which the platform doesn't do). |
 | 25 | 2 Dec 2026 | **Website visit counts with PostHog** (EU Cloud): page views and `waitlist_joined` (with which form and the link's UTM tags, never the email). No cookies or device storage, no recordings, Do Not Track respected. The key comes from the `POSTHOG_KEY` setting via `/analytics.json`; without it there are no analytics. Privacy notice updated. |
@@ -342,7 +343,7 @@ The tests wipe that database. They run whole journeys against real Postgres, wit
 - **Live:** release #26 (full privacy notice, new footer) is deployed to heyworkbot.com.
 - **Privacy notice still needs, from the owner:** the legal or company name and registered address, the ICO registration number, the contact email for privacy requests, and confirmation that the Supabase, Fly and PostHog agreements include the UK safeguards for data sent abroad. Once these are in, remove the "Nearly final" banner from `/privacy`.
 - **Owner to do:** set PostHog data retention to 12 months (Settings → Project), as the notice promises.
-- **Two panels (pull request "Two panels", branch `two-panels`):** heyworkbot.com/admin/ is the team panel (platform admins only) and heyworkbot.com/app/ is the client panel for business owners and staff. The website header has a "Sign in" link to /app/. Once it's merged: run **Deploy production**. No migration is needed.
+- **Two panels, live (#27, #28):** heyworkbot.com/admin/ is the team panel (platform admins only) and heyworkbot.com/app/ is the client panel for business owners and staff, both in the new design. The design canvas is "HeyWorkBot panels" in Claude Design (claude.ai/artifact/L7pJ7iVnWP8LyYXNrkRkhx). Screens not drawn there (Bookings, Flows, Settings, Map, Agents, Keys) use the same sidebar and card styles.
 
 ## Next build
 

@@ -1,8 +1,9 @@
-import { useState, type FormEvent } from "react";
-import { Navigate, NavLink, Outlet, Route, Routes, useNavigate, useParams } from "react-router-dom";
+import { useState, type FormEvent, type ReactNode } from "react";
+import { Navigate, NavLink, Outlet, Route, Routes, useLocation, useMatch, useNavigate, useOutletContext, useParams } from "react-router-dom";
 import { useAuth } from "./auth";
 import { get } from "./api";
-import { ErrorNote, Loading, Status, useAction, useLoad } from "./ui";
+import { ErrorNote, Loading, useAction, useLoad } from "./ui";
+import { Icon, type IconName } from "./icons";
 import { Businesses } from "./pages/Businesses";
 import { Overview } from "./pages/Overview";
 import { Inbox, Conversation } from "./pages/Inbox";
@@ -34,54 +35,93 @@ export function App() {
   return <Signed />;
 }
 
+// The sign-in pages, the two-factor step and the "wrong panel" notes share one frame:
+// the client panel is light with WorkBot beside the form, the team panel is all ink.
+function AuthFrame({ children, voice }: { children: ReactNode; voice?: boolean }) {
+  const team = panel === "team";
+  return (
+    <div className={`auth ${team ? "team" : "client"}`}>
+      <div className="auth-wrap">
+        <header className="auth-top">
+          <span className="auth-brand">
+            <a href="/" className="brand" aria-label="HeyWorkBot home">HeyWork<span>Bot</span></a>
+            {team && <span className="team-tag">Team</span>}
+          </span>
+          {team ? <span className="mono">heyworkbot.com/admin</span> : <a href="/">Back to heyworkbot.com</a>}
+        </header>
+        <section className="auth-body">
+          {children}
+          {voice && !team && (
+            <aside className="voice" aria-label="What WorkBot sounds like">
+              <span className="eyebrow">You, from the van</span>
+              <p className="voice-q">"Hey WorkBot, anything I need to deal with this morning?"</p>
+              <span className="eyebrow">WorkBot</span>
+              <p className="voice-a">Two. A quote for Sarah, written how you'd say it, and Wednesday's plan. Everything else is answered, and it's all in What happened.</p>
+              <span className="bars" aria-hidden="true"><i /><i /><i /><i /><i /><i /></span>
+            </aside>
+          )}
+        </section>
+        <footer className="auth-foot">
+          <span>Data hosted in London · UK GDPR{team ? "" : " · You decide what gets sent"}</span>
+          <span>© 2026 heyworkbot.com</span>
+        </footer>
+      </div>
+    </div>
+  );
+}
+
 function SignIn() {
   const auth = useAuth();
   const { busy, error, run } = useAction();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const team = panel === "team";
   const submit = (e: FormEvent) => { e.preventDefault(); run(() => auth.signIn(email, password)); };
   return (
-    <div className="centre">
-      <div className="wordmark" aria-hidden="true">HeyWork<span>Bot</span></div>
-      <form className="card narrow" onSubmit={submit}>
-        <h1>{panel === "team" ? "HeyWorkBot team sign-in" : "Sign in to HeyWorkBot"}</h1>
-        <label className="field"><span className="label">Email</span>
+    <AuthFrame voice>
+      <form className="auth-card" onSubmit={submit}>
+        <div className="auth-head">
+          <span className="mono">{team ? "Step 1 of 2" : "heyworkbot.com/app"}</span>
+          <h1>{team ? "HeyWorkBot team sign-in" : "Sign in to your business"}</h1>
+          {team && <p>For the HeyWorkBot team only. Every change you make goes in the audit log with your name.</p>}
+        </div>
+        <label className="field"><span className="label">Email address</span>
           <input type="email" autoComplete="username" required value={email} onChange={(e) => setEmail(e.target.value)} /></label>
         <label className="field"><span className="label">Password</span>
           <input type="password" autoComplete="current-password" required value={password} onChange={(e) => setPassword(e.target.value)} /></label>
         <ErrorNote message={error} />
-        <button className="primary" disabled={busy}>{busy ? "Signing in…" : "Sign in"}</button>
+        <button className={team ? "primary ink" : "primary"} disabled={busy}>{busy ? "Signing in…" : team ? "Continue" : "Sign in"}</button>
+        <p className="auth-switch">{team
+          ? <>Running a business on HeyWorkBot? <a href={panelUrl("client")}>Sign in here</a></>
+          : <>HeyWorkBot team? <a href={panelUrl("team")}>Team sign-in</a></>}</p>
       </form>
-      <p className="muted panel-switch">{panel === "team"
-        ? <>Running a business on HeyWorkBot? <a href={panelUrl("client")}>Sign in here</a>.</>
-        : <>HeyWorkBot team? <a href={panelUrl("team")}>Team sign-in</a>.</>}</p>
-    </div>
+    </AuthFrame>
   );
 }
 
 function Signed() {
   const auth = useAuth();
   const { data: me, error, reload } = useLoad<Me>(() => get("/me"), []);
-  if (error) return <div className="centre"><ErrorNote message={error} /><button onClick={auth.signOut}>Sign out</button></div>;
+  if (error) return <AuthFrame><div className="auth-card"><ErrorNote message={error} /><button onClick={auth.signOut}>Sign out</button></div></AuthFrame>;
   if (!me) return <div className="centre"><Loading /></div>;
   if (me.adminNeedsTwoFactor) return <TwoFactor onDone={async () => { await auth.refresh(); reload(); }} />;
   if (panel === "team" && !me.isAdmin) {
     return (
-      <div className="centre"><div className="card narrow">
-        <h1>This is the team panel</h1>
-        <p>It's only for the HeyWorkBot team. Your business is in your own panel.</p>
+      <AuthFrame><div className="auth-card">
+        <div className="auth-head"><h1>This is the team panel</h1>
+          <p>It's only for the HeyWorkBot team. Your business is in your own panel.</p></div>
         <a className="button primary" href={panelUrl("client")}>Go to my business</a>
         <button onClick={auth.signOut}>Sign out</button>
-      </div></div>
+      </div></AuthFrame>
     );
   }
   if (!me.isAdmin && !me.businesses.length) {
     return (
-      <div className="centre"><div className="card narrow">
-        <h1>No business yet</h1>
-        <p>{me.email} isn't linked to a business. Ask whoever set up your account to add this email address.</p>
+      <AuthFrame><div className="auth-card">
+        <div className="auth-head"><h1>No business yet</h1>
+          <p>{me.email} isn't linked to a business. Ask whoever set up your account to add this email address.</p></div>
         <button onClick={auth.signOut}>Sign out</button>
-      </div></div>
+      </div></AuthFrame>
     );
   }
   return (
@@ -118,50 +158,78 @@ function Home({ me }: { me: Me }) {
   return <Businesses me={me} />;
 }
 
+const STATUS_WORDS: Record<string, string> = { active: "Answering customers", paused: "Paused", onboarding: "Setting up", closed: "Closed" };
+
+// The sidebar: light in the client panel, ink in the team panel. On a phone it becomes a bar across the top.
 function Shell({ me }: { me: Me }) {
   const auth = useAuth();
+  const { pathname } = useLocation();
+  const id = useMatch("/b/:id/*")?.params.id;
+  // Reloaded on every move, so the Inbox count stays right after replies are dealt with.
+  const biz = useLoad(() => (id ? get(`/businesses/${id}`) : Promise.resolve(undefined)), [id, pathname]);
+  const team = panel === "team";
+  const mine = me.businesses.find((b) => b.id === id);
+  const canManage = me.isAdmin || mine?.role === "owner";
+  const business = biz.data?.business ?? (mine ? { name: mine.name, status: mine.status } : undefined);
+  const waiting: number = biz.data?.numbers?.drafts_waiting ?? 0;
+  const bizLinks: [string, string, IconName][] = [
+    ["", "Overview", "home"], ["inbox", "Inbox", "inbox"], ["bookings", "Bookings", "calendar"], ["activity", "What happened", "list"],
+    ["flows", "Flows", "flow"], ["connections", "Connections", "link"], ["people", "People", "people"], ["settings", "Settings", "gear"],
+    ...(canManage ? [["data", "Data requests", "lock"] as [string, string, IconName]] : []),
+  ];
+  const showSwitcher = team || me.businesses.length > 1;
   return (
-    <div className="shell">
-      <header className="top">
-        <NavLink to="/" className="brand" aria-label="HeyWorkBot home">HeyWork<span>Bot</span></NavLink>
-        {panel === "team" && <span className="pill panel-tag">Team</span>}
-        {panel === "team" && <NavLink to="/" end>Businesses</NavLink>}
-        {panel === "team" && <NavLink to="/map">Map</NavLink>}
-        {panel === "team" && <NavLink to="/agents">Agents</NavLink>}
-        {panel === "team" && <NavLink to="/platform">Keys</NavLink>}
-        <span className="spacer" />
-        {me.isAdmin && <a href={panelUrl(panel === "team" ? "client" : "team")}>{panel === "team" ? "Client panel" : "Team panel"}</a>}
-        <span className="muted who">{me.email}</span>
-        <button onClick={auth.signOut}>Sign out</button>
-      </header>
-      <main><Outlet /></main>
+    <div className={`shell ${team ? "team" : "client"}`}>
+      <aside className="side">
+        <div className="side-brand">
+          <NavLink to="/" className="brand" aria-label="HeyWorkBot home">HeyWork<span>Bot</span></NavLink>
+          {team && <span className="team-tag">Team</span>}
+        </div>
+        {team && (
+          <nav className="side-nav" aria-label="Team">
+            <NavLink to="/" end><Icon name="briefcase" size={20} />Businesses</NavLink>
+            <NavLink to="/map"><Icon name="map" size={20} />Map</NavLink>
+            <NavLink to="/agents"><Icon name="bot" size={20} />Agents</NavLink>
+            <NavLink to="/platform"><Icon name="key" size={20} />Keys</NavLink>
+          </nav>
+        )}
+        {id && business && (
+          <div className="side-biz">
+            <span className="eyebrow">{team ? "Business" : "Your business"}</span>
+            <strong>{business.name}</strong>
+            <span className={`biz-status ${business.status}`}><i aria-hidden="true" />{STATUS_WORDS[business.status] ?? business.status}</span>
+            {showSwitcher && !team && <NavLink to="/" end className="small">Switch business</NavLink>}
+          </div>
+        )}
+        {id && (
+          <nav className="side-nav" aria-label="Business sections">
+            {bizLinks.map(([to, label, icon]) => (
+              <NavLink key={to} end={to === ""} to={`/b/${id}${to ? "/" + to : ""}`}>
+                <Icon name={icon} size={20} />{label}
+                {to === "inbox" && waiting > 0 && <span className="count" aria-label={`${waiting} waiting`}>{waiting}</span>}
+              </NavLink>
+            ))}
+          </nav>
+        )}
+        <div className="side-foot">
+          {me.isAdmin && <a href={panelUrl(team ? "client" : "team")} className="strong">{team ? "Open the client panel" : "Open the team panel"}</a>}
+          <span className="who">{me.email}</span>
+          <button className="link" onClick={auth.signOut}>Sign out</button>
+        </div>
+      </aside>
+      <main><Outlet context={{ biz }} /></main>
     </div>
   );
 }
 
 function BusinessFrame({ me }: { me: Me }) {
   const { id } = useParams();
-  const { data, error } = useLoad(() => get(`/businesses/${id}`), [id]);
+  const { biz } = useOutletContext<{ biz: { data?: any; error?: string } }>();
   const mine = me.businesses.find((b) => b.id === id);
   const canManage = me.isAdmin || mine?.role === "owner";
-  const tabs: [string, string][] = [
-    ["", "Overview"], ["inbox", "Inbox"], ["bookings", "Bookings"], ["activity", "What happened"], ["settings", "Settings"],
-    ["flows", "Flows"], ["connections", "Connections"], ["people", "People"], ...(canManage ? [["data", "Data requests"] as [string, string]] : []),
-  ];
-  if (error) return <ErrorNote message={error} />;
-  if (!data) return <Loading />;
-  return (
-    <>
-      <div className="biz-head">
-        <h1>{data.business.name}</h1>
-        <Status value={data.business.status} />
-      </div>
-      <nav className="tabs" aria-label="Business sections">
-        {tabs.map(([to, label]) => <NavLink key={to} end={to === ""} to={`/b/${id}${to ? "/" + to : ""}`}>{label}</NavLink>)}
-      </nav>
-      <Outlet context={{ id: id!, business: data.business, canManage, isAdmin: me.isAdmin }} />
-    </>
-  );
+  if (biz.error) return <ErrorNote message={biz.error} />;
+  if (!biz.data || biz.data.business.id !== id) return <Loading />;
+  return <Outlet context={{ id: id!, business: biz.data.business, canManage, isAdmin: me.isAdmin }} />;
 }
 
 function TwoFactor({ onDone }: { onDone: () => void }) {
@@ -178,10 +246,13 @@ function TwoFactor({ onDone }: { onDone: () => void }) {
     run(async () => { await auth.verifyFactor((verified?.id ?? enrol!.id), code); nav("/"); onDone(); });
   };
   return (
-    <div className="centre">
-      <form className="card narrow" onSubmit={submit}>
-        <h1>Two-factor check</h1>
-        <p>Platform admin accounts need a code from your authenticator app.</p>
+    <AuthFrame>
+      <form className="auth-card" onSubmit={submit} aria-label="Two-factor check">
+        <div className="auth-head">
+          <span className="mono">Step 2 of 2</span>
+          <h1>Two-factor check</h1>
+          <p>{verified ? "Enter the 6-digit code from your authenticator app." : "Team accounts need a code from an authenticator app. Set one up once, then use it each time you sign in."}</p>
+        </div>
         {!verified && !enrol && <button type="button" className="primary" onClick={() => run(async () => setEnrol(await auth.enrolFactor()))}>Set up authenticator</button>}
         {enrol && (<>
           <img src={enrol.qr} alt="QR code to scan with your authenticator app" width={180} height={180} />
@@ -189,12 +260,12 @@ function TwoFactor({ onDone }: { onDone: () => void }) {
         </>)}
         {(verified || enrol) && (<>
           <label className="field"><span className="label">6-digit code</span>
-            <input inputMode="numeric" autoComplete="one-time-code" pattern="\d{6}" required value={code} onChange={(e) => setCode(e.target.value)} /></label>
+            <input className="code" inputMode="numeric" autoComplete="one-time-code" pattern="\d{6}" required placeholder="000000" value={code} onChange={(e) => setCode(e.target.value)} /></label>
           <button className="primary" disabled={busy}>Confirm</button>
         </>)}
         <ErrorNote message={error} />
-        <button type="button" onClick={auth.signOut}>Sign out</button>
+        <button type="button" className="link" onClick={auth.signOut}>Sign out</button>
       </form>
-    </div>
+    </AuthFrame>
   );
 }
