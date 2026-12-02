@@ -296,3 +296,10 @@ details.card summary { min-height: 48px; display: flex; align-items: center; fon
 .choice input { width: 1.4rem; height: 1.4rem; margin-top: .2rem; flex: none; }
 .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
 fieldset { border: 0; padding: 0; margin: 0; }
+
+/* Two panels: /admin/ (team) and /app/ (clients). */
+a.button { display: inline-flex; align-items: center; justify-content: center; font-weight: 600; padding: .5rem .9rem; border-radius: 10px; min-height: 48px; }
+a.button.primary { background: var(--brand); color: var(--brand-text); } a.button.primary:hover { background: var(--ink); color: #fff; }
+.centre .card.narrow > a.button, .centre .card.narrow > button { width: 100%; margin-top: .5rem; }
+.panel-switch { text-align: center; }
+.pill.panel-tag { background: var(--ink); color: #fff; font-weight: 600; letter-spacing: .02em; }

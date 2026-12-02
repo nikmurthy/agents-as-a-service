@@ -15,6 +15,7 @@ export function Header() {
         {links.map((l) => (
           <a key={l.href} href={l.href} className="text-nav no-underline">{l.label}</a>
         ))}
+        <a href="/app/" className="text-nav no-underline">Sign in</a>
         <a href="/#join" className="rounded-[10px] bg-ink px-[18px] py-3 font-semibold text-white no-underline">
           Join the waitlist
         </a>

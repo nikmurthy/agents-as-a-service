@@ -2,13 +2,14 @@ import { useState, type FormEvent } from "react";
 import { Link } from "react-router-dom";
 import { get, post } from "../api";
 import type { Me } from "../App";
+import { panel } from "../panel";
 import { Card, Empty, ErrorNote, Field, Loading, Page, Status, useAction, useLoad, when } from "../ui";
 
 export function Businesses({ me }: { me: Me }) {
   const { data, error, loading, reload } = useLoad(() => get("/businesses"), []);
   const [adding, setAdding] = useState(false);
   return (
-    <Page title="Businesses" actions={me.isAdmin && <button className="primary" onClick={() => setAdding(!adding)}>{adding ? "Cancel" : "Add a business"}</button>}>
+    <Page title={panel === "team" ? "Businesses" : "Your businesses"} actions={panel === "team" && me.isAdmin && <button className="primary" onClick={() => setAdding(!adding)}>{adding ? "Cancel" : "Add a business"}</button>}>
       {adding && <NewBusiness onDone={() => { setAdding(false); reload(); }} />}
       <ErrorNote message={error} />
       {loading && !data && <Loading />}
