@@ -38,7 +38,7 @@ export function webSite(root: string) {
   site.get("*", async (c, next) => {
     let path: string;
     try { path = decodeURIComponent(c.req.path); } catch { return next(); }
-    if (path.startsWith("/admin") || path.startsWith("/api") || path.includes("\0")) return next();
+    if (path.startsWith("/admin") || path === "/app" || path.startsWith("/app/") || path.startsWith("/api") || path.includes("\0")) return next();
     const candidates = path === "/" ? ["/index.html"] : extname(path) ? [path] : [path, `${path}.html`];
     let found: string | undefined;
     for (const p of candidates) if ((found = await file(p))) break;

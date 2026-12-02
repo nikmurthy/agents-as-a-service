@@ -54,5 +54,6 @@ test("the website never serves anything outside its folder, and leaves the rest 
     assert.notEqual(await r.text(), "not part of the site", p);
   }
   assert.equal(await (await app.request("/admin/")).text(), "rest of the platform");
+  assert.equal(await (await app.request("/app/")).text(), "rest of the platform");
   assert.equal(await (await app.request("/nothing-here")).text(), "rest of the platform");
 });

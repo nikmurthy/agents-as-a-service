@@ -92,6 +92,11 @@ The whole app uses the Atkinson Hyperlegible font (made for low-vision readers),
 
 **Platform admin only:** Businesses (create, pause, close), Agents (what each agent does, its instructions and running cost), Keys (whether each platform key is set, with a **Test** button; values are never shown), and Map (the live workforce map, showing each block's build status and this week's counts).
 
+**Two panels, one sign-in**
+- **heyworkbot.com/admin/**, the team panel: for platform admins only. It has Businesses, Map, Agents and Keys, and can open any business. Anyone else who signs in is sent to their own panel.
+- **heyworkbot.com/app/**, the client panel: for business owners and staff. It opens straight on their business and has none of the platform pages. A platform admin can open it too, to see exactly what a client sees.
+- Both are the same build of `apps/admin` in the HeyWorkBot brand. The panel is chosen by the address, and the API checks every request either way. The website's "Sign in" link goes to /app/.
+
 **Sign-in and roles**
 - Sign-in is through Supabase Auth with email and password. Platform admins must also pass a two-factor code.
 - Owners change settings, flows, connections and people. Staff can look and approve.
@@ -134,6 +139,7 @@ Changes arrive as pull requests. To release one:
 
 | # | Date | What changed |
 |---|---|---|
+| 27 | 2 Dec 2026 | **Two panels:** the team panel at /admin/ (platform admins only) and the client panel at /app/ (business owners and staff), both in the HeyWorkBot brand. The website header has a **Sign in** link to /app/. |
 | 26 | 2 Dec 2026 | **Full privacy notice** for heyworkbot.com, written from what the site does (what is collected and why, legal reasons, who handles it, how long it is kept, rights). Only the business details remain to fill in. **Footer** now says "You decide what gets sent" (it promised AI disclosure, which the platform doesn't do). |
 | 25 | 2 Dec 2026 | **Website visit counts with PostHog** (EU Cloud): page views and `waitlist_joined` (with which form and the link's UTM tags, never the email). No cookies or device storage, no recordings, Do Not Track respected. The key comes from the `POSTHOG_KEY` setting via `/analytics.json`; without it there are no analytics. Privacy notice updated. |
 | 24 | 1 Dec 2026 | **Website wording matches the Inbox:** "Talk to it, or open your Inbox" (was "or use WhatsApp"), and hand-overs "wait for you in your Inbox". Updated in the design file too. |
@@ -288,8 +294,8 @@ The API is under `/api` (`src/admin/`), the app is in `apps/admin/`. Production 
    ```sql
    insert into platform_admins (user_id, email) values ('<your auth user id>', '<your email>');
    ```
-5. Sign in at `https://<your domain>/admin/`. You'll be asked to set up two-factor on first sign-in.
-6. Create a business, then add its owner under **People**. When the owner first signs in with the same email address, their login is linked automatically.
+5. Sign in at `https://<your domain>/admin/` (the team panel). You'll be asked to set up two-factor on first sign-in.
+6. Create a business, then add its owner under **People**. The owner signs in at `https://<your domain>/app/` (the client panel) with the same email address, and their login is linked automatically.
 
 For local work, `npm run admin:install && npm run admin:dev` runs the app with hot reload.
 
@@ -328,6 +334,15 @@ The tests wipe that database. They run whole journeys against real Postgres, wit
 - **Booking systems** (Halaxy, Cliniko…) are linked to, not connected: the customer books on the business's own page, and the platform doesn't see those bookings yet.
 - **Try it uses real AI calls,** so it needs Claude API credit. It is limited to owners and 30 tries a day per business.
 - **Not built yet:** Outlook, Instagram and Facebook DMs, self-serve sign-up, billing, magic-link and Google sign-in, invite emails.
+
+## Where we left off
+
+*Updated 2 Dec 2026. Read this first when picking the work back up.*
+
+- **Live:** release #26 (full privacy notice, new footer) is deployed to heyworkbot.com.
+- **Privacy notice still needs, from the owner:** the legal or company name and registered address, the ICO registration number, the contact email for privacy requests, and confirmation that the Supabase, Fly and PostHog agreements include the UK safeguards for data sent abroad. Once these are in, remove the "Nearly final" banner from `/privacy`.
+- **Owner to do:** set PostHog data retention to 12 months (Settings → Project), as the notice promises.
+- **Two panels (pull request "Two panels", branch `two-panels`):** heyworkbot.com/admin/ is the team panel (platform admins only) and heyworkbot.com/app/ is the client panel for business owners and staff. The website header has a "Sign in" link to /app/. Once it's merged: run **Deploy production**. No migration is needed.
 
 ## Next build
 

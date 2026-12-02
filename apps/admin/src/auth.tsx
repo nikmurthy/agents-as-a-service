@@ -5,7 +5,7 @@ let client: SupabaseClient | undefined;
 
 async function getClient(): Promise<SupabaseClient> {
   if (client) return client;
-  const res = await fetch("/admin/config.json");
+  const res = await fetch(`${location.pathname.startsWith("/app") ? "/app" : "/admin"}/config.json`);
   const cfg = await res.json();
   if (!cfg.supabaseUrl || !cfg.supabaseAnonKey) throw new Error("Sign-in isn't set up on this server yet.");
   client = createClient(cfg.supabaseUrl, cfg.supabaseAnonKey, { auth: { persistSession: true, autoRefreshToken: true } });

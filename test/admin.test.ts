@@ -545,3 +545,14 @@ test("the admin app is served with security headers and exposes only public sign
   assert.equal(cfg.headers.get("x-content-type-options"), "nosniff");
   assert.equal((await app.request("/admin")).status, 302);
 });
+
+test("the client panel is served at /app with the same headers and sign-in settings", async () => {
+  const cfg = await app.request("/app/config.json");
+  assert.equal(cfg.status, 200);
+  assert.deepEqual(Object.keys(await cfg.json()).sort(), ["supabaseAnonKey", "supabaseUrl"]);
+  assert.match(cfg.headers.get("content-security-policy")!, /frame-ancestors 'none'/);
+  assert.equal(cfg.headers.get("cache-control"), "no-store");
+  const go = await app.request("/app");
+  assert.equal(go.status, 302);
+  assert.equal(go.headers.get("location"), "/app/");
+});

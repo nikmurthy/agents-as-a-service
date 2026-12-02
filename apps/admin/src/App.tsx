@@ -16,6 +16,7 @@ import { DataRequests } from "./pages/DataRequests";
 import { Agents } from "./pages/Agents";
 import { Platform } from "./pages/Platform";
 import { WorkforceMap } from "./pages/Map";
+import { panel, panelUrl } from "./panel";
 
 export interface Me {
   email: string;
@@ -26,6 +27,7 @@ export interface Me {
 
 export function App() {
   const auth = useAuth();
+  document.title = panel === "team" ? "HeyWorkBot team" : "HeyWorkBot";
   if (!auth.ready) return <div className="centre"><Loading /></div>;
   if (auth.error) return <div className="centre"><ErrorNote message={auth.error} /></div>;
   if (!auth.signedIn) return <SignIn />;
@@ -42,7 +44,7 @@ function SignIn() {
     <div className="centre">
       <div className="wordmark" aria-hidden="true">HeyWork<span>Bot</span></div>
       <form className="card narrow" onSubmit={submit}>
-        <h1>Sign in to HeyWorkBot</h1>
+        <h1>{panel === "team" ? "HeyWorkBot team sign-in" : "Sign in to HeyWorkBot"}</h1>
         <label className="field"><span className="label">Email</span>
           <input type="email" autoComplete="username" required value={email} onChange={(e) => setEmail(e.target.value)} /></label>
         <label className="field"><span className="label">Password</span>
@@ -50,6 +52,9 @@ function SignIn() {
         <ErrorNote message={error} />
         <button className="primary" disabled={busy}>{busy ? "Signing in…" : "Sign in"}</button>
       </form>
+      <p className="muted panel-switch">{panel === "team"
+        ? <>Running a business on HeyWorkBot? <a href={panelUrl("client")}>Sign in here</a>.</>
+        : <>HeyWorkBot team? <a href={panelUrl("team")}>Team sign-in</a>.</>}</p>
     </div>
   );
 }
@@ -60,6 +65,16 @@ function Signed() {
   if (error) return <div className="centre"><ErrorNote message={error} /><button onClick={auth.signOut}>Sign out</button></div>;
   if (!me) return <div className="centre"><Loading /></div>;
   if (me.adminNeedsTwoFactor) return <TwoFactor onDone={async () => { await auth.refresh(); reload(); }} />;
+  if (panel === "team" && !me.isAdmin) {
+    return (
+      <div className="centre"><div className="card narrow">
+        <h1>This is the team panel</h1>
+        <p>It's only for the HeyWorkBot team. Your business is in your own panel.</p>
+        <a className="button primary" href={panelUrl("client")}>Go to my business</a>
+        <button onClick={auth.signOut}>Sign out</button>
+      </div></div>
+    );
+  }
   if (!me.isAdmin && !me.businesses.length) {
     return (
       <div className="centre"><div className="card narrow">
@@ -73,9 +88,11 @@ function Signed() {
     <Routes>
       <Route element={<Shell me={me} />}>
         <Route index element={<Home me={me} />} />
-        <Route path="agents" element={<Agents />} />
-        <Route path="platform" element={<Platform />} />
-        <Route path="map" element={<WorkforceMap />} />
+        {panel === "team" && <>
+          <Route path="agents" element={<Agents />} />
+          <Route path="platform" element={<Platform />} />
+          <Route path="map" element={<WorkforceMap />} />
+        </>}
         <Route path="b/:id" element={<BusinessFrame me={me} />}>
           <Route index element={<Overview />} />
           <Route path="inbox" element={<Inbox />} />
@@ -97,7 +114,7 @@ function Signed() {
 }
 
 function Home({ me }: { me: Me }) {
-  if (!me.isAdmin && me.businesses.length === 1) return <Navigate to={`/b/${me.businesses[0].id}`} replace />;
+  if (panel === "client" && me.businesses.length === 1) return <Navigate to={`/b/${me.businesses[0].id}`} replace />;
   return <Businesses me={me} />;
 }
 
@@ -107,10 +124,13 @@ function Shell({ me }: { me: Me }) {
     <div className="shell">
       <header className="top">
         <NavLink to="/" className="brand" aria-label="HeyWorkBot home">HeyWork<span>Bot</span></NavLink>
-        {me.isAdmin && <NavLink to="/map">Map</NavLink>}
-        {me.isAdmin && <NavLink to="/agents">Agents</NavLink>}
-        {me.isAdmin && <NavLink to="/platform">Keys</NavLink>}
+        {panel === "team" && <span className="pill panel-tag">Team</span>}
+        {panel === "team" && <NavLink to="/" end>Businesses</NavLink>}
+        {panel === "team" && <NavLink to="/map">Map</NavLink>}
+        {panel === "team" && <NavLink to="/agents">Agents</NavLink>}
+        {panel === "team" && <NavLink to="/platform">Keys</NavLink>}
         <span className="spacer" />
+        {me.isAdmin && <a href={panelUrl(panel === "team" ? "client" : "team")}>{panel === "team" ? "Client panel" : "Team panel"}</a>}
         <span className="muted who">{me.email}</span>
         <button onClick={auth.signOut}>Sign out</button>
       </header>
