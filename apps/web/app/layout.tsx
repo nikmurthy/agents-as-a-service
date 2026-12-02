@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { Inter, IBM_Plex_Mono } from "next/font/google";
 import "./globals.css";
+import { Analytics } from "@/components/Analytics";
 
 // Fonts are downloaded at build time and served from our own site, so visitors' browsers never contact Google.
 const inter = Inter({ subsets: ["latin"], weight: ["400", "500", "600", "700"], variable: "--font-inter", display: "swap" });
@@ -31,7 +32,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <div className="min-h-screen bg-paper font-sans text-ink">
           <div className="mx-auto flex max-w-[1168px] flex-col px-6">{children}</div>
         </div>
-        {/* ANALYTICS: the owner's chosen privacy-friendly tool goes here (to be decided). */}
+        <Analytics />
       </body>
     </html>
   );

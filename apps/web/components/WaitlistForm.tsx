@@ -1,7 +1,8 @@
 "use client";
 
 import { useEffect, useId, useRef, useState } from "react";
-import { joinWaitlist } from "@/lib/waitlist";
+import { joinWaitlist, readUtm } from "@/lib/waitlist";
+import { track } from "@/lib/analytics";
 
 type State = { kind: "idle" } | { kind: "sending" } | { kind: "joined" } | { kind: "problem"; message: string };
 
@@ -30,6 +31,7 @@ export function WaitlistForm({ tone, id }: { tone: "light" | "dark"; id?: string
     setState({ kind: "sending" });
     const r = await joinWaitlist(String(form.get("email") ?? ""));
     setState(r === "joined" ? { kind: "joined" } : { kind: "problem", message: PROBLEMS[r] });
+    if (r === "joined") track("waitlist_joined", { form: tone, ...readUtm() }); // counts sign-ups; never the email
   }
 
   const consent = (

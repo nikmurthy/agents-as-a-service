@@ -33,6 +33,21 @@ test("the website: pages, assets and share image, with their own headers", async
   assert.equal((await app.request("/opengraph-image")).headers.get("content-type"), "image/png");
 });
 
+test("the website's analytics key comes from the POSTHOG_KEY setting, and only if it looks like one", async () => {
+  const before = process.env.POSTHOG_KEY;
+  try {
+    delete process.env.POSTHOG_KEY;
+    assert.deepEqual(await (await app.request("/analytics.json")).json(), {});
+    process.env.POSTHOG_KEY = "phc_abc123";
+    assert.deepEqual(await (await app.request("/analytics.json")).json(), { posthogKey: "phc_abc123" });
+    process.env.POSTHOG_KEY = "phx_personal_secret";
+    assert.deepEqual(await (await app.request("/analytics.json")).json(), {});
+  } finally {
+    if (before === undefined) delete process.env.POSTHOG_KEY; else process.env.POSTHOG_KEY = before;
+  }
+  assert.match((await app.request("/")).headers.get("content-security-policy")!, /connect-src 'self' https:\/\/eu\.i\.posthog\.com/);
+});
+
 test("the website never serves anything outside its folder, and leaves the rest of the platform alone", async () => {
   for (const p of ["/../secret.txt", "/%2e%2e/secret.txt", "/..%2fsecret.txt", "/%E0%A4%A"]) {
     const r = await app.request(p);
