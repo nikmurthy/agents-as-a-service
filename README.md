@@ -134,6 +134,7 @@ Changes arrive as pull requests. To release one:
 
 | # | Date | What changed |
 |---|---|---|
+| 24 | 1 Dec 2026 | **Website wording matches the Inbox:** "Talk to it, or open your Inbox" (was "or use WhatsApp"), and hand-overs "wait for you in your Inbox". Updated in the design file too. |
 | 23 | 1 Dec 2026 | **The HeyWorkBot website is served by the platform itself** at the root (`src/web.ts`), from the same Fly app and the same deploy, so no separate host. The admin app stays at /admin. Sign-ups are posted to the platform (`POST /waitlist`), which saves them; a repeat gets the same answer, and there is a rate limit. Supabase's public key can do nothing again, on any table. |
 | 22 | 1 Dec 2026 | **Admin app in the HeyWorkBot brand:** wordmark, ink and green colours, Inter with IBM Plex Mono for times, page title, and "the HeyWorkBot team" in place of "the platform team". |
 | 21 | 1 Dec 2026 | **HeyWorkBot waitlist site** (`apps/web`, for heyworkbot.com), built from the approved design in `design/landing.html`. Sign-ups go to a new `waitlist` table that the public key can add to but never read. Draft privacy notice at /privacy. Brand rules added to `CLAUDE.md`. |
