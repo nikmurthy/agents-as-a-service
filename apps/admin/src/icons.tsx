@@ -17,6 +17,15 @@ const P: Record<string, string> = {
   phone: "M8 3h8v18H8z M11 18h2",
   list: "M4 7h16 M4 12h16 M4 17h10",
   play: "M7 4l13 8-13 8z",
+  home: "M3 10.5L12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z",
+  inbox: "M22 12h-6l-2 3h-4l-2-3H2 M5.5 5h13L22 12v6a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2v-6z",
+  flow: "M6 3a3 3 0 1 1 0 6a3 3 0 1 1 0-6z M18 15a3 3 0 1 1 0 6a3 3 0 1 1 0-6z M6 9v3a3 3 0 0 0 3 3h6",
+  people: "M9 4a4 4 0 1 1 0 8a4 4 0 1 1 0-8z M2 21a7 7 0 0 1 14 0 M17 4a4 4 0 0 1 0 8 M22 21a6 6 0 0 0-4-5.7",
+  gear: "M12 9a3 3 0 1 1 0 6a3 3 0 1 1 0-6z M12 2v3 M12 19v3 M4.9 4.9l2.1 2.1 M17 17l2.1 2.1 M2 12h3 M19 12h3 M4.9 19.1L7 17 M17 7l2.1-2.1",
+  briefcase: "M3 7h18v14H3z M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2",
+  map: "M9 4L3 6v14l6-2 6 2 6-2V4l-6 2z M9 4v14 M15 6v14",
+  bot: "M4 8h16v12H4z M12 4v4 M9 13h.01 M15 13h.01 M9 17h6",
+  key: "M7.5 11a4.5 4.5 0 1 1 0 9a4.5 4.5 0 1 1 0-9z M10.7 12.3L20 3 M17 6l3 3 M14 9l2 2",
 };
 export type IconName = keyof typeof P;
 export function Icon({ name, size = 22 }: { name: IconName; size?: number }) {

@@ -3,7 +3,7 @@ import { get, put } from "../api";
 import { useBiz } from "../ctx";
 import { SetupChecklist } from "./Setup";
 import { ReplyQueue } from "./Queue";
-import { Card, Empty, ErrorNote, Loading, Page, useAction, useLoad, when } from "../ui";
+import { Card, Empty, ErrorNote, Loading, Page, today, useAction, useLoad, when } from "../ui";
 
 export function Overview() {
   const { id, business, canManage, isAdmin } = useBiz();
@@ -15,7 +15,7 @@ export function Overview() {
   const nothing = !a.failedSends.length && !a.flaggedDrafts.length && !a.brokenConnections.length && !a.failedRuns.length;
   const paused = business.status === "paused";
   return (
-    <Page title="Overview">
+    <Page title="Overview" eyebrow={today()}>
       <ReplyQueue />
       <SetupChecklist />
       <ThisWeek week={data.week} />
