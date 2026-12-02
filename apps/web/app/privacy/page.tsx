@@ -4,104 +4,179 @@ import { Footer } from "@/components/Footer";
 
 export const metadata: Metadata = {
   title: "Privacy notice",
-  description: "How HeyWorkBot uses the email address you give us when you join the waitlist.",
+  description: "What heyworkbot.com collects, why, who handles it and how long we keep it.",
   alternates: { canonical: "/privacy" },
 };
 
 /**
- * DRAFT for the owner to review (UK GDPR and PECR). Everything in [square brackets] needs filling in or confirming.
- * Remove the draft banner once it's been checked.
+ * Model privacy notice for heyworkbot.com and the waitlist (UK GDPR, PECR), written from what the site actually does.
+ * Only the owner can supply the parts in [square brackets]; remove the banner once they're filled in.
+ * If the site changes (a new tool, emails start going out, the product launches), update this page in the same change.
  */
 
 function H2({ children }: { children: React.ReactNode }) {
-  return <h2 className="mt-10 mb-3 text-[24px] tracking-[-0.02em]">{children}</h2>;
+  return <h2 className="mt-10 mb-3 text-[24px] tracking-[-0.02em] text-ink">{children}</h2>;
 }
+
+const CONTACT = "[CONTACT EMAIL]";
 
 export default function Privacy() {
   return (
     <>
       <Header />
-      <main id="main" className="max-w-[720px] pt-6 pb-16 text-[17px] leading-[1.6] text-body [&_li]:mb-2 [&_strong]:text-ink">
+      <main id="main" className="max-w-[720px] pt-6 pb-16 text-[17px] leading-[1.6] text-body [&_p]:my-4 [&_ul]:my-4 [&_ul]:list-disc [&_ul]:pl-6 [&_li]:mb-2 [&_strong]:text-ink">
         <p role="note" className="m-0 mb-8 rounded-[10px] border border-[#E3C77A] bg-[#FFF6DB] px-4 py-3 text-[15px] text-ink">
-          <strong>Draft for review.</strong> This notice hasn&apos;t been checked yet. Parts in [square brackets] still need filling in.
+          <strong>Nearly final.</strong> Our business details, in [square brackets], are still being added.
         </p>
         <h1 className="m-0 text-[40px] font-bold leading-[1.1] tracking-[-0.03em] text-ink">Privacy notice</h1>
-        <p className="mt-3 text-muted">Waitlist for heyworkbot.com · Last updated [DATE]</p>
+        <p className="mt-3 text-muted">heyworkbot.com and the HeyWorkBot waitlist · Last updated 2 December 2026</p>
 
         <p>
-          This notice explains what we do with your details when you join the HeyWorkBot waitlist. We keep it short because
-          we collect very little.
+          This notice explains what happens to your information when you visit heyworkbot.com or join the waitlist. We
+          collect very little, so it&apos;s short.
         </p>
+        <p>
+          It covers this website only. When HeyWorkBot opens to businesses, we&apos;ll publish a separate notice for the
+          businesses that use it and for their customers.
+        </p>
+
+        <H2>The short version</H2>
+        <ul>
+          <li>If you join the waitlist, we keep your email address and use it only to tell you about HeyWorkBot.</li>
+          <li>We count visits to the site, without cookies and without knowing who you are.</li>
+          <li>Everything is stored in London, apart from visit counts, which are stored in Frankfurt.</li>
+          <li>We never sell your information, and you can ask us to delete it at any time.</li>
+        </ul>
 
         <H2>Who we are</H2>
         <p>
-          HeyWorkBot is run by <strong>[LEGAL NAME OR COMPANY NAME]</strong>, [ADDRESS]. We are the &ldquo;controller&rdquo;
-          of your data, which means we decide how it&apos;s used and we&apos;re responsible for it. [ICO registration number:
-          [NUMBER]].
+          HeyWorkBot is run by <strong>[LEGAL NAME OR COMPANY NAME]</strong>, [REGISTERED ADDRESS]. We&apos;re the
+          &ldquo;controller&rdquo; of your information: we decide how it&apos;s used, and we&apos;re responsible for it.
+          We&apos;re registered with the Information Commissioner&apos;s Office, number [ICO NUMBER].
         </p>
-        <p>Questions, or want to use your rights? Email <strong>[CONTACT EMAIL]</strong>.</p>
+        <p>For anything about your information, email <strong>{CONTACT}</strong>.</p>
 
-        <H2>What we collect</H2>
-        <ul>
-          <li><strong>Your email address.</strong></li>
-          <li>
-            <strong>Which link brought you here</strong>, if the link had a tag on it (for example, that it came from an
-            Instagram post). This tells us which of our posts work. It doesn&apos;t identify you.
-          </li>
-          <li><strong>When you signed up</strong>, as a record that you asked to hear from us.</li>
-        </ul>
-        <p>We don&apos;t ask for your name, and we don&apos;t buy or rent mailing lists.</p>
-
-        <H2>What we use it for, and why we&apos;re allowed to</H2>
+        <H2>What we collect, why, and our legal reason</H2>
+        <div className="overflow-x-auto">
+          <table className="my-4 w-full border-collapse text-[16px] [&_td]:align-top [&_th]:pb-2 [&_th]:pr-4 [&_th]:text-left [&_th]:text-[15px] [&_th]:text-ink max-sm:[&_thead]:hidden max-sm:[&_tr]:block max-sm:[&_tr]:border-t max-sm:[&_tr]:border-rule max-sm:[&_tr]:py-3 max-sm:[&_td]:block max-sm:[&_td]:py-1 sm:[&_td]:border-t sm:[&_td]:border-rule sm:[&_td]:py-3 sm:[&_td]:pr-4 max-sm:[&_td[data-label]]:before:font-semibold max-sm:[&_td[data-label]]:before:text-ink max-sm:[&_td[data-label]]:before:content-[attr(data-label)_'_']">
+            <thead>
+              <tr><th>What</th><th>Why</th><th>Legal reason</th></tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>Your email address</strong>, if you join the waitlist</td>
+                <td data-label="Why:">To tell you when you can start using HeyWorkBot, and to send the occasional update on our progress.</td>
+                <td data-label="Legal reason:">Your consent, given when you join (UK GDPR Article 6(1)(a), and PECR for emails).</td>
+              </tr>
+              <tr>
+                <td><strong>When you joined</strong></td>
+                <td data-label="Why:">A record that you asked to hear from us.</td>
+                <td data-label="Legal reason:">Our legal duty to be able to show consent (Article 6(1)(c)).</td>
+              </tr>
+              <tr>
+                <td><strong>Which link brought you here</strong>, if it had a campaign tag (for example &ldquo;instagram&rdquo;)</td>
+                <td data-label="Why:">To see which of our posts work. It doesn&apos;t identify you.</td>
+                <td data-label="Legal reason:">Our legitimate interest in knowing what works (Article 6(1)(f)).</td>
+              </tr>
+              <tr>
+                <td><strong>Visit counts</strong>: pages viewed, buttons clicked, whether you joined, the website you came from, and your browser, device type and rough location (country or city) worked out from your IP address</td>
+                <td data-label="Why:">To understand how many people visit and what they find useful. We never link this to your email address.</td>
+                <td data-label="Legal reason:">Our legitimate interest in improving the site (Article 6(1)(f)).</td>
+              </tr>
+              <tr>
+                <td><strong>Your IP address</strong>, for one minute</td>
+                <td data-label="Why:">To stop automated programs filling the waitlist with fake sign-ups.</td>
+                <td data-label="Legal reason:">Our legitimate interest in keeping the site secure (Article 6(1)(f)).</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
         <p>
-          We use your email address only to tell you about HeyWorkBot: when you can start using it, and [if product news
-          is planned: occasional news about what we&apos;re building]. We do this because you asked us to, by joining the
-          waitlist. In law this is your <strong>consent</strong> (UK GDPR Article 6(1)(a)), and it&apos;s also what the
-          Privacy and Electronic Communications Regulations (PECR) require before we send you marketing emails.
+          We don&apos;t ask for your name. We don&apos;t buy mailing lists, use your information for advertising, or make
+          decisions about you automatically.
         </p>
         <p>
-          You can withdraw your consent at any time: use the unsubscribe link in any email we send, or email us. We&apos;ll
-          stop straight away.
+          You can withdraw your consent at any time: use the unsubscribe link in any email from us, or email{" "}
+          <strong>{CONTACT}</strong>. We&apos;ll stop straight away. You can also object to anything we do on the basis of
+          legitimate interests, and we&apos;ll stop unless we have a strong reason to carry on.
+        </p>
+
+        <H2>Cookies and your device</H2>
+        <p>
+          This site doesn&apos;t use cookies. It keeps one thing on your device: the campaign tag from the link you
+          followed, so we know which link brought you if you sign up. It&apos;s kept only while the tab is open and is
+          deleted when you close it.
+        </p>
+        <p>
+          If your browser sends a &ldquo;Do Not Track&rdquo; signal, we don&apos;t count your visit at all. Our visit
+          counter also ignores obvious automated programs.
         </p>
 
         <H2>Who else handles it</H2>
-        <p>We use a small number of companies to run the site. They act only on our instructions:</p>
+        <p>We use a few companies to run the site. They act only on our instructions and can&apos;t use your information for themselves.</p>
         <ul>
           <li><strong>Supabase</strong> stores the waitlist, in its London data centre.</li>
-          <li><strong>Fly.io</strong> runs this website, in its London data centre. Like any web host, it briefly processes your IP address to deliver the page.</li>
-          <li><strong>PostHog</strong> counts visits and sign-ups, in its EU data centre in Frankfurt, Germany. It doesn&apos;t use cookies or store anything on your device, doesn&apos;t record your screen, and never receives your email address. It sees your IP address and browser details to count the visit.</li>
-          <li><strong>[EMAIL SERVICE]</strong> will send our emails. [Add once chosen.]</li>
+          <li><strong>Fly.io</strong> runs this website, in its London data centre.</li>
+          <li><strong>PostHog</strong> counts visits, in its EU data centre in Frankfurt, Germany. It never receives your email address and doesn&apos;t record your screen.</li>
         </ul>
         <p>
-          PostHog&apos;s data centre is in the EU, which UK law recognises as protecting data to the same standard as the UK. We never sell your data.
+          We don&apos;t send any emails yet. Before we send the first one, we&apos;ll add the email service we use to this
+          list.
+        </p>
+        <p>
+          The EU is recognised in UK law as protecting personal data to UK standards. All three companies are based in the
+          US. If their staff ever need to access data from there, it&apos;s covered by the UK&apos;s approved safeguards in
+          our agreements with them. [Check that the agreement with each company includes the UK International Data Transfer
+          Addendum.]
+        </p>
+        <p>
+          We&apos;d only share your information with anyone else if the law required it, for example a court order.
         </p>
 
         <H2>How long we keep it</H2>
+        <ul>
+          <li>
+            <strong>Your email address:</strong> until you unsubscribe or ask us to delete it. If HeyWorkBot has launched and
+            you haven&apos;t started using it within 12 months, we delete it then.
+          </li>
+          <li><strong>Visit counts:</strong> up to 12 months, then deleted.</li>
+          <li><strong>Your IP address for stopping fake sign-ups:</strong> one minute.</li>
+        </ul>
+
+        <H2>Keeping it safe</H2>
         <p>
-          Until you unsubscribe or ask us to delete it, or until [12 months] after HeyWorkBot launches if you haven&apos;t
-          signed up by then, whichever is sooner. After that we delete it.
+          The waitlist can only be read by us. It isn&apos;t reachable from the website, and every connection is
+          encrypted.
         </p>
 
-        <H2>Cookies</H2>
-        <p>This site doesn&apos;t use cookies. The only thing it keeps on your device is the campaign tag from the link you followed (for example &ldquo;newsletter&rdquo;), so we know which link brought you if you sign up. It&apos;s kept only while the tab is open and deleted when you close it. If your browser sends a &ldquo;Do Not Track&rdquo; signal, we don&apos;t count your visit at all.</p>
-
         <H2>Your rights</H2>
-        <p>Under UK data protection law you can ask us to:</p>
+        <p>Under UK data protection law, you can ask us to:</p>
         <ul>
           <li>tell you what we hold about you and give you a copy;</li>
           <li>correct it;</li>
           <li>delete it;</li>
-          <li>stop or limit what we do with it; and</li>
+          <li>stop or limit what we do with it, or object to it; and</li>
           <li>give it to you in a format you can take elsewhere.</li>
         </ul>
-        <p>Email <strong>[CONTACT EMAIL]</strong>. It&apos;s free, and we&apos;ll reply within one month.</p>
         <p>
-          If you&apos;re unhappy with how we&apos;ve handled your data, please tell us first so we can put it right. You can
-          also complain to the Information Commissioner&apos;s Office: <a href="https://ico.org.uk/make-a-complaint/" className="underline">ico.org.uk/make-a-complaint</a>, or 0303 123 1113.
+          Email <strong>{CONTACT}</strong>. It&apos;s free, and we&apos;ll reply within one month. We may ask you to confirm
+          the request from the email address on the waitlist, so we know it&apos;s you.
+        </p>
+        <p>
+          If you&apos;re unhappy with how we&apos;ve handled your information, please tell us first so we can put it right.
+          You can also complain to the Information Commissioner&apos;s Office at{" "}
+          <a href="https://ico.org.uk/make-a-complaint/" className="underline">ico.org.uk/make-a-complaint</a> or on 0303
+          123 1113.
         </p>
 
+        <H2>Children</H2>
+        <p>HeyWorkBot is for businesses. The waitlist isn&apos;t meant for anyone under 18, and we&apos;ll delete a sign-up we learn is from a child.</p>
+
         <H2>Changes</H2>
-        <p>If we change this notice, we&apos;ll update the date at the top. If the change matters to you, we&apos;ll email you about it first.</p>
+        <p>
+          If we change this notice, we&apos;ll update the date at the top. If a change affects how we use your email
+          address, we&apos;ll email you before it takes effect.
+        </p>
       </main>
       <Footer />
     </>
