@@ -134,6 +134,7 @@ Changes arrive as pull requests. To release one:
 
 | # | Date | What changed |
 |---|---|---|
+| 25 | 2 Dec 2026 | **Website visit counts with PostHog** (EU Cloud): page views and `waitlist_joined` (with which form and the link's UTM tags, never the email). No cookies or device storage, no recordings, Do Not Track respected. The key comes from the `POSTHOG_KEY` setting via `/analytics.json`; without it there are no analytics. Privacy notice updated. |
 | 24 | 1 Dec 2026 | **Website wording matches the Inbox:** "Talk to it, or open your Inbox" (was "or use WhatsApp"), and hand-overs "wait for you in your Inbox". Updated in the design file too. |
 | 23 | 1 Dec 2026 | **The HeyWorkBot website is served by the platform itself** at the root (`src/web.ts`), from the same Fly app and the same deploy, so no separate host. The admin app stays at /admin. Sign-ups are posted to the platform (`POST /waitlist`), which saves them; a repeat gets the same answer, and there is a rate limit. Supabase's public key can do nothing again, on any table. |
 | 22 | 1 Dec 2026 | **Admin app in the HeyWorkBot brand:** wordmark, ink and green colours, Inter with IBM Plex Mono for times, page title, and "the HeyWorkBot team" in place of "the platform team". |

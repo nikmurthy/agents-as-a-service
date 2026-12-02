@@ -69,12 +69,11 @@ export default function Privacy() {
         <ul>
           <li><strong>Supabase</strong> stores the waitlist, in its London data centre.</li>
           <li><strong>Fly.io</strong> runs this website, in its London data centre. Like any web host, it briefly processes your IP address to deliver the page.</li>
-          <li><strong>[ANALYTICS TOOL]</strong> counts visits without cookies and without identifying you. [Confirm once chosen.]</li>
+          <li><strong>PostHog</strong> counts visits and sign-ups, in its EU data centre in Frankfurt, Germany. It doesn&apos;t use cookies or store anything on your device, doesn&apos;t record your screen, and never receives your email address. It sees your IP address and browser details to count the visit.</li>
           <li><strong>[EMAIL SERVICE]</strong> will send our emails. [Add once chosen.]</li>
         </ul>
         <p>
-          [If any of these process data outside the UK: say where, and that it&apos;s protected by UK adequacy
-          regulations or the ICO&apos;s International Data Transfer Agreement.] We never sell your data.
+          PostHog&apos;s data centre is in the EU, which UK law recognises as protecting data to the same standard as the UK. We never sell your data.
         </p>
 
         <H2>How long we keep it</H2>
@@ -84,7 +83,7 @@ export default function Privacy() {
         </p>
 
         <H2>Cookies</H2>
-        <p>This site doesn&apos;t use cookies or any other tracking that needs your permission. [Confirm once the analytics tool is chosen.]</p>
+        <p>This site doesn&apos;t use cookies. The only thing it keeps on your device is the campaign tag from the link you followed (for example &ldquo;newsletter&rdquo;), so we know which link brought you if you sign up. It&apos;s kept only while the tab is open and deleted when you close it. If your browser sends a &ldquo;Do Not Track&rdquo; signal, we don&apos;t count your visit at all.</p>
 
         <H2>Your rights</H2>
         <p>Under UK data protection law you can ask us to:</p>
