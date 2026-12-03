@@ -11,6 +11,41 @@ const PROBLEMS = {
   error: "Sorry, that didn't go through. Please try again in a moment.",
 };
 
+const SHARE_TEXT = "Thought of you: HeyWorkBot answers customer enquiries the way you would, and checks in with you on anything tricky. There's a waitlist:";
+
+/** heyworkbot.com, tagged so sign-ups from a shared link show up as "share" in the waitlist and visit counts. */
+function shareUrl(via: "whatsapp" | "link") {
+  return `https://heyworkbot.com/?utm_source=share&utm_medium=${via}&utm_campaign=waitlist`;
+}
+
+/** After joining: an easy way to pass HeyWorkBot on to another business owner. Never sends anything by itself. */
+function ShareLinks({ dark }: { dark: boolean }) {
+  const [copied, setCopied] = useState(false);
+  const whatsapp = `https://wa.me/?text=${encodeURIComponent(`${SHARE_TEXT} ${shareUrl("whatsapp")}`)}`;
+
+  async function copy() {
+    try {
+      await navigator.clipboard.writeText(shareUrl("link"));
+      setCopied(true);
+      track("waitlist_shared", { via: "link" });
+    } catch { /* clipboard blocked: the WhatsApp link still works */ }
+  }
+
+  const button = `inline-flex h-11 items-center rounded-[10px] px-4 text-[15px] font-semibold no-underline cursor-pointer ${
+    dark ? "border border-white/30 bg-transparent text-white hover:bg-white/10 hover:text-white" : "border border-button-line bg-white text-ink hover:bg-paper hover:text-ink"}`;
+
+  return (
+    <div className="mt-2 flex flex-col gap-2">
+      <p className={`m-0 text-[15px] font-medium ${dark ? "text-on-dark" : "text-ink"}`}>Know another business owner who&apos;d want this?</p>
+      <div className="flex flex-wrap gap-2">
+        <a href={whatsapp} target="_blank" rel="noopener noreferrer" className={button}
+          onClick={() => track("waitlist_shared", { via: "whatsapp" })}>Share on WhatsApp</a>
+        <button type="button" onClick={copy} className={button}>{copied ? "Link copied" : "Copy link"}</button>
+      </div>
+    </div>
+  );
+}
+
 /**
  * One of the two "Join the waitlist" forms. "light" sits on the page background, "dark" on the ink panel.
  * After joining, a thank-you replaces the form (and gets focus, so screen readers announce it).
@@ -49,6 +84,7 @@ export function WaitlistForm({ tone, id }: { tone: "light" | "dark"; id?: string
         <p className={`m-0 text-[15px] leading-normal ${dark ? "text-on-dark" : "text-body"}`}>
           We&apos;ll email you when HeyWorkBot is ready for you. If you&apos;d already signed up, you&apos;re still on it, so there&apos;s nothing else to do.
         </p>
+        <ShareLinks dark={dark} />
       </div>
     );
   }
