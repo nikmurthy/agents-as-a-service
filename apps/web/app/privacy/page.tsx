@@ -9,8 +9,10 @@ export const metadata: Metadata = {
 };
 
 /**
- * Model privacy notice for heyworkbot.com and the waitlist (UK GDPR, PECR), written from what the site actually does.
- * Only the owner can supply the parts in [square brackets]; remove the banner once they're filled in.
+ * Privacy notice for heyworkbot.com and the waitlist (UK GDPR, PECR), written from what the site actually does.
+ * The controller is named without a postal address: the ICO lets a notice give contact details by email alone.
+ * If HeyWorkBot moves into a limited company, name the company here and on the site with its number and registered
+ * office (company websites must show these).
  * If the site changes (a new tool, emails start going out, the product launches), update this page in the same change.
  */
 
@@ -18,18 +20,15 @@ function H2({ children }: { children: React.ReactNode }) {
   return <h2 className="mt-10 mb-3 text-[24px] tracking-[-0.02em] text-ink">{children}</h2>;
 }
 
-const CONTACT = "[CONTACT EMAIL]";
+const CONTACT = "privacy@heyworkbot.com";
 
 export default function Privacy() {
   return (
     <>
       <Header />
       <main id="main" className="max-w-[720px] pt-6 pb-16 text-[17px] leading-[1.6] text-body [&_p]:my-4 [&_ul]:my-4 [&_ul]:list-disc [&_ul]:pl-6 [&_li]:mb-2 [&_strong]:text-ink">
-        <p role="note" className="m-0 mb-8 rounded-[10px] border border-[#E3C77A] bg-[#FFF6DB] px-4 py-3 text-[15px] text-ink">
-          <strong>Nearly final.</strong> Our business details, in [square brackets], are still being added.
-        </p>
         <h1 className="m-0 text-[40px] font-bold leading-[1.1] tracking-[-0.03em] text-ink">Privacy notice</h1>
-        <p className="mt-3 text-muted">heyworkbot.com and the HeyWorkBot waitlist · Last updated 2 December 2026</p>
+        <p className="mt-3 text-muted">heyworkbot.com and the HeyWorkBot waitlist · Last updated 3 December 2026</p>
 
         <p>
           This notice explains what happens to your information when you visit heyworkbot.com or join the waitlist. We
@@ -50,9 +49,8 @@ export default function Privacy() {
 
         <H2>Who we are</H2>
         <p>
-          HeyWorkBot is run by <strong>[LEGAL NAME OR COMPANY NAME]</strong>, [REGISTERED ADDRESS]. We&apos;re the
-          &ldquo;controller&rdquo; of your information: we decide how it&apos;s used, and we&apos;re responsible for it.
-          We&apos;re registered with the Information Commissioner&apos;s Office, number [ICO NUMBER].
+          HeyWorkBot is run by <strong>Charlotte Turner-Murthy</strong>, in Bristol, UK. She&apos;s the
+          &ldquo;controller&rdquo; of your information: she decides how it&apos;s used, and she&apos;s responsible for it.
         </p>
         <p>For anything about your information, email <strong>{CONTACT}</strong>.</p>
 
@@ -125,9 +123,9 @@ export default function Privacy() {
         </p>
         <p>
           The EU is recognised in UK law as protecting personal data to UK standards. All three companies are based in the
-          US. If their staff ever need to access data from there, it&apos;s covered by the UK&apos;s approved safeguards in
-          our agreements with them. [Check that the agreement with each company includes the UK International Data Transfer
-          Addendum.]
+          US. If their staff ever need to access data from there, it&apos;s protected by safeguards approved under UK law:
+          Fly.io is certified under the UK Extension to the EU&ndash;US Data Privacy Framework, and our agreements with
+          Supabase and PostHog include standard contractual clauses with the UK&apos;s addendum.
         </p>
         <p>
           We&apos;d only share your information with anyone else if the law required it, for example a court order.
