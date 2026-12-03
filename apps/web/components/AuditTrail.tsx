@@ -1,11 +1,13 @@
 const steps: { time: string; text: string; tone?: "ink" | "green" }[] = [
-  { time: "07:42", text: "Checkatrade message received" },
-  { time: "07:42", text: "Triage: new enquiry → draft for OK" },
-  { time: "07:42", text: "Calendar: Tue 9am free" },
-  { time: "07:42", text: "Draft v1 · rate card v3 · price as range" },
-  { time: "08:03", text: "Owner (voice): \"make it Wednesday\"", tone: "ink" },
-  { time: "08:04", text: "Owner approved → sent", tone: "green" },
-  { time: "08:19", text: "Booked Wed 9am · reminder set", tone: "green" },
+  { time: "07:42", text: "Website enquiry: kitchen floor, \"how much?\"" },
+  { time: "07:42", text: "Triage: new enquiry → ask for details" },
+  { time: "07:43", text: "Asked for photos and the rough room size" },
+  { time: "08:10", text: "Sarah replied: 3 photos · about 14m²" },
+  { time: "08:11", text: "Draft: indicative cost as a range · rate card v3" },
+  { time: "08:11", text: "Calendar: quote day Tue · 9am free" },
+  { time: "08:30", text: "Owner (voice): \"offer the 9am\"", tone: "ink" },
+  { time: "08:31", text: "Owner approved → sent", tone: "green" },
+  { time: "09:05", text: "Quote visit booked Tue 9am · reminder set", tone: "green" },
 ];
 
 const points = ["Who did it — an agent or you", "What it used, and how long it's kept", "Your voice instructions, written out", "Spot-checks by a real person"];
@@ -16,7 +18,7 @@ export function AuditTrail() {
       <div className="flex min-w-0 flex-[1_1_360px] flex-col gap-4">
         <h2 className="m-0 text-[30px] leading-[1.1] tracking-[-0.02em] md:text-[36px]">A full audit trail, in plain English</h2>
         <p className="m-0 text-[17px] leading-[1.55] text-body">
-          Every job keeps a record of each step: which agent acted, what it checked, which of your rules it followed, what you changed, and when it was sent. Export it any time — for a dispute, or a customer asking what data you hold.
+          Every job keeps a record of each step: which agent acted, what it checked, which of your rules it followed, what you changed, and when it was sent. Export it any time and show customers exactly how carefully their job was handled.
         </p>
         <ul className="m-0 flex list-none flex-col gap-2 p-0 text-[15px] text-nav">
           {points.map((p) => <li key={p}><span aria-hidden="true">✓ </span>{p}</li>)}

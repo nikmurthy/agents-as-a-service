@@ -1,13 +1,13 @@
 const features = [
   { title: "Sounds like you", body: "It learns your tone from the messages you've already sent: how you say hello, how you talk about price, the words you use. Customers hear from you, not a bot." },
-  { title: "Answers every enquiry", body: "Prices, availability, “do you do…?” — answered from your rates and FAQs on whichever channel they used. It asks for photos or measurements when it needs them." },
-  { title: "Plans jobs in a sensible order", body: "Groups work by area, leaves time to travel, fits surveys between jobs and never double-books. You OK the day's plan." },
+  { title: "Answers every enquiry", body: "Prices, availability, “do you do…?” — answered from your rates and FAQs on whichever channel they used. It handles the back-and-forth, asking for photos and rough sizes so it can give an indicative cost." },
+  { title: "Plans work in a sensible order", body: "Groups jobs by area and leaves time to travel. Fits quote visits into your quote day, in a sensible order, and never double-books. You OK the day's plan." },
   { title: "Keeps customers in the loop", body: "Confirmations, a reminder the day before, a heads-up if you're running late, and a thank-you once the job's done." },
   { title: "Chases quotes that go quiet", body: "Polite follow-ups on quotes nobody's answered, so work doesn't slip away while you're busy." },
   { title: "Knows when to hand over", body: "Complaints, awkward questions and anything outside your rules wait for you in your Inbox, with a draft ready." },
 ];
 
-const channels = ["Gmail & Outlook", "WhatsApp", "Checkatrade", "Website forms", "Instagram & Facebook DMs", "Google Calendar"];
+const channels = ["Gmail & Outlook", "WhatsApp", "Your website", "Instagram & Facebook DMs", "Trade directories & lead sites", "Google Calendar"];
 
 export function WhatItDoes() {
   return (
