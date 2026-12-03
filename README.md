@@ -341,7 +341,7 @@ The tests wipe that database. They run whole journeys against real Postgres, wit
 *Updated 2 Dec 2026. Read this first when picking the work back up.*
 
 - **Live:** release #26 (full privacy notice, new footer) is deployed to heyworkbot.com.
-- **Privacy notice still needs, from the owner:** the legal or company name and registered address, the ICO registration number, the contact email for privacy requests, and confirmation that the Supabase, Fly and PostHog agreements include the UK safeguards for data sent abroad. Once these are in, remove the "Nearly final" banner from `/privacy`.
+- **Privacy notice:** filled in (controller named without a postal address, contact privacy@heyworkbot.com, transfer safeguards stated). Still to do: the privacy@ mailbox must exist, and the ICO fee should be paid for whoever is the controller; add the registration number to `/privacy` once there is one. If HeyWorkBot moves into a limited company, name the company with its number and registered office on the site.
 - **Owner to do:** set PostHog data retention to 12 months (Settings → Project), as the notice promises.
 - **Two panels, live (#27, #28):** heyworkbot.com/admin/ is the team panel (platform admins only) and heyworkbot.com/app/ is the client panel for business owners and staff, both in the new design. The design canvas is "HeyWorkBot panels" in Claude Design (claude.ai/artifact/L7pJ7iVnWP8LyYXNrkRkhx). Screens not drawn there (Bookings, Flows, Settings, Map, Agents, Keys) use the same sidebar and card styles.
 
