@@ -139,6 +139,8 @@ Changes arrive as pull requests. To release one:
 
 | # | Date | What changed |
 |---|---|---|
+| 30 | 3 Dec 2026 | **Prices on the website:** Starter £49 a month for up to 40 jobs, Busy £99 for up to 100, extra jobs £1, plus VAT, first five jobs free, AI included. Bring-your-own-model is no longer a plan ("Larger firm, or have your own AI account? Join the waitlist and we'll talk."). The header is just Sign in and Join the waitlist. Costing: about £0.30 a job (AI ~£0.20, WhatsApp and voice ~£0.05, spot-checks ~£0.05) plus ~£5 per customer a month, so about 65% gross margin at full use. |
+| 29 | 3 Dec 2026 | **Website copy:** "Plans work in a sensible order" with quote visits on a quote day; "Trade directories & lead sites" instead of Checkatrade; a friendlier audit trail line; the Sarah P. example now starts from a website enquiry and shows the back-and-forth (photos, room size, an indicative cost as a range, a quote visit booked). |
 | 28 | 2 Dec 2026 | **New panel design** (from the "HeyWorkBot panels" Claude Design canvas): a sidebar in place of the top bar and tabs. It's light in the client panel and ink with a mint **Team** tag in the team panel, and becomes a bar across the top on a phone. The sidebar shows the business and its status, and the Inbox count. New sign-in pages (client: the form beside WorkBot; team: all ink, two steps with the two-factor check). Larger headings, 16px cards and 52px main buttons, as on the website. |
 | 27 | 2 Dec 2026 | **Two panels:** the team panel at /admin/ (platform admins only) and the client panel at /app/ (business owners and staff), both in the HeyWorkBot brand. The website header has a **Sign in** link to /app/. |
 | 26 | 2 Dec 2026 | **Full privacy notice** for heyworkbot.com, written from what the site does (what is collected and why, legal reasons, who handles it, how long it is kept, rights). Only the business details remain to fill in. **Footer** now says "You decide what gets sent" (it promised AI disclosure, which the platform doesn't do). |
@@ -338,9 +340,10 @@ The tests wipe that database. They run whole journeys against real Postgres, wit
 
 ## Where we left off
 
-*Updated 2 Dec 2026. Read this first when picking the work back up.*
+*Updated 3 Dec 2026. Read this first when picking the work back up.*
 
-- **Live:** release #26 (full privacy notice, new footer) is deployed to heyworkbot.com.
+- **Live:** release #30 (prices and a simpler header) is deployed to heyworkbot.com.
+- **Pricing assumptions to check:** the costing above is an estimate. After a few weeks of real use, compare it with the per-run costs on the Agents page; the Sonnet reviewer is about 85% of the AI cost, so it is the lever if margins are tight.
 - **Privacy notice still needs, from the owner:** the legal or company name and registered address, the ICO registration number, the contact email for privacy requests, and confirmation that the Supabase, Fly and PostHog agreements include the UK safeguards for data sent abroad. Once these are in, remove the "Nearly final" banner from `/privacy`.
 - **Owner to do:** set PostHog data retention to 12 months (Settings → Project), as the notice promises.
 - **Two panels, live (#27, #28):** heyworkbot.com/admin/ is the team panel (platform admins only) and heyworkbot.com/app/ is the client panel for business owners and staff, both in the new design. The design canvas is "HeyWorkBot panels" in Claude Design (claude.ai/artifact/L7pJ7iVnWP8LyYXNrkRkhx). Screens not drawn there (Bookings, Flows, Settings, Map, Agents, Keys) use the same sidebar and card styles.
