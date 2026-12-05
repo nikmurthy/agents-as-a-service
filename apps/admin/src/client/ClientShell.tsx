@@ -1,0 +1,59 @@
+import { NavLink, Outlet, useLocation, useMatch } from "react-router-dom";
+import { useAuth } from "../auth";
+import { get } from "../api";
+import { useLoad } from "../ui";
+import { Icon, type IconName } from "../icons";
+import { panelUrl } from "../panel";
+import type { Me } from "../App";
+import "./client.css";
+
+// The client panel's frame (heyworkbot.com/app). Four places only: Inbox, Diary, Audit, Set-up.
+// On a computer they sit in a light sidebar; on a phone, in a bar at the bottom within thumb reach.
+
+const STATUS_WORDS: Record<string, string> = { active: "Answering customers", paused: "Paused", onboarding: "Setting up", closed: "Closed" };
+
+export function ClientShell({ me }: { me: Me }) {
+  const auth = useAuth();
+  const { pathname } = useLocation();
+  const id = useMatch("/b/:id/*")?.params.id;
+  // Reloaded on every move, so the Inbox count stays right after replies are dealt with.
+  const biz = useLoad(() => (id ? get(`/businesses/${id}`) : Promise.resolve(undefined)), [id, pathname]);
+  const mine = me.businesses.find((b) => b.id === id);
+  const business = biz.data?.business ?? (mine ? { name: mine.name, status: mine.status } : undefined);
+  const waiting: number = biz.data?.numbers?.drafts_waiting ?? 0;
+  const links: [string, string, IconName][] = [["", "Inbox", "inbox"], ["bookings", "Diary", "calendar"], ["audit", "Audit", "list"], ["setup", "Set-up", "gear"]];
+  // Set-up covers the pages it links to, so it stays lit on them.
+  const setupPages = /\/(setup|settings|flows|connections|people|data)(\/|$)/.test(pathname);
+  const lit = (to: string) => ({ isActive }: { isActive: boolean }) =>
+    (to === "setup" ? isActive || setupPages : to === "" ? isActive || /\/inbox(\/|$)/.test(pathname) : isActive) ? "active" : "";
+  return (
+    <div className="cshell">
+      <aside className="cside">
+        <NavLink to="/" className="brand" aria-label="HeyWorkBot home">HeyWork<span>Bot</span></NavLink>
+        {id && business && (
+          <div className="cbiz">
+            <strong>{business.name}</strong>
+            <span className={`biz-status ${business.status}`}><i aria-hidden="true" />{STATUS_WORDS[business.status] ?? business.status}</span>
+            {me.businesses.length > 1 && <NavLink to="/" end className="small">Switch business</NavLink>}
+          </div>
+        )}
+        {id && (
+          <nav className="cnav" aria-label="Main">
+            {links.map(([to, label, icon]) => (
+              <NavLink key={to} end to={`/b/${id}${to ? "/" + to : ""}`} className={lit(to)}>
+                <Icon name={icon} size={22} /><span>{label}</span>
+                {to === "" && waiting > 0 && <span className="count" aria-label={`${waiting} waiting for you`}>{waiting}</span>}
+              </NavLink>
+            ))}
+          </nav>
+        )}
+        <div className="cfoot">
+          {me.isAdmin && <a href={panelUrl("team")} className="strong">Open the team panel</a>}
+          <span className="who">{me.email}</span>
+          <button className="link" onClick={auth.signOut}>Sign out</button>
+        </div>
+      </aside>
+      <main className="cmain"><Outlet context={{ biz }} /></main>
+    </div>
+  );
+}

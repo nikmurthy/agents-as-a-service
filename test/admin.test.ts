@@ -421,6 +421,33 @@ test("replies waiting, one at a time: each with what the customer said, for this
   assert.ok(!(await api("ownerA", "GET", `/businesses/${A}/waiting`)).json.waiting.some((x: any) => x.id === draftId), "decided replies leave the queue");
 });
 
+test("a job's audit trail: its own steps in order, with the agent behind each, for this business only", async () => {
+  const { draftId, conversationId } = await makeDraft(A, "Hi Jo, happy to come and measure.");
+  await withTenant(A, async (db) => {
+    const msg = await one<{ id: string }>(db, "select id from messages where conversation_id = $1", [conversationId]);
+    await db.query("insert into audit_log (tenant_id, actor, action, entity, entity_id) values (app_current_tenant(), 'system', 'message.received', 'message', $1)", [msg!.id]);
+    const run = await one<{ id: string }>(db, "insert into runs (tenant_id, message_id, use_case, status) values (app_current_tenant(), $1, 'answer_enquiries', 'done') returning id", [msg!.id]);
+    await db.query("insert into run_events (tenant_id, run_id, step, agent, agent_version, model) values (app_current_tenant(), $1, 'agent', 'triage', '1.1.0', 'm'), (app_current_tenant(), $1, 'agent', 'drafting', '1.5.0', 'm')", [run!.id]);
+    await db.query("insert into audit_log (tenant_id, actor, action, entity, entity_id) values (app_current_tenant(), 'system', 'run.ready_for_approval', 'run', $1)", [run!.id]);
+  });
+  assert.equal((await api("ownerA", "POST", `/businesses/${A}/drafts/${draftId}/approve`)).status, 200);
+
+  const t = await api("staffA", "GET", `/businesses/${A}/conversations/${conversationId}/trail`);
+  assert.equal(t.status, 200);
+  const texts = t.json.items.map((e: any) => e.text);
+  const at = (re: RegExp) => texts.findIndex((x: string) => re.test(x));
+  assert.ok(at(/^New message from Jo by WhatsApp\.$/) >= 0, "the message arriving");
+  assert.ok(at(/^Triage agent/) > at(/^New message/), "agent steps after the message");
+  assert.equal(t.json.items.find((e: any) => /^Drafting agent/.test(e.text)).agent.version, "1.5.0");
+  assert.ok(at(/waiting for you to check/) >= 0, "the reply being ready is a step in the trail");
+  assert.ok(at(/^Mark approved the reply to Jo\.$/) > at(/^Drafting agent/), "the owner's decision comes last");
+  assert.ok(t.json.items.every((e: any) => !e.conversationId || e.conversationId === conversationId), "nothing from other jobs");
+  assert.ok(!JSON.stringify(t.json).includes("Can you quote"), "never the customer's words");
+  assert.ok(!(await api("staffA", "GET", `/businesses/${A}/feed`)).json.items.some((e: any) => /waiting for you to check/.test(e.text)), "the main feed still leaves that step out");
+  assert.equal((await api("ownerB", "GET", `/businesses/${A}/conversations/${conversationId}/trail`)).status, 404);
+  assert.equal((await api("ownerB", "GET", `/businesses/${B}/conversations/${conversationId}/trail`)).status, 404);
+});
+
 test("what happened: plain sentences saying who did what and why, with no message text", async () => {
   const feed = await api("staffA", "GET", `/businesses/${A}/feed`);
   assert.equal(feed.status, 200);

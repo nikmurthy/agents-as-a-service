@@ -25,6 +25,11 @@ const P: Record<string, string> = {
   briefcase: "M3 7h18v14H3z M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2",
   map: "M9 4L3 6v14l6-2 6 2 6-2V4l-6 2z M9 4v14 M15 6v14",
   bot: "M4 8h16v12H4z M12 4v4 M9 13h.01 M15 13h.01 M9 17h6",
+  chevron: "M9 6l6 6-6 6",
+  back: "M15 5l-7 7 7 7",
+  download: "M12 4v11 M7 10l5 5 5-5 M5 20h14",
+  alert: "M12 3l9 16H3z M12 10v4 M12 17h.01",
+  search: "M11 4a7 7 0 1 1 0 14a7 7 0 1 1 0-14z M20 20l-4-4",
   key: "M7.5 11a4.5 4.5 0 1 1 0 9a4.5 4.5 0 1 1 0-9z M10.7 12.3L20 3 M17 6l3 3 M14 9l2 2",
 };
 export type IconName = keyof typeof P;

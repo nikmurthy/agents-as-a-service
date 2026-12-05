@@ -1,0 +1,123 @@
+import { useState } from "react";
+import { Link } from "react-router-dom";
+import { get, post } from "../api";
+import { useBiz } from "../ctx";
+import { Icon } from "../icons";
+import { ErrorNote, Loading, today, useAction, useLoad } from "../ui";
+import { Offer } from "../pages/Queue";
+import { BY, FROM, KIND, dayLabel, firstName, greeting, hhmm } from "./words";
+
+// The client's home: what needs their OK, then what WorkBot did for them. Nothing else.
+export function Today() {
+  const { id, business, canManage } = useBiz();
+  const summary = useLoad(() => get(`/businesses/${id}`), [id]);
+  const queue = useLoad(() => get(`/businesses/${id}/waiting`), [id]);
+  const feed = useLoad(() => get(`/businesses/${id}/feed?limit=40`), [id]);
+  const [note, setNote] = useState<{ text: string; offer?: string } | null>(null);
+  const after = (n: { text: string; offer?: string } | null) => { setNote(n); queue.reload(); summary.reload(); feed.reload(); };
+
+  const n = summary.data?.numbers, a = summary.data?.attention;
+  const waiting: any[] = queue.data?.waiting ?? [];
+  const dayAgo = Date.now() - 36 * 3600e3;
+  const done: any[] = (feed.data?.items ?? []).filter((e: any) => e.who === "assistant" && new Date(e.at).getTime() > dayAgo).slice(0, 8);
+  const problems = a ? [
+    ...a.failedSends.map((d: any) => ({ key: d.id, text: "A reply didn't send. Open it to send it yourself or try again.", to: `/b/${id}/inbox/${d.conversation_id}` })),
+    ...a.brokenConnections.map((c: any) => ({ key: c.id, text: `${c.label ?? c.kind.replace("_", " ")} has stopped working: ${c.last_error ?? "it needs reconnecting"}.`, to: `/b/${id}/connections` })),
+    ...a.failedRuns.map((r: any) => ({ key: r.id, text: "A message couldn't be read. The HeyWorkBot team has been told.", to: `/b/${id}/audit` })),
+  ] : [];
+
+  return (
+    <section className="today">
+      <header className="chead">
+        <span className="mono">{today()}</span>
+        <h1>{greeting()}</h1>
+        {n && (
+          <p className="csummary">
+            <strong>Since yesterday:</strong> {n.messages_today} {n.messages_today === 1 ? "message" : "messages"} in, {n.replies_sent_today} {n.replies_sent_today === 1 ? "reply" : "replies"} sent
+            {n.times_held ? `, ${n.times_held} ${n.times_held === 1 ? "time" : "times"} pencilled in` : ""}.{" "}
+            {waiting.length ? <strong>{waiting.length} {waiting.length === 1 ? "needs" : "need"} you.</strong> : "Nothing needs you."}
+          </p>
+        )}
+        {business.status === "paused" && <p className="note">Paused: messages are kept, but no replies are written. Resume it in <Link to={`/b/${id}/setup`}>Set-up</Link>.</p>}
+        {business.status === "onboarding" && <p className="note">Still being set up, so nothing is written yet. See what's left in <Link to={`/b/${id}/setup`}>Set-up</Link>.</p>}
+      </header>
+
+      {problems.length > 0 && (
+        <div className="cgroup">
+          <h2 className="clabel">Needs fixing</h2>
+          {problems.map((p) => (
+            <Link key={p.key} to={p.to} className="ccard problem"><Icon name="alert" size={20} /><span>{p.text}</span><Icon name="chevron" size={18} /></Link>
+          ))}
+        </div>
+      )}
+
+      <div className="cgroup">
+        <h2 className="clabel">Needs your OK{waiting.length ? ` · ${waiting.length}` : ""}</h2>
+        {note && <Offer note={note} canManage={canManage} setNote={setNote} />}
+        <ErrorNote message={queue.error} />
+        {!queue.data && !queue.error && <Loading />}
+        {queue.data && !waiting.length && <div className="ccard calm"><Icon name="check" size={20} /><span>All caught up. Nothing is waiting for you.</span></div>}
+        {waiting.map((d) => <NeedsOk key={d.id} d={d} onDone={after} />)}
+      </div>
+
+      <div className="cgroup">
+        <div className="clabel-row"><h2 className="clabel">Done for you</h2><Link to={`/b/${id}/audit`} className="small">See everything in Audit</Link></div>
+        <ErrorNote message={feed.error} />
+        {feed.data && !done.length && <p className="muted small">Nothing yet today. Each thing WorkBot does shows up here.</p>}
+        {done.length > 0 && (
+          <ul className="crows">
+            {done.map((e) => {
+              const inner = <><span className="ctime">{hhmm(e.at)}</span><span className="ctext">{e.text}{dayLabel(e.at) !== "Today" && <span className="muted small"> · {dayLabel(e.at)}</span>}</span>{e.conversationId && <Icon name="chevron" size={18} />}</>;
+              return <li key={e.id}>{e.conversationId ? <Link to={`/b/${id}/inbox/${e.conversationId}`}>{inner}</Link> : <div>{inner}</div>}</li>;
+            })}
+          </ul>
+        )}
+        <Link to={`/b/${id}/inbox`} className="small">All conversations</Link>
+      </div>
+    </section>
+  );
+}
+
+/** One reply waiting for the owner: what came in, what WorkBot wrote, and Send / Change / Don't send. */
+export function NeedsOk({ d, onDone, onTrail }: { d: any; onDone: (n: { text: string; offer?: string } | null) => void; onTrail?: boolean }) {
+  const { id } = useBiz();
+  const [editing, setEditing] = useState(false);
+  const [text, setText] = useState(d.body);
+  const a = useAction();
+  const said = d.said ?? {};
+  const closer = d.needs_attention || !d.review_pass;
+  const act = (verb: string, body?: unknown) => a.run(async () => {
+    const r = await post(`/businesses/${id}/drafts/${d.id}/${verb}`, body);
+    onDone(r?.automation ?? null);
+  });
+  return (
+    <article className={`ccard ok ${closer ? "closer" : ""}`} aria-label={`Reply to ${d.name ?? "a customer"}`}>
+      <div className="ok-top">
+        <span className={`tag ${closer ? "amber" : "green"}`}>{closer ? "Have a closer look" : KIND[d.category] ?? (d.kind === "chase" ? "Quote follow-up" : d.kind === "feedback" ? "Feedback" : "Reply")}</span>
+        <span className="muted small">{FROM[said.channel] ?? ""}{said.at ? ` · ${hhmm(said.at)}` : ""}</span>
+      </div>
+      <h3 className="ok-title">{d.name ?? "Customer"}{said.subject ? ` — ${said.subject}` : ""}</h3>
+      {said.body && <p className="ok-said">“{said.body.length > 220 ? said.body.slice(0, 220) + "…" : said.body}”</p>}
+      {closer && d.attention_reason && <p className="note error">{d.attention_reason}</p>}
+      <div className="ok-draft">
+        <span className="eyebrow">WorkBot's reply · by {BY[d.reply_route] ?? d.reply_route}{d.held > 0 ? ` · ${d.held} ${d.held === 1 ? "time" : "times"} pencilled in` : ""}</span>
+        {editing
+          ? <textarea rows={6} value={text} onChange={(e) => setText(e.target.value)} aria-label={`Your version of the reply to ${firstName(d.name)}`} />
+          : <p className="draft-body">{d.body}</p>}
+      </div>
+      <ErrorNote message={a.error} />
+      <div className="ok-actions">
+        {editing ? (<>
+          <button className="primary" disabled={a.busy || !text.trim()} onClick={() => act("edit", { body: text })}>Send my version</button>
+          <button disabled={a.busy} onClick={() => { setEditing(false); setText(d.body); }}>Cancel</button>
+        </>) : (<>
+          <button className="primary" disabled={a.busy} onClick={() => act("approve")}>{d.lead_pending ? "Interested" : "Send"}</button>
+          <button disabled={a.busy} onClick={() => setEditing(true)}>Change</button>
+          <button className="quiet" disabled={a.busy} onClick={() => act("reject")}>{d.lead_pending ? "Not for me" : "Don't send"}</button>
+          {!onTrail && <Link to={`/b/${id}/inbox/${d.conversation_id}`} className="ok-trail">Trail</Link>}
+        </>)}
+      </div>
+    </article>
+  );
+}
+

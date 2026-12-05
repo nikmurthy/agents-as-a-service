@@ -15,6 +15,8 @@ export interface FeedItem {
   conversationId?: string;
   /** Set when this was an automatic send of a kind that is still automatic: the owner can switch it back to asking. */
   automatic?: Category;
+  /** In a job's audit trail: the agent that did this step, and its version. */
+  agent?: { id: string; version?: string | null };
 }
 
 const ROUTE: Record<string, string> = { whatsapp: "WhatsApp", email: "email", checkatrade_message: "Checkatrade", sms: "text", phone: "phone" };
@@ -32,14 +34,14 @@ export function shortWhen(d: Date | string, tz: string, withTime = true): string
   });
 }
 
-export async function feed(db: Db, tz: string, opts: { limit?: number; before?: number } = {}): Promise<FeedItem[]> {
+export async function feed(db: Db, tz: string, opts: { limit?: number; before?: number; conversationId?: string } = {}): Promise<FeedItem[]> {
   const rows = await many<any>(db,
     `select a.id, a.at, a.actor, a.action, a.entity, a.entity_id, a.detail,
        coalesce(m.name, case when a.actor like 'admin:%' then 'The HeyWorkBot team' end) as actor_name,
        d.kind as draft_kind, d.category, d.reply_route, d.auto_sent, d.conversation_id as draft_conv,
-       coalesce(dc.name, hc.name, mc.name, cc.name) as customer,
+       coalesce(dc.name, hc.name, mc.name, cc.name, rc.name) as customer,
        h.start_at, h.expires_at, h.service, h.conversation_id as hold_conv, h.status as hold_status,
-       msg.channel as msg_channel, msg.conversation_id as msg_conv,
+       msg.channel as msg_channel, msg.conversation_id as msg_conv, rm.conversation_id as run_conv,
        exists(select 1 from runs rr where rr.message_id = msg.id and rr.outcome = 'ignored') as set_aside,
        au.state as auto_state, au.updated_at as auto_since,
        ar.state as cat_state, ar.updated_at as cat_since
@@ -54,9 +56,15 @@ export async function feed(db: Db, tz: string, opts: { limit?: number; before?: 
      left join conversations cv on a.entity = 'conversation' and cv.id::text = a.entity_id left join contacts cc on cc.id = cv.contact_id
      left join automations au on au.category = d.category
      left join automations ar on a.entity = 'automation' and ar.category = a.entity_id
+     left join runs rn on a.entity = 'run' and rn.id::text = a.entity_id
+     left join messages rm on rm.id = rn.message_id
+     left join conversations rv on rv.id = rm.conversation_id left join contacts rc on rc.id = rv.contact_id
      where ($1::bigint is null or a.id < $1)
-       and a.action not in ('approval.requested', 'platform.key_tested', 'run.ready_for_approval', 'run.needs_attention')
-     order by a.id desc limit $2`, [opts.before ?? null, opts.limit ?? 60]);
+       and a.action not in ('approval.requested', 'platform.key_tested')
+       -- "A reply is ready" is told by the reply itself in the main feed; a job's trail keeps it as a step.
+       and ($3::uuid is not null or a.action not in ('run.ready_for_approval', 'run.needs_attention'))
+       and ($3::uuid is null or coalesce(d.conversation_id, h.conversation_id, msg.conversation_id, cv.id, rm.conversation_id) = $3)
+     order by a.id desc limit $2`, [opts.before ?? null, opts.limit ?? 60, opts.conversationId ?? null]);
   return rows.map((r) => describe(r, tz)).filter((x): x is FeedItem => !!x);
 }
 
@@ -77,7 +85,7 @@ export function describe(r: any, tz: string): FeedItem | undefined {
   const name = first(r.customer);
   const by = ROUTE[r.reply_route] ?? r.reply_route;
   const kind = r.draft_kind === "chase" ? "quote follow-up" : r.draft_kind === "feedback" ? "feedback request" : "reply";
-  const conv = r.draft_conv ?? r.hold_conv ?? r.msg_conv ?? (r.entity === "conversation" ? r.entity_id : undefined);
+  const conv = r.draft_conv ?? r.hold_conv ?? r.msg_conv ?? r.run_conv ?? (r.entity === "conversation" ? r.entity_id : undefined);
   const item = (who: FeedItem["who"], text: string, why?: string, extra: Partial<FeedItem> = {}): FeedItem =>
     ({ ...base, who, text, ...(why ? { why } : {}), ...(conv ? { conversationId: conv } : {}), ...extra });
 
@@ -88,6 +96,10 @@ export function describe(r: any, tz: string): FeedItem | undefined {
       return item("customer", `New message from ${name} by ${CHANNEL[r.msg_channel] ?? CHANNEL[r.detail?.channel] ?? "message"}.`);
     case "run.escalated":
       return item("assistant", "A message needs you. It looked like a complaint, an emergency or a health question, so it's waiting for you and won't be sent automatically.");
+    case "run.ready_for_approval":
+      return item("assistant", "A reply is written and waiting for you to check.");
+    case "run.needs_attention":
+      return item("assistant", "A reply is written, flagged for a closer look before it goes.");
     case "run.ignored":
       return item("assistant", "A message was set aside as spam or a personal chat. Nothing was sent.");
     case "run.skipped":
@@ -178,4 +190,34 @@ export function describe(r: any, tz: string): FeedItem | undefined {
       if (/^(web_form|checkatrade_webhook|sms_relay)\.added$/.test(r.action)) return item("you", `${you} added a connection.`);
       return undefined;
   }
+}
+
+const AGENT_STEP: Record<string, string> = {
+  triage: "Read the message and sorted it",
+  booking: "Checked your diary for times",
+  drafting: "Wrote a reply in your style",
+  reviewer: "Checked the reply's tone and facts",
+};
+const AGENT_NAME: Record<string, string> = { triage: "Triage agent", booking: "Booking agent", drafting: "Drafting agent", reviewer: "Reviewer agent" };
+
+/**
+ * One job's audit trail, oldest first: the "What happened" sentences for this conversation, with the agent steps of
+ * each run in between (which agent, which version) and the rules code applied. Never message text.
+ */
+export async function trail(db: Db, tz: string, conversationId: string): Promise<FeedItem[]> {
+  const items = (await feed(db, tz, { conversationId, limit: 300 })).reverse();
+  const steps = await many<any>(db,
+    `select e.id, e.at, e.step, e.agent, e.agent_version, e.detail
+     from run_events e join runs r on r.id = e.run_id join messages m on m.id = r.message_id
+     where m.conversation_id = $1 and e.step in ('agent', 'guard', 'reply_route') order by e.at, e.id limit 300`, [conversationId]);
+  const stepItems: FeedItem[] = steps.flatMap((e): FeedItem[] => {
+    const base = { id: -Number(e.id), at: new Date(e.at).toISOString(), who: "assistant" as const, conversationId };
+    if (e.step === "agent" && e.agent) {
+      return [{ ...base, text: `${AGENT_NAME[e.agent] ?? "An agent"}: ${(AGENT_STEP[e.agent] ?? "did its part").toLowerCase()}.`, agent: { id: e.agent, version: e.agent_version } }];
+    }
+    if (e.step === "reply_route") return [{ ...base, text: `Rule: the reply goes by ${ROUTE[e.detail] ?? e.detail}.`, why: "Set in your reply routes." }];
+    if (e.step === "guard" && e.detail) return [{ ...base, text: `Rule check: ${e.detail}.`, why: "Checked by code, not by the AI." }];
+    return [];
+  });
+  return [...items, ...stepItems].sort((a, b) => a.at.localeCompare(b.at)); // stable: same-moment entries keep their order
 }
