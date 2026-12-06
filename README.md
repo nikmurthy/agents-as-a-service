@@ -95,6 +95,12 @@ The whole app uses the Atkinson Hyperlegible font (made for low-vision readers),
 **Two panels, one sign-in**
 - **heyworkbot.com/admin/**, the team panel: for platform admins only. It has Businesses, Map, Agents and Keys, and can open any business. Anyone else who signs in is sent to their own panel.
 - **heyworkbot.com/app/**, the client panel: for business owners and staff. It opens straight on their business and has none of the platform pages. A platform admin can open it too, to see exactly what a client sees.
+  - It has four places, in a sidebar on a computer and in a bar at the bottom on a phone:
+    - **Inbox:** what needs your OK, each with **Send / Change / Don't send**, and below it what WorkBot did for you.
+    - **Diary:** your bookings.
+    - **Audit:** everything in plain words, searchable, filtered by who did it (WorkBot, you, customers), and exportable as CSV.
+    - **Set-up:** how WorkBot works, your business details, connections, people, data requests, and pause.
+  - Opening a job shows the reply to decide on, then **Audit trail** and **Messages**. The trail lists every step in order: the message arriving, each agent with its version, the rules code applied, times pencilled in, and your decision. It can be exported, and never contains message text. It comes from `GET /api/businesses/:id/conversations/:convId/trail` (`trail()` in `src/admin/feed.ts`).
 - Both are the same build of `apps/admin` in the HeyWorkBot brand. The panel is chosen by the address, and the API checks every request either way. The website's "Sign in" link goes to /app/.
 
 **Sign-in and roles**

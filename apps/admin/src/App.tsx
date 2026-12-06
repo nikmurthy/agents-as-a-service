@@ -18,6 +18,11 @@ import { Agents } from "./pages/Agents";
 import { Platform } from "./pages/Platform";
 import { WorkforceMap } from "./pages/Map";
 import { panel, panelUrl } from "./panel";
+import { ClientShell } from "./client/ClientShell";
+import { Today } from "./client/Today";
+import { Trail } from "./client/Trail";
+import { Audit } from "./client/Audit";
+import { SetUp } from "./client/SetUp";
 
 export interface Me {
   email: string;
@@ -124,9 +129,11 @@ function Signed() {
       </div></AuthFrame>
     );
   }
+  // The client panel (/app) has its own simpler frame and pages; the team panel (/admin) keeps its own.
+  const client = panel === "client";
   return (
     <Routes>
-      <Route element={<Shell me={me} />}>
+      <Route element={client ? <ClientShell me={me} /> : <Shell me={me} />}>
         <Route index element={<Home me={me} />} />
         {panel === "team" && <>
           <Route path="agents" element={<Agents />} />
@@ -134,9 +141,13 @@ function Signed() {
           <Route path="map" element={<WorkforceMap />} />
         </>}
         <Route path="b/:id" element={<BusinessFrame me={me} />}>
-          <Route index element={<Overview />} />
+          <Route index element={client ? <Today /> : <Overview />} />
           <Route path="inbox" element={<Inbox />} />
-          <Route path="inbox/:convId" element={<Conversation />} />
+          <Route path="inbox/:convId" element={client ? <Trail /> : <Conversation />} />
+          {client && <>
+            <Route path="audit" element={<Audit />} />
+            <Route path="setup" element={<SetUp />} />
+          </>}
           <Route path="settings" element={<Settings />} />
           <Route path="flows" element={<Flows />} />
           <Route path="use-cases" element={<Navigate to="../flows" replace />} />

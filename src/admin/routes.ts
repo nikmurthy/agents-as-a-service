@@ -24,7 +24,7 @@ import { normaliseEmail, normalisePhone } from "../channels/parse.js";
 import { platformStatus, servicesReady, testService } from "./platform.js";
 import { loadAgents } from "../agents/registry.js";
 import { costUsd } from "../agents/pricing.js";
-import { feed } from "./feed.js";
+import { feed, trail } from "./feed.js";
 import { weekNumbers } from "../workflows/weekly-summary.js";
 import { tryEnquiry } from "../workflows/try-enquiry.js";
 
@@ -548,6 +548,19 @@ admin.get("/businesses/:id/conversations/:convId", async (c) => {
   });
   if (!out) throw notFound();
   return c.json(out);
+});
+
+// One job's audit trail: who did what, in order, with the agent and rule behind each step. No message text.
+admin.get("/businesses/:id/conversations/:convId/trail", async (c) => {
+  const { tenantId } = tenantAccess(c, c.req.param("id"));
+  const convId = uuid(c.req.param("convId"));
+  const items = await withTenant(tenantId, async (db) => {
+    if (!await one(db, "select 1 from conversations where id = $1", [convId])) return undefined;
+    const tz = (await one<{ tz: string }>(db, "select coalesce(settings->>'timezone', 'Europe/London') as tz from tenants where id = app_current_tenant()"))?.tz ?? "Europe/London";
+    return trail(db, tz, convId);
+  });
+  if (!items) throw notFound();
+  return c.json({ items });
 });
 
 // The owner writes their own reply. First what would happen (route, who, why not), then the send itself.

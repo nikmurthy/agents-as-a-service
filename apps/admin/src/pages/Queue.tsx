@@ -89,7 +89,7 @@ export function ReplyQueue() {
   );
 }
 
-function Offer({ note, canManage, setNote }: { note: { text: string; offer?: string }; canManage: boolean; setNote: (n: { text: string; offer?: string } | null) => void }) {
+export function Offer({ note, canManage, setNote }: { note: { text: string; offer?: string }; canManage: boolean; setNote: (n: { text: string; offer?: string } | null) => void }) {
   const { id } = useBiz();
   const a = useAction();
   const answer = (on: boolean) => a.run(async () => { const r = await put(`/businesses/${id}/automations/${note.offer}`, { on }); setNote({ text: r.message }); });

@@ -90,7 +90,7 @@ export function Conversation() {
  * Write your own reply. "Check before sending" shows exactly what goes, to whom and how; only then can it be sent.
  * A reply still waiting for approval is replaced, so the customer never gets two.
  */
-function WriteReply({ convId, bizId, onChange }: { convId: string; bizId: string; onChange: () => void }) {
+export function WriteReply({ convId, bizId, onChange }: { convId: string; bizId: string; onChange: () => void }) {
   const [text, setText] = useState("");
   const [plan, setPlan] = useState<any>();
   const [sent, setSent] = useState<string>();
@@ -128,7 +128,7 @@ function WriteReply({ convId, bizId, onChange }: { convId: string; bizId: string
 }
 
 /** Checkatrade doesn't allow automated access, so the owner makes this one decision there by hand. */
-function CheckatradeLead({ lead, contact, convId, bizId, onChange, replyWaiting }: { lead: any; contact: any; convId: string; bizId: string; onChange: () => void; replyWaiting: boolean }) {
+export function CheckatradeLead({ lead, contact, convId, bizId, onChange, replyWaiting }: { lead: any; contact: any; convId: string; bizId: string; onChange: () => void; replyWaiting: boolean }) {
   const [email, setEmail] = useState("");
   const [phone, setPhone] = useState("");
   const { busy, error, run } = useAction();
@@ -162,7 +162,7 @@ function CheckatradeLead({ lead, contact, convId, bizId, onChange, replyWaiting 
   );
 }
 
-function Quote({ conv, bizId, onChange }: { conv: any; bizId: string; onChange: () => void }) {
+export function Quote({ conv, bizId, onChange }: { conv: any; bizId: string; onChange: () => void }) {
   const { busy, error, run } = useAction();
   const set = (sent: boolean) => run(async () => { await post(`/businesses/${bizId}/conversations/${conv.id}/quote`, { sent }); onChange(); });
   return (
@@ -181,7 +181,7 @@ function Quote({ conv, bizId, onChange }: { conv: any; bizId: string; onChange: 
 }
 
 /** For work not booked through the calendar: marking it done lets the assistant ask for feedback (when that's on in Flows). */
-function JobDone({ conv, bizId, onChange }: { conv: any; bizId: string; onChange: () => void }) {
+export function JobDone({ conv, bizId, onChange }: { conv: any; bizId: string; onChange: () => void }) {
   const { busy, error, run } = useAction();
   const set = (done: boolean) => run(async () => { await post(`/businesses/${bizId}/conversations/${conv.id}/done`, { done }); onChange(); });
   const booked = conv.booked_until && !conv.completed_at;
@@ -204,7 +204,7 @@ function JobDone({ conv, bizId, onChange }: { conv: any; bizId: string; onChange
 }
 
 /** A personal chat on the owner's one WhatsApp number (a friend, family): ignore the person, and forget what they said. */
-function Personal({ conv, bizId, onChange }: { conv: any; bizId: string; onChange: () => void }) {
+export function Personal({ conv, bizId, onChange }: { conv: any; bizId: string; onChange: () => void }) {
   const { busy, error, run } = useAction();
   if (conv.ignored_at) return (
     <Card title="Ignored">
@@ -232,7 +232,7 @@ function yourself(route: string, customer?: string, phone?: string) {
   return "Send this yourself.";
 }
 
-function Draft({ draft, bizId, onChange, leadPending, contact, customer }: { draft: any; bizId: string; onChange: () => void; leadPending?: boolean; contact?: any; customer?: string }) {
+export function Draft({ draft, bizId, onChange, leadPending, contact, customer }: { draft: any; bizId: string; onChange: () => void; leadPending?: boolean; contact?: any; customer?: string }) {
   const [editing, setEditing] = useState(false);
   const [text, setText] = useState(draft.body);
   const { busy, error, run } = useAction();

@@ -1,0 +1,145 @@
+/* The client panel (heyworkbot.com/app), in the approved "ledger + voice" design:
+   calm green-grey page, white cards, mono timestamps, ink only for what matters most. */
+
+.cshell { display: flex; min-height: 100vh; background: var(--bg); }
+.cside { width: 248px; flex: none; background: var(--card); border-right: 1px solid #DDE3DF; padding: 1.5rem 1rem; display: flex; flex-direction: column; gap: 1.25rem;
+  position: sticky; top: 0; height: 100vh; overflow-y: auto; }
+.cside > .brand { padding: 0 .75rem; font-size: 1.45rem; }
+.cbiz { background: var(--bg); border: 1px solid var(--line); border-radius: 12px; padding: .7rem .85rem; display: flex; flex-direction: column; gap: .1rem; font-size: .95rem; }
+.cnav { display: flex; flex-direction: column; gap: 2px; }
+.cnav a { display: flex; align-items: center; gap: .75rem; min-height: 48px; padding: 0 .75rem; border-radius: 10px; color: #23332F; font-weight: 500; }
+.cnav a:hover { background: var(--tint); color: var(--ink); }
+.cnav a.active { background: var(--ink); color: #fff; font-weight: 600; }
+.cnav .count { margin-left: auto; background: var(--mint); color: var(--ink); border-radius: 999px; padding: 1px 9px; font: 700 .8rem var(--mono); }
+.cfoot { margin-top: auto; border-top: 1px solid #DDE3DF; padding: 1rem .75rem 0; display: flex; flex-direction: column; gap: .45rem; font-size: .875rem; color: var(--muted); align-items: flex-start; }
+.cfoot .who { display: block; overflow-wrap: anywhere; } .cfoot .strong { font-weight: 600; }
+.cmain { flex: 1; min-width: 0; padding: 2.5rem 3rem 5rem; }
+.cmain > section { max-width: 760px; }
+
+/* Page heads */
+.chead { display: flex; flex-direction: column; gap: .35rem; margin-bottom: 1.75rem; }
+.chead h1 { font-size: 2rem; }
+.chead.row-head { flex-direction: row; justify-content: space-between; align-items: flex-end; flex-wrap: wrap; gap: 1rem; }
+.chead.row-head > div { display: flex; flex-direction: column; gap: .35rem; }
+.csummary { margin: .25rem 0 0; color: #3E4C48; font-size: 1rem; line-height: 1.5; } .csummary strong { color: var(--ink); }
+.cback { display: inline-flex; align-items: center; gap: .3rem; font-weight: 600; margin-bottom: 1rem; min-height: 44px; }
+
+/* Groups, labels, cards */
+.cgroup { display: flex; flex-direction: column; gap: .75rem; margin-bottom: 2rem; }
+.clabel { font-size: .78rem; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); margin: 0; }
+h2.clabel { margin: 1.5rem 0 .75rem; } .cgroup h2.clabel { margin: 0; }
+.clabel-row { display: flex; justify-content: space-between; align-items: baseline; gap: 1rem; }
+.ccard { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 1.1rem 1.25rem; color: inherit; }
+.ccard.flush { padding: 0 1.25rem; }
+.ccard h2 { font-size: 1.1rem; margin: 0 0 .4rem; }
+.ccard.problem, .ccard.calm, .ccard.place { display: flex; align-items: center; gap: .75rem; }
+.ccard.problem { border-color: #F0C9C4; background: var(--bad-bg); color: var(--bad); font-weight: 500; }
+.ccard.problem > span { flex: 1; } .ccard.calm { color: var(--brand); font-weight: 500; }
+a.ccard:hover { border-color: var(--brand); color: inherit; } a.ccard.problem:hover { color: var(--bad); }
+
+/* Tags: what a thing is, in words, never colour alone */
+.cshell .tag { display: inline-block; font-size: .75rem; font-weight: 600; padding: .2rem .55rem; border-radius: 6px; white-space: nowrap; background: var(--soft); color: var(--muted); }
+.cshell .tag.green, .cshell .tag.assistant { background: #E3F1EB; color: var(--brand); }
+.cshell .tag.amber { background: #FBEADB; color: #8A3D0B; }
+.cshell .tag.blue, .cshell .tag.customer { background: #E2ECF8; color: #234A7A; }
+.cshell .tag.you { background: #E8ECE9; color: var(--ink); } .cshell .tag.platform, .cshell .tag.grey { background: var(--soft); color: var(--muted); }
+.cshell .chips { display: flex; gap: .4rem; flex-wrap: wrap; align-items: center; }
+.cshell .chip { font-size: .8rem; background: var(--card); border: 1px solid var(--line); border-radius: 6px; padding: .2rem .55rem; color: #3E4C48; }
+.cshell button.chip { min-height: 40px; border-radius: 999px; padding: 0 1rem; font-size: .9rem; border-color: #D5DBD7; }
+.cshell button.chip.on { background: var(--ink); border-color: var(--ink); color: #fff; font-weight: 600; }
+
+/* Needs your OK */
+.ccard.ok { display: flex; flex-direction: column; gap: .7rem; }
+.ccard.ok.closer { border-color: #E9C9A9; }
+.ok-top { display: flex; justify-content: space-between; align-items: center; gap: .5rem; flex-wrap: wrap; }
+.ok-title { margin: 0; font-size: 1.05rem; color: var(--ink); }
+.ok-said { margin: 0; color: #3E4C48; font-size: .95rem; line-height: 1.5; white-space: pre-wrap; }
+.ok-draft { display: flex; flex-direction: column; gap: .35rem; }
+.ok-draft .eyebrow { font-size: .72rem; }
+.ok-draft .draft-body { margin: 0; background: var(--bg); border-radius: 10px; padding: .75rem .9rem; font-size: .98rem; line-height: 1.5; }
+.ok-actions { display: flex; gap: .5rem; flex-wrap: wrap; align-items: center; }
+.ok-actions .primary { flex: 1 1 8rem; }
+.ok-actions button.quiet { border-color: transparent; color: var(--muted); }
+.ok-actions button.quiet:hover:not(:disabled) { color: var(--bad); }
+.ok-trail { margin-left: auto; font-weight: 600; min-height: 48px; display: inline-flex; align-items: center; padding: 0 .5rem; }
+
+/* Rows: Done for you, and the audit log */
+.crows { list-style: none; margin: 0; padding: 0; background: var(--card); border: 1px solid var(--line); border-radius: 16px; overflow: hidden; }
+.ccard.flush .crows { border: 0; border-radius: 0; background: none; }
+.crows li > a, .crows li > div { display: flex; align-items: flex-start; gap: .75rem; padding: .8rem 1.1rem; color: inherit; border-top: 1px solid #EEF1EE; }
+.crows li:first-child > a, .crows li:first-child > div, .crows .cday + a, .crows .cday + div { border-top: 0; }
+.ccard.flush .crows li > a, .ccard.flush .crows li > div { padding-left: 0; padding-right: 0; }
+.crows li > a:hover { background: var(--tint); }
+.ctime { font-family: var(--mono); font-size: .82rem; color: var(--muted); width: 3rem; flex: none; padding-top: .15rem; }
+.ctext { flex: 1; min-width: 0; font-size: .97rem; line-height: 1.45; }
+.cwhy { display: block; margin-top: .15rem; }
+.crows .icon { color: var(--muted); margin-top: .15rem; }
+.cday { margin: 0; padding: 1rem 0 .35rem; font-size: .78rem; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); border-top: 1px solid var(--line); }
+.crows li:first-child .cday { border-top: 0; }
+.cswitch { margin: -.4rem 0 .6rem 3.75rem; font-size: .9rem; }
+
+/* Audit: the week strip and filters */
+.cstrip { background: var(--ink); color: #fff; border-radius: 16px; padding: 1rem 1.25rem; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .75rem; }
+.cstrip div { display: flex; flex-direction: column; gap: .1rem; }
+.cstrip strong { font-size: 1.6rem; line-height: 1.1; font-variant-numeric: tabular-nums; }
+.cstrip span { font-size: .8rem; color: #C9D8D2; }
+.cstrip-note { margin: .4rem 0 1.25rem; }
+.cfilters { display: flex; flex-direction: column; gap: .75rem; margin-bottom: 1.25rem; }
+.csearch { position: relative; display: block; }
+.csearch .icon { position: absolute; left: .85rem; top: 50%; transform: translateY(-50%); color: var(--muted); }
+.csearch input { padding-left: 2.6rem; border-radius: 10px; }
+.cshell button .icon { margin-right: .35rem; }
+
+/* A job's trail */
+.ctabs { display: inline-flex; background: var(--card); border: 1px solid var(--line); border-radius: 999px; padding: 4px; margin: .5rem 0 1rem; }
+.ctabs button { border: 0; border-radius: 999px; min-height: 40px; padding: 0 1.1rem; background: none; color: #3E4C48; font-weight: 500; }
+.ctabs button.on { background: var(--ink); color: #fff; font-weight: 600; }
+ol.timeline { list-style: none; margin: 0 0 1rem; padding: 0; }
+ol.timeline li { position: relative; }
+.tl-day { display: block; font-size: .78rem; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); font-weight: 600; margin: .5rem 0 .6rem; }
+.tl-row { display: flex; gap: .85rem; padding-bottom: 1rem; position: relative; }
+.tl-row::before { content: ""; position: absolute; left: 5px; top: 16px; bottom: 0; width: 2px; background: #D5DBD7; }
+ol.timeline li:last-child .tl-row::before { display: none; }
+.tl-dot { width: 12px; height: 12px; border-radius: 6px; flex: none; margin-top: .35rem; background: var(--brand); position: relative; z-index: 1; }
+li.customer .tl-dot { background: #5A6662; } li.platform .tl-dot { background: #D5DBD7; }
+li.you .tl-dot { background: var(--ink); box-shadow: 0 0 0 3px #C9D8D2; }
+.tl-body { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: .15rem; }
+.tl-top { display: flex; justify-content: space-between; gap: .75rem; align-items: baseline; }
+.tl-top strong { font-weight: 600; font-size: .98rem; line-height: 1.4; }
+.tl-top .ctime { width: auto; }
+.cjob { display: grid; gap: 0 1rem; grid-template-columns: 1fr; }
+@media (min-width: 900px) { .cjob { grid-template-columns: 1fr 1fr; } }
+
+/* Set-up */
+.cplaces { display: grid; gap: .6rem; margin-bottom: 1.5rem; }
+.ccard.place > span:nth-child(2) { flex: 1; display: flex; flex-direction: column; gap: .1rem; }
+.place-icon { width: 44px; height: 44px; border-radius: 12px; background: #E3F1EB; color: var(--brand); display: grid; place-items: center; flex: none; }
+.ccard.place > .icon { color: var(--muted); }
+
+/* The older pages opened from Set-up sit in the same column. */
+.cmain > section > .page-head h1 { font-size: 2rem; }
+
+/* Phone: a slim bar on top, the four places at the bottom within thumb reach. */
+@media (max-width: 899px) {
+  .cshell { flex-direction: column; }
+  .cside { position: static; width: auto; height: auto; flex-direction: row; align-items: center; flex-wrap: wrap; gap: .25rem .75rem; padding: .75rem 1rem; border-right: 0; border-bottom: 1px solid #DDE3DF; }
+  .cside > .brand { padding: 0; font-size: 1.25rem; }
+  .cbiz { order: 2; flex-basis: 100%; background: none; border: 0; padding: 0; flex-direction: row; align-items: baseline; flex-wrap: wrap; gap: .1rem .6rem; }
+  .cbiz strong { font-size: .9rem; } .cbiz .biz-status { font-size: .8rem; }
+  .cfoot { order: 1; margin-left: auto; flex-direction: row; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: .25rem 1rem; border: 0; padding: 0; }
+  .cfoot .who { display: none; }
+  .cnav { position: fixed; left: 0; right: 0; bottom: 0; z-index: 10; flex-direction: row; gap: 0; background: var(--card); border-top: 1px solid var(--line);
+    padding: .3rem .5rem calc(.3rem + env(safe-area-inset-bottom, 0px)); box-shadow: 0 -4px 14px rgb(15 42 36 / 6%); }
+  .cnav a { flex: 1; flex-direction: column; gap: .15rem; min-height: 56px; padding: .35rem 0; justify-content: center; font-size: .75rem; border-radius: 12px; position: relative; color: var(--muted); }
+  .cnav a.active { background: none; color: var(--ink); }
+  .cnav a.active .icon { color: var(--brand); }
+  .cnav .count { position: absolute; top: .2rem; left: calc(50% + .45rem); margin: 0; font-size: .7rem; padding: 0 6px; }
+  .cmain { padding: 1.5rem 1rem calc(6rem + env(safe-area-inset-bottom, 0px)); }
+  .chead h1 { font-size: 1.75rem; }
+  .cstrip { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .ok-actions button { flex: 1 1 auto; }
+  .ok-trail { margin-left: 0; }
+  .cswitch { margin-left: 0; }
+  /* The reply buttons already sit in the card; on the job page the older "dock" stays in its card too, above the tab bar. */
+  .cmain .dock { position: static; margin: .75rem 0 0; box-shadow: none; border: 0; padding: 0; background: none; }
+}
