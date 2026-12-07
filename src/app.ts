@@ -3,11 +3,14 @@ import { env } from "./env.js";
 import { one, withAdmin, withTenant } from "./db.js";
 import { encryptJson, randomToken, sign, verify, verifyMetaSignature } from "./crypto.js";
 import { clients } from "./integrations/index.js";
+import { dmToInbound, parseDmWebhook } from "./channels/parse.js";
+import { decryptJson } from "./crypto.js";
 import { parseCheckatradeWebhook, parseSmsRelay, parseWebForm, parseWhatsAppContactSync, parseWhatsAppEchoes, parseWhatsAppFailures, parseWhatsAppWebhook, waToInbound } from "./channels/parse.js";
 import { businessForNumber, deliveryFailed, finishWhatsAppSignup, isForTheBusiness, ownerReplied, saveContacts } from "./whatsapp-business.js";
 import { ingest } from "./ingest.js";
 import { audit } from "./audit.js";
-import { googleConnectLink, googleRedirectUri } from "./google-link.js";
+import { googleConnectLink, googleRedirectUri, microsoftRedirectUri } from "./google-link.js";
+import { connectJobber, jobberRedirectUri } from "./lead-push.js";
 import { whatsappConnectLink } from "./whatsapp-link.js";
 import { admin } from "./admin/routes.js";
 import { adminApp } from "./admin/static.js";
@@ -33,6 +36,29 @@ app.post("/waitlist", async (c) => {
 app.route("/", adminApp);
 
 // ---------------------------------------------------------------- WhatsApp (customers and owners)
+// ---------------------------------------------------------------- Facebook Messenger and Instagram DMs (same Meta app)
+app.get("/webhooks/meta", (c) => {
+  const q = c.req.query();
+  if (q["hub.mode"] === "subscribe" && q["hub.verify_token"] === env.waVerifyToken) return c.text(q["hub.challenge"] ?? "");
+  return c.text("Forbidden", 403);
+});
+
+app.post("/webhooks/meta", async (c) => {
+  const raw = await c.req.text();
+  if (!env.waAppSecrets.some((secret) => verifyMetaSignature(raw, c.req.header("x-hub-signature-256"), secret))) return c.text("Invalid signature", 401);
+  for (const d of parseDmWebhook(JSON.parse(raw))) {
+    const conn = await withAdmin((db) => one<{ tenant_id: string; external_id: string; config: any; secret_ciphertext: string }>(db,
+      "select tenant_id, external_id, config, secret_ciphertext from channel_connections where kind = $1 and external_id = $2 and status = 'active'",
+      [d.kind === "facebook" ? "facebook_page" : "instagram", d.accountId]));
+    if (!conn) continue;  // not a Page or account any business has connected
+    const { pageToken } = decryptJson<{ pageToken: string }>(conn.secret_ciphertext);
+    const pageId = d.kind === "facebook" ? conn.external_id : String(conn.config.pageId);
+    const name = await clients.metaDm.profileName({ pageId, pageToken }, d.kind, d.senderId);
+    await ingest(conn.tenant_id, dmToInbound(d, name));
+  }
+  return c.text("OK");
+});
+
 app.get("/webhooks/whatsapp", (c) => {
   const q = c.req.query();
   if (q["hub.mode"] === "subscribe" && q["hub.verify_token"] === env.waVerifyToken) return c.text(q["hub.challenge"] ?? "");
@@ -145,6 +171,63 @@ app.get("/oauth/google/callback", async (c) => {
   return c.html(page(`Connected ✓<br>Gmail and Google Calendar for ${profile.emailAddress} are now linked. You can close this page.`));
 });
 
+// ---------------------------------------------------------------- Microsoft 365 / Outlook (mail + calendar)
+app.get("/connect/microsoft", (c) => {
+  const s = c.req.query("s") ?? "";
+  if (!verify<{ t: string; exp?: number }>(s)) return c.html(page("This link has expired. Ask for a new one."), 400);
+  if (!env.microsoftReady) return c.html(page("Connecting Outlook isn't switched on yet."), 503);
+  return c.redirect(clients.microsoft.authUrl(s, microsoftRedirectUri()));
+});
+
+app.get("/oauth/microsoft/callback", async (c) => {
+  const state = verify<{ t: string; exp?: number }>(c.req.query("state") ?? "");
+  const code = c.req.query("code");
+  if (!state || !code) return c.html(page("Something went wrong connecting Outlook. Please try the link again."), 400);
+  try {
+    const tokens = await clients.microsoft.exchangeCode(code, microsoftRedirectUri());
+    const { email } = await clients.microsoft.me(tokens.access_token);
+    const first = await clients.microsoft.inboxDelta(tokens.access_token);   // start reading mail from now
+    await withTenant(state.t, async (db) => {
+      const secret = encryptJson(tokens);
+      for (const [kind, cursor] of [["outlook", { deltaLink: first.deltaLink }], ["outlook_calendar", {}]] as const) {
+        await db.query(
+          `insert into channel_connections (tenant_id, kind, external_id, label, secret_ciphertext, config, cursor)
+           values (app_current_tenant(), $1, $2, $2, $3, $4, $5)
+           on conflict (kind, external_id) do update set secret_ciphertext = excluded.secret_ciphertext, status = 'active', last_error = null, config = excluded.config, cursor = excluded.cursor`,
+          [kind, email, secret, { grant: email }, cursor]);
+      }
+      await audit(db, { tenantId: state.t, actor: "owner", action: "outlook.connected" });
+    });
+    return c.html(page(`Connected ✓<br>Outlook mail and calendar for ${escapeHtml(email)} are now linked. You can close this page.`));
+  } catch (e: any) {
+    console.error("outlook connect failed", state.t, String(e?.message ?? e).slice(0, 200));
+    return c.html(page("Outlook didn't let us connect. Please try the link again."), 400);
+  }
+});
+
+// ---------------------------------------------------------------- Jobber (new enquiries become Jobber requests)
+app.get("/connect/jobber", (c) => {
+  const s = c.req.query("s") ?? "";
+  if (!verify<{ t: string; exp?: number }>(s)) return c.html(page("This link has expired. Ask for a new one."), 400);
+  if (!env.jobberReady) return c.html(page("Connecting Jobber isn't switched on yet."), 503);
+  // A link made by a platform admin works for a hidden integration (to try it out), so this checks only the signature.
+  return c.redirect(clients.jobber.authUrl(s, jobberRedirectUri()));
+});
+
+app.get("/oauth/jobber/callback", async (c) => {
+  const state = verify<{ t: string; exp?: number }>(c.req.query("state") ?? "");
+  const code = c.req.query("code");
+  if (!state || !code) return c.html(page("Something went wrong connecting Jobber. Please try the link again."), 400);
+  try {
+    const tokens = await clients.jobber.exchangeCode(code, jobberRedirectUri());
+    const name = await connectJobber(state.t, tokens, "owner");
+    return c.html(page(`Connected ✓<br>New enquiries will now appear in Jobber for ${escapeHtml(name)}. You can close this page.`));
+  } catch (e: any) {
+    console.error("jobber connect failed", state.t, String(e?.message ?? e).slice(0, 200));
+    return c.html(page("Jobber didn't let us connect. Please try the link again."), 400);
+  }
+});
+
 // ---------------------------------------------------------------- WhatsApp Business app number (Meta Embedded Signup)
 // The owner opens a signed link, signs in to Facebook in Meta's own popup and picks the number they use in the
 // WhatsApp Business app. We never see their Facebook password. This page alone loads Meta's script.
@@ -216,5 +299,6 @@ const whatsappSignupPage = (nonce: string, s: string) => `<!doctype html><meta c
 <script nonce="${nonce}" async defer crossorigin="anonymous" src="https://connect.facebook.net/en_US/sdk.js"></script>
 </body>`;
 
+const escapeHtml = (s: string) => s.replace(/[&<>"']/g, (ch) => `&#${ch.charCodeAt(0)};`);
 const page = (msg: string) =>
   `<!doctype html><meta name="viewport" content="width=device-width,initial-scale=1"><body style="font-family:system-ui;max-width:32rem;margin:4rem auto;padding:0 1rem;line-height:1.5"><p>${msg}</p></body>`;

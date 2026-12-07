@@ -1,3 +1,4 @@
+import type { GraphMessage } from "../integrations/microsoft.js";
 // Channel parsers: raw payload in, InboundMessage out. No tenant logic here: the caller has already
 // resolved which business the payload belongs to from the connection it arrived on.
 import type { InboundMessage } from "../types.js";
@@ -74,6 +75,28 @@ export function parseGmail(msg: any, opts: { checkatradeSenders: string[] }): In
     channel: "email",
     from: { name: from.name, email: from.email, phone: normalisePhone(body.match(MOBILE)?.[0]) },
     subject: headers["subject"],
+    text: stripQuotedReply(body),
+  };
+}
+
+/** An Outlook (Microsoft Graph) message, fetched with a plain-text body. */
+export function parseOutlook(msg: GraphMessage, opts: { checkatradeSenders: string[] }): InboundMessage | null {
+  const email = msg.from?.emailAddress?.address?.toLowerCase();
+  const name = msg.from?.emailAddress?.name;
+  const raw = msg.body?.content ?? "";
+  const text = msg.body?.contentType === "html" ? htmlToText(raw) : raw;
+  const base = { channelMessageId: `outlook:${msg.id}`, receivedAt: new Date(msg.receivedDateTime).toISOString() };
+  if (isCheckatradeSender(email, opts.checkatradeSenders)) {
+    const lead = parseCheckatradeEmail({ subject: msg.subject, html: msg.body?.contentType === "html" ? raw : undefined, text });
+    return lead && { ...base, ...lead };
+  }
+  const body = text.trim();
+  return {
+    ...base,
+    email: { threadId: msg.conversationId ?? msg.id, messageId: msg.internetMessageId, providerId: msg.id },
+    channel: "email",
+    from: { name: name && name.toLowerCase() !== email ? name : undefined, email, phone: normalisePhone(body.match(MOBILE)?.[0]) },
+    subject: msg.subject,
     text: stripQuotedReply(body),
   };
 }
@@ -228,6 +251,41 @@ export function parseWhatsAppWebhook(body: any): WaInbound[] {
   return out;
 }
 
+// ---------------------------------------------------------------- Facebook Messenger and Instagram DMs
+export interface DmInbound {
+  kind: "facebook" | "instagram";
+  accountId: string;          // the Page ID (Messenger) or Instagram account ID the message was sent to
+  senderId: string;           // Meta's ID for the person on that Page
+  id: string; timestamp: number; text?: string; attachments?: { url: string; kind: string }[];
+}
+
+/** Flattens a Messenger ("page") or Instagram webhook into the messages people sent (not our own echoes). */
+export function parseDmWebhook(body: any): DmInbound[] {
+  const kind = body?.object === "page" ? "facebook" : body?.object === "instagram" ? "instagram" : undefined;
+  if (!kind) return [];
+  const out: DmInbound[] = [];
+  for (const entry of body.entry ?? []) {
+    for (const ev of entry.messaging ?? []) {
+      const m = ev.message;
+      if (!m?.mid || m.is_echo || m.is_deleted || !ev.sender?.id || ev.sender.id === String(entry.id)) continue;
+      const attachments = (m.attachments ?? []).filter((a: any) => a?.payload?.url).map((a: any) => ({ url: String(a.payload.url), kind: String(a.type ?? "file") }));
+      if (!m.text && !attachments.length) continue;
+      out.push({ kind, accountId: String(entry.id), senderId: String(ev.sender.id), id: String(m.mid), timestamp: Number(ev.timestamp) || Date.now(),
+        text: m.text, attachments: attachments.length ? attachments : undefined });
+    }
+  }
+  return out;
+}
+
+export function dmToInbound(d: DmInbound, name?: string): InboundMessage {
+  return {
+    channel: d.kind, channelMessageId: d.id, receivedAt: new Date(d.timestamp).toISOString(),
+    from: { name, [d.kind]: d.senderId },
+    text: d.text ?? (d.attachments?.length ? `[${d.attachments.map((a) => a.kind).join(", ")}]` : ""),
+    attachments: d.attachments,
+  };
+}
+
 /** Meta saying a message we sent couldn't be delivered. Sending is accepted first; this arrives seconds later. */
 export interface WaFailure { phoneNumberId: string; id: string; code?: number; title?: string; detail?: string }
 
@@ -313,21 +371,67 @@ const pick = (fields: Record<string, string>, ...names: string[]) => {
   return undefined;
 };
 
-/** Website form webhook. Accepts { fields: {...} } or a flat object of fields. */
+// Wrappers form builders put the fields in, and keys that are about the submission rather than the person.
+const FORM_WRAPPERS = new Set(["fields", "data", "submission", "submissions", "payload", "contact", "form_data", "formdata", "values", "answers", "form_response", "response"]);
+const FORM_META = /^(submission ?id|submitted ?at|submission ?time|created ?at|id|form ?id|form ?name|site ?id|instance ?id|attachments|ip|user ?agent|page ?url|referrer|honeypot)$/i;
+
+/**
+ * Turns any form builder's webhook into "label → value" pairs: flat ({ Name, Email }), { fields: {...} },
+ * Wix / Netlify style { data: {...} }, label/value lists ([{ label, value }] or [{ name, value }]),
+ * and nested contact details ({ contact: { name: { first, last } } }). Wix's "field:first_name_7c1a" keys are tidied.
+ */
+export function formFields(raw: any): Record<string, string> {
+  const out: Record<string, string> = {};
+  const tidy = (k: string) => k.replace(/^field:/i, "").replace(/_[0-9a-f]{3,}$/i, "").replace(/[_-]+/g, " ").replace(/\s+/g, " ").trim();
+  const add = (k: string, v: unknown) => {
+    if (typeof v !== "string" && typeof v !== "number" && typeof v !== "boolean") return;
+    const key = tidy(k);
+    const val = String(v).trim();
+    if (!key || !val || FORM_META.test(key) || key in out) return;
+    out[key] = val;
+  };
+  const walk = (o: any, prefix: string, depth: number) => {
+    if (o == null || depth > 4) return;
+    if (Array.isArray(o)) {
+      for (const it of o) {
+        if (it && typeof it === "object" && "value" in it) {
+          const label = it.label ?? it.title ?? it.name ?? it.key ?? it.field ?? it.question;
+          if (Array.isArray(it.value)) add(label ?? prefix, it.value.join(", "));
+          else add(String(label ?? prefix), it.value);
+        } else walk(it, prefix, depth + 1);
+      }
+      return;
+    }
+    if (typeof o !== "object") return;
+    for (const [k, v] of Object.entries(o)) {
+      if (v && typeof v === "object") walk(v, FORM_WRAPPERS.has(k.toLowerCase()) ? prefix : prefix ? `${prefix} ${k}` : k, depth + 1);
+      else add(prefix ? `${prefix} ${k}` : k, v);
+    }
+  };
+  walk(raw, "", 0);
+  return out;
+}
+
+/** Website form webhook, from our own snippet or any form builder (Wix, Squarespace, Netlify, Formspree, Zapier...). */
 export function parseWebForm(raw: any): InboundMessage {
-  const f: Record<string, string> = Object.fromEntries(
-    Object.entries(raw.fields ?? raw).filter(([, v]) => typeof v === "string") as [string, string][],
-  );
-  const message = pick(f, "message", "help", "enquiry", "details", "comments") ?? "";
+  const f = formFields(raw.fields ?? raw);
+  const first = pick(f, "first");
+  const last = pick(f, "last", "surname");
+  const name = Object.entries(f).find(([k]) => /\bname\b/i.test(k) && !/first|last|sur|company|business|user/i.test(k))?.[1]
+    ?? ([first, last].filter(Boolean).join(" ") || undefined);
+  const message = pick(f, "message", "help", "enquiry", "inquiry", "details", "comments", "question", "description", "how can") ?? "";
   const structured: Record<string, string> = {};
   for (const [k, v] of Object.entries(f)) if (v !== message) structured[k] = v;
+  const meta = raw.data && typeof raw.data === "object" ? { ...raw.data, ...raw } : raw;
+  const sub = meta.submissionId ?? meta.submission_id ?? meta.id;
+  const at = meta.submittedAt ?? meta.submission_time ?? meta.created_at;
   return {
     channel: "web_form",
-    channelMessageId: String(raw.submissionId ?? raw.id ?? `${Date.now()}-${Math.random().toString(36).slice(2)}`),
-    receivedAt: new Date(raw.submittedAt ?? Date.now()).toISOString(),
-    from: { name: pick(f, "name"), email: normaliseEmail(pick(f, "email")), phone: normalisePhone(pick(f, "phone", "mobile")) },
+    channelMessageId: String(sub ?? `${Date.now()}-${Math.random().toString(36).slice(2)}`),
+    receivedAt: new Date(at && !Number.isNaN(Date.parse(at)) ? at : Date.now()).toISOString(),
+    from: { name, email: normaliseEmail(pick(f, "email", "e-mail")), phone: normalisePhone(pick(f, "phone", "mobile", "telephone", "tel")) },
     text: message,
     structured,
-    attachments: raw.attachments,
+    attachments: Array.isArray(raw.attachments) ? raw.attachments : undefined,
   };
 }

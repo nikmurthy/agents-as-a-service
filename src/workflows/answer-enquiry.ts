@@ -6,11 +6,13 @@ import { loadAgents } from "../agents/registry.js";
 import { runAgent } from "../agents/runner.js";
 import type { ToolContext } from "../agents/tools.js";
 import { modelView } from "../privacy.js";
-import { calendarConnection, confirmHold, createHold, isFree, openHolds, releaseHold } from "../calendar.js";
+import { canOfferTimes, confirmHold, createHold, isFree, openHolds, releaseHold } from "../calendar.js";
 import { getConnection } from "../connections.js";
 import { audit } from "../audit.js";
 import { isNewLead, recordLead, suggestForLead } from "../leads.js";
 import { approveOrAsk, categorise, queueNext } from "../automation.js";
+import { BookingSystemError } from "../integrations/booking.js";
+import { leadPushFor, queueLeadPush } from "../lead-push.js";
 
 export interface BookingConfig { mode?: "owner" | "link"; system?: string; link?: string }
 
@@ -30,6 +32,7 @@ const ESCALATE_INTENTS = new Set(["emergency", "complaint", "clinical_question"]
  * Agents judge; the fixed rules here decide what is allowed. Nothing reaches a customer without the owner's approval.
  */
 export async function answerEnquiry(tenantId: string, messageId: string, now = new Date()): Promise<void> {
+  const pushes: { connId: string; conversationId: string }[] = [];
   await withTenantSession(tenantId, async (db) => {
     if (!(await useCaseEnabled(db, "answer_enquiries"))) return;
     if (await one(db, "select 1 from runs where message_id = $1 and status = 'done'", [messageId])) return; // already handled
@@ -45,6 +48,9 @@ export async function answerEnquiry(tenantId: string, messageId: string, now = n
       `select m.*, c.contact_id, c.id as conv_id, c.whatsapp_window_closes_at, ct.name as contact_name,
               (select value from contact_identities i where i.contact_id = c.contact_id and kind = 'email' limit 1) as email,
               (select value from contact_identities i where i.contact_id = c.contact_id and kind = 'phone' limit 1) as phone,
+              (select value from contact_identities i where i.contact_id = c.contact_id and kind = 'facebook' limit 1) as facebook,
+              (select value from contact_identities i where i.contact_id = c.contact_id and kind = 'instagram' limit 1) as instagram,
+              c.dm_window_closes_at,
               exists (select 1 from messages p where p.conversation_id = c.id and p.id <> m.id) as known
        from messages m join conversations c on c.id = m.conversation_id join contacts ct on ct.id = c.contact_id where m.id = $1`, [messageId]);
     if (!msg) return;
@@ -79,14 +85,16 @@ export async function answerEnquiry(tenantId: string, messageId: string, now = n
       if (lead) await recordLead(db, { id: messageId, conv_id: msg.conv_id, structured: msg.structured }, lead);
       // A Checkatrade lead to turn down shows in the Inbox with the steps (Checkatrade has no API for it).
       if (triage.intent === "spam" || triage.nextStep === "ignore") return finish("ignored", "Spam or irrelevant.", { triage });
+      // Someone new: add them to the business's job system (Jobber), once this run has saved.
+      if (!msg.known) for (const connId of await leadPushFor(db)) pushes.push({ connId, conversationId: msg.conv_id });
       const mustEscalate = triage.urgency === "emergency" || triage.nextStep === "escalate" || ESCALATE_INTENTS.has(triage.intent);
 
       // 2. Booking (only with the use case on, a calendar connected, and nothing that needs the owner first)
-      let booking: (BookingResult & { holdIds?: string[] }) | undefined;
+      let booking: (BookingResult & { holdIds?: string[]; problem?: string }) | undefined;
       const wantsBooking = ["book_visit", "book_consultation", "confirm_booking", "reschedule"].includes(triage.nextStep);
       // Flows → Booking: "offer times" needs the use case on and a calendar; otherwise the owner arranges the time.
       const bookingCfg = await one<{ enabled: boolean; config: BookingConfig }>(db, "select enabled, config from tenant_use_cases where use_case = 'book_appointments'");
-      const offersTimes = !!bookingCfg?.enabled && !!(await calendarConnection(db));
+      const offersTimes = !!bookingCfg?.enabled && (await canOfferTimes(db));
       // Or the business takes bookings in its own system (Halaxy, Cliniko, Fresha...): send its booking link.
       const bookingLink = !offersTimes && bookingCfg?.config?.mode === "link" ? bookingCfg.config.link : undefined;
       if (wantsBooking && !mustEscalate && triage.inServiceArea !== false && offersTimes) {
@@ -97,15 +105,17 @@ export async function answerEnquiry(tenantId: string, messageId: string, now = n
       // 3. Reply route
       // WhatsApp only allows a free-form reply within 24 hours of the customer's last WhatsApp message.
       const whatsappOpen = !!msg.whatsapp_window_closes_at && new Date(msg.whatsapp_window_closes_at) > now;
-      const route = await chooseRoute(db, tenant, msg.channel, { email: msg.email, phone: msg.phone }, { whatsappOpen });
+      const dmOpen = !!msg.dm_window_closes_at && new Date(msg.dm_window_closes_at) > now;
+      const route = await chooseRoute(db, tenant, msg.channel, { email: msg.email, phone: msg.phone, facebook: msg.facebook, instagram: msg.instagram }, { whatsappOpen, dmOpen });
       events.push({ step: "reply_route", detail: route });
 
       // 4. Draft and independent review
       const draft = await runAgent<DraftResult>(agents.drafting, {
         message: view,
-        channel: { kind: msg.channel, replyVia: route, replyStyle: ["whatsapp", "checkatrade_message", "sms"].includes(route) ? "short" : "email" },
-        triage, booking: booking ? { action: booking.action, slots: booking.slots } : undefined, proposedSlots: booking?.slots ?? [],
-        bookingPolicy: wantsBooking && !booking ? (bookingLink ? "booking_link" : "owner_arranges") : undefined,
+        channel: { kind: msg.channel, replyVia: route, replyStyle: ["whatsapp", "checkatrade_message", "sms", "facebook", "instagram"].includes(route) ? "short" : "email" },
+        // If the booking system said no, the reply says the owner will confirm the time (and the owner is told why).
+        triage, booking: booking && !booking.problem ? { action: booking.action, slots: booking.slots } : undefined, proposedSlots: booking?.slots ?? [],
+        bookingPolicy: wantsBooking && (!booking || booking.problem) ? (bookingLink && !booking ? "booking_link" : "owner_arranges") : undefined,
         bookingLink: wantsBooking && !booking ? bookingLink : undefined,
       }, ctx, events);
       // The link must be in the reply, whatever the agent wrote.
@@ -118,6 +128,7 @@ export async function answerEnquiry(tenantId: string, messageId: string, now = n
       const passed = review.pass && minScore >= tenant.settings.reviewerPassScore;
 
       const attention = mustEscalate ? `Needs you: ${triage.reason}`
+        : booking?.problem ? `Needs you: the customer picked a time but the booking couldn't be made. ${booking.problem}`
         : !passed ? `Check carefully: ${review.issues.join(" ") || "reviewer score low"}`
         : draft.needsHumanBeforeSending || triage.needsHuman ? "Agent asked you to check this one." : null;
 
@@ -135,6 +146,7 @@ export async function answerEnquiry(tenantId: string, messageId: string, now = n
       throw e; // the queue retries
     }
   });
+  for (const p of pushes) await queueLeadPush(tenantId, p.connId, p.conversationId);
 }
 
 /** Turns the booking agent's decision into diary changes, after checking it against the real diary. */
@@ -142,7 +154,14 @@ async function applyBooking(db: Db, tenant: Tenant, b: BookingResult, msg: any, 
   const holdIds: string[] = [];
   if (b.action === "confirm_slot") {
     if (b.holdId && offered.some((o) => o.holdId === b.holdId)) {
-      await confirmHold(db, b.holdId, msg.contact_name ?? msg.from_name);
+      try {
+        await confirmHold(db, b.holdId, msg.contact_name ?? msg.from_name, tenant.settings.timezone);
+      } catch (e) {
+        if (!(e instanceof BookingSystemError)) throw e;
+        // The booking system said no: keep the time held and hand it to the owner.
+        events.push({ step: "guard", detail: `booking system: ${e.message}` });
+        return { ...b, action: "none" as const, slots: [], problem: e.message };
+      }
       events.push({ step: "booking", detail: `confirmed hold ${b.holdId}` });
       return { ...b, holdIds: [b.holdId] };
     }
@@ -165,16 +184,24 @@ async function applyBooking(db: Db, tenant: Tenant, b: BookingResult, msg: any, 
 }
 
 /** First route in the tenant's preference list that we can actually use for this customer. */
-export async function chooseRoute(db: Db, tenant: Tenant, channel: string, contact: { email?: string; phone?: string }, opts: { whatsappOpen?: boolean } = {}): Promise<ReplyRoute> {
+export async function chooseRoute(
+  db: Db, tenant: Tenant, channel: string, contact: { email?: string; phone?: string; facebook?: string; instagram?: string },
+  opts: { whatsappOpen?: boolean; dmOpen?: boolean } = {},
+): Promise<ReplyRoute> {
   const prefs: ReplyRoute[] = (tenant.settings.replyVia as any)?.[channel] ?? [];
   const hasWa = !!(await getConnection(db, "whatsapp"));
-  const hasGmail = !!(await getConnection(db, "gmail"));
+  const hasGmail = !!(await getConnection(db, "gmail")) || !!(await getConnection(db, "outlook"));
+  // Messenger and Instagram: only within 24 hours of the person's last message, to someone who messaged that way.
+  const dm = async (r: "facebook" | "instagram") => !!contact[r] && opts.dmOpen === true && !!(await getConnection(db, r === "facebook" ? "facebook_page" : "instagram"));
+  const dmOk = { facebook: await dm("facebook"), instagram: await dm("instagram") };
   const ok = (r: ReplyRoute) =>
     r === "whatsapp" ? !!contact.phone && hasWa && opts.whatsappOpen !== false
     : r === "email" ? !!contact.email && hasGmail
     : r === "checkatrade_message" ? channel === "checkatrade"
     : r === "sms" || r === "phone" ? !!contact.phone
+    : r === "facebook" || r === "instagram" ? dmOk[r]
     : false;
-  const fallback: ReplyRoute[] = channel === "whatsapp" ? ["whatsapp", "phone"] : channel === "sms" ? ["sms", "whatsapp", "phone"] : channel === "checkatrade" ? ["email", "checkatrade_message", "phone"] : ["email", "whatsapp", "phone"];
+  const fallback: ReplyRoute[] = channel === "facebook" || channel === "instagram" ? [channel, "email", "whatsapp", "phone"]
+    : channel === "whatsapp" ? ["whatsapp", "phone"] : channel === "sms" ? ["sms", "whatsapp", "phone"] : channel === "checkatrade" ? ["email", "checkatrade_message", "phone"] : ["email", "whatsapp", "phone"];
   return [...prefs, ...fallback].find(ok) ?? "phone";
 }

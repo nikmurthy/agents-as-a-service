@@ -19,7 +19,7 @@ export const CATEGORIES = {
 export type Category = keyof typeof CATEGORIES;
 
 export const DEFAULT_LEARN_AFTER = 5;
-const AUTO_ROUTES = new Set(["email", "whatsapp"]);
+const AUTO_ROUTES = new Set(["email", "whatsapp", "facebook", "instagram"]);
 const NEVER_INTENTS = new Set(["complaint", "emergency", "clinical_question", "spam", "other"]);
 
 /** The kind of reply a draft is. Undefined means it is never automated. */

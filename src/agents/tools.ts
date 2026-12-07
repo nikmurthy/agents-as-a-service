@@ -19,6 +19,7 @@ export const tools = {
           durationMinutes: { type: "integer" },
           fromDate: { type: "string", description: "YYYY-MM-DD, inclusive" },
           toDate: { type: "string", description: "YYYY-MM-DD, inclusive" },
+          service: { type: "string", description: "The service, if known. Picks the matching appointment type in the business's booking system." },
         },
         required: ["durationMinutes"],
       },

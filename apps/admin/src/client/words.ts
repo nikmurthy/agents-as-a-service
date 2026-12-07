@@ -1,7 +1,7 @@
 // Words the client pages share, in the owner's language.
 
-export const FROM: Record<string, string> = { whatsapp: "WhatsApp", email: "Email", web_form: "Website form", checkatrade: "Checkatrade", checkatrade_message: "Checkatrade", sms: "Text", phone: "Phone" };
-export const BY: Record<string, string> = { whatsapp: "WhatsApp", email: "email", checkatrade_message: "Checkatrade (you paste it in)", sms: "text (you send it)", phone: "phone (you call)" };
+export const FROM: Record<string, string> = { whatsapp: "WhatsApp", email: "Email", web_form: "Website form", checkatrade: "Checkatrade", checkatrade_message: "Checkatrade", sms: "Text", phone: "Phone", facebook: "Messenger", instagram: "Instagram" };
+export const BY: Record<string, string> = { whatsapp: "WhatsApp", email: "email", checkatrade_message: "Checkatrade (you paste it in)", sms: "text (you send it)", phone: "phone (you call)", facebook: "Messenger", instagram: "Instagram" };
 export const KIND: Record<string, string> = {
   answer_question: "Enquiry", offer_times: "Offering times", confirm_booking: "Booking", quote_followup: "Quote follow-up", feedback_request: "Feedback",
 };

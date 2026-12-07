@@ -2,28 +2,59 @@ import type { Db } from "./db.js";
 import { many, one } from "./db.js";
 import type { Tenant } from "./types.js";
 import { clients } from "./integrations/index.js";
-import { getConnection, googleToken, type Connection } from "./connections.js";
+import { getConnection, googleToken, microsoftToken, type Connection } from "./connections.js";
+import type { CalendarEvent } from "./integrations/google.js";
 import { addDaysLocal, isoWeekday, localToUtc, utcToLocal } from "./time.js";
 import { env } from "./env.js";
 import { audit } from "./audit.js";
+import { bookingSystem, bookingSystemById, connectionProblem, personFor } from "./booking-systems.js";
+import { BookingSystemError, pickType } from "./integrations/booking.js";
 
 // Availability = working hours, minus busy time in the business's Google Calendar, minus our own open holds.
 // Holds are written to Google as tentative events too, so the owner sees them in their diary.
+// With a booking system connected (Cliniko, Halaxy, Calendly), its own free times replace working hours, and the
+// booking is made there once the customer picks a time.
 
 export interface Slot { start: string; end: string; day?: string }   // local wall-clock in tenant timezone
 
 const DAY = ["", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
 
+/** The business's diary: Google Calendar or Outlook (Microsoft 365). */
 export async function calendarConnection(db: Db): Promise<Connection | undefined> {
-  return getConnection(db, "google_calendar");
+  return (await getConnection(db, "google_calendar")) ?? (await getConnection(db, "outlook_calendar"));
+}
+
+/** The same four diary actions, whichever calendar it is. */
+interface Diary {
+  busy(fromIso: string, toIso: string): Promise<{ start: string; end: string }[]>;
+  insert(ev: CalendarEvent): Promise<{ id: string }>;
+  patch(id: string, p: Partial<CalendarEvent>): Promise<void>;
+  remove(id: string): Promise<void>;
+}
+export async function diary(db: Db, conn: Connection): Promise<Diary> {
+  if (conn.kind === "outlook_calendar") {
+    const t = await microsoftToken(db, conn);
+    const m = clients.microsoft;
+    return { busy: (f, to) => m.busy(t, f, to), insert: (ev) => m.insertEvent(t, ev), patch: (id, p) => m.patchEvent(t, id, p), remove: (id) => m.deleteEvent(t, id) };
+  }
+  const t = await googleToken(db, conn);
+  const g = clients.google;
+  const cal = conn.external_id;
+  return { busy: (f, to) => g.freeBusy(t, cal, f, to), insert: (ev) => g.insertEvent(t, cal, ev), patch: (id, p) => g.patchEvent(t, cal, id, p), remove: (id) => g.deleteEvent(t, cal, id) };
+}
+
+/** Can we offer real free times? Needs Google Calendar or a booking system. */
+export async function canOfferTimes(db: Db): Promise<boolean> {
+  return !!(await calendarConnection(db)) || !!(await bookingSystem(db));
 }
 
 export async function availability(
   db: Db, tenant: Tenant, now: Date,
-  args: { durationMinutes: number; fromDate?: string; toDate?: string; limit?: number },
+  args: { durationMinutes: number; fromDate?: string; toDate?: string; limit?: number; service?: string },
 ): Promise<Slot[]> {
   const conn = await calendarConnection(db);
-  if (!conn) return [];
+  const sys = await bookingSystem(db);
+  if (!conn && !sys) return [];
   const tz = tenant.settings.timezone;
   const nowLocal = utcToLocal(now, tz);
   const fromDate = args.fromDate && args.fromDate > nowLocal.slice(0, 10) ? args.fromDate : nowLocal.slice(0, 10);
@@ -31,8 +62,7 @@ export async function availability(
   const rangeStart = localToUtc(fromDate + "T00:00", tz);
   const rangeEnd = localToUtc(addDaysLocal(toDate, 1) + "T00:00", tz);
 
-  const token = await googleToken(db, conn);
-  const busyGoogle = await clients.google.freeBusy(token, conn.external_id, rangeStart.toISOString(), rangeEnd.toISOString());
+  const busyGoogle = conn ? await (await diary(db, conn)).busy(rangeStart.toISOString(), rangeEnd.toISOString()) : [];
   const busyHolds = await many<{ start_at: Date; end_at: Date }>(db,
     "select start_at, end_at from holds where status in ('held', 'confirmed') and end_at > $1 and start_at < $2", [rangeStart, rangeEnd]);
   const busy = [
@@ -41,9 +71,33 @@ export async function availability(
   ];
 
   const earliest = now.getTime() + 2 * 3600_000;     // nothing in the next two hours
+  const slots: Slot[] = [];
+
+  if (sys) {
+    const type = pickType(sys.cfg, args.durationMinutes, args.service);
+    if (!type) return [];
+    const dur = type.durationMinutes * 60_000;
+    let starts: string[];
+    try {
+      starts = await sys.client.availableTimes(sys.creds, sys.cfg,
+        { typeId: type.id, durationMinutes: type.durationMinutes, fromIso: rangeStart.toISOString(), toIso: rangeEnd.toISOString() });
+    } catch (e: any) {
+      // Offer no times rather than fail the whole reply: the owner arranges it, and Connections shows the problem.
+      await connectionProblem(db, sys.connId, String(e?.message ?? e));
+      return [];
+    }
+    for (const iso of starts) {
+      const s = Date.parse(iso);
+      if (s < earliest || busy.some(([b0, b1]) => s < b1 && s + dur > b0)) continue;
+      const startLocal = utcToLocal(new Date(s), tz);
+      slots.push({ start: startLocal, end: utcToLocal(new Date(s + dur), tz), day: DAY[isoWeekday(startLocal.slice(0, 10))] });
+      if (slots.length >= (args.limit ?? 40)) break;
+    }
+    return slots;
+  }
+
   const dur = args.durationMinutes * 60_000;
   const { days, start, end } = tenant.settings.workingHours;
-  const slots: Slot[] = [];
   for (let d = fromDate; d <= toDate; d = addDaysLocal(d, 1)) {
     const dow = isoWeekday(d);
     if (!days.includes(dow)) continue;
@@ -74,14 +128,22 @@ export async function createHold(
   h: { conversationId: string; contactId: string; contactName?: string; service?: string; slot: Slot },
 ): Promise<string> {
   const conn = await calendarConnection(db);
-  if (!conn) throw new Error("No calendar connected");
+  const sys = await bookingSystem(db);
+  if (!conn && !sys) throw new Error("No calendar or booking system connected");
   const tz = tenant.settings.timezone;
-  const token = await googleToken(db, conn);
+  const startAt = localToUtc(h.slot.start, tz);
+  const endAt = localToUtc(h.slot.end, tz);
+  const type = sys ? pickType(sys.cfg, Math.round((endAt.getTime() - startAt.getTime()) / 60_000), h.service) : undefined;
   const row = await one<{ id: string }>(db,
-    `insert into holds (tenant_id, conversation_id, contact_id, calendar_connection_id, service, start_at, end_at, expires_at)
-     values (app_current_tenant(), $1, $2, $3, $4, $5, $6, now() + make_interval(hours => $7)) returning id`,
-    [h.conversationId, h.contactId, conn.id, h.service ?? null, localToUtc(h.slot.start, tz), localToUtc(h.slot.end, tz), env.holdHours]);
-  const ev = await clients.google.insertEvent(token, conn.external_id, {
+    `insert into holds (tenant_id, conversation_id, contact_id, calendar_connection_id, booking_connection_id, external_type_id, service, start_at, end_at, expires_at)
+     values (app_current_tenant(), $1, $2, $3, $4, $5, $6, $7, $8, now() + make_interval(hours => $9)) returning id`,
+    [h.conversationId, h.contactId, conn?.id ?? null, sys?.connId ?? null, type?.id ?? null, h.service ?? null, startAt, endAt, env.holdHours]);
+  if (!conn) {
+    // The booking system has no "pencilled in" state: the time is kept free here until the customer picks.
+    await audit(db, { tenantId: tenant.id, actor: "system", action: "booking.held", entity: "hold", entityId: row!.id });
+    return row!.id;
+  }
+  const ev = await (await diary(db, conn)).insert({
     summary: `HELD: ${h.service ?? "Appointment"} – ${h.contactName ?? "customer"}`,
     description: "Held automatically while the customer chooses a time. Released if not chosen.",
     start: { dateTime: h.slot.start + ":00", timeZone: tz },
@@ -94,13 +156,33 @@ export async function createHold(
   return row!.id;
 }
 
-export async function confirmHold(db: Db, holdId: string, contactName?: string): Promise<void> {
-  const hold = await one(db, "select h.*, c.external_id as calendar_id from holds h join channel_connections c on c.id = h.calendar_connection_id where h.id = $1", [holdId]);
+/**
+ * The customer picked a time. With a booking system, the booking is made there first; if that fails the hold stays
+ * as it was and a BookingSystemError says why, so the owner can sort it out.
+ */
+export async function confirmHold(db: Db, holdId: string, contactName?: string, timezone = "Europe/London"): Promise<void> {
+  const hold = await one(db, "select h.*, c.external_id as calendar_id from holds h left join channel_connections c on c.id = h.calendar_connection_id where h.id = $1", [holdId]);
   if (!hold) throw new Error("Hold not found");
-  const conn = await one<Connection>(db, "select * from channel_connections where id = $1", [hold.calendar_connection_id]);
-  const token = await googleToken(db, conn!);
-  if (hold.calendar_event_id) {
-    await clients.google.patchEvent(token, hold.calendar_id, hold.calendar_event_id, {
+  if (hold.booking_connection_id && !hold.external_booking_id) {
+    const sys = await bookingSystemById(db, hold.booking_connection_id);
+    if (!sys) throw new BookingSystemError("The booking system was disconnected, so the booking couldn't be made.");
+    if (!hold.external_type_id) throw new BookingSystemError(`No ${sys.name} appointment type matches this service.`);
+    try {
+      const made = await sys.client.book(sys.creds, sys.cfg, {
+        typeId: hold.external_type_id, startIso: hold.start_at.toISOString(), endIso: hold.end_at.toISOString(), timezone,
+        person: await personFor(db, hold.contact_id),
+      });
+      await db.query("update holds set external_booking_id = $2 where id = $1", [holdId, made.id]);
+      await audit(db, { tenantId: hold.tenant_id, actor: "system", action: "booking.made_in_system", entity: "hold", entityId: holdId, detail: { system: sys.kind } });
+    } catch (e: any) {
+      const message = e instanceof BookingSystemError ? e.message : `${sys.name} didn't take the booking.`;
+      await audit(db, { tenantId: hold.tenant_id, actor: "system", action: "booking.system_failed", entity: "hold", entityId: holdId, detail: { system: sys.kind } });
+      throw new BookingSystemError(message);
+    }
+  }
+  const conn = hold.calendar_connection_id ? await one<Connection>(db, "select * from channel_connections where id = $1", [hold.calendar_connection_id]) : undefined;
+  if (conn && hold.calendar_event_id) {
+    await (await diary(db, conn)).patch(hold.calendar_event_id, {
       summary: `${hold.service ?? "Appointment"} – ${contactName ?? "customer"}`, status: "confirmed",
     });
   }
@@ -114,11 +196,23 @@ export async function confirmHold(db: Db, holdId: string, contactName?: string):
 export async function releaseHold(db: Db, holdId: string, status: "released" | "expired" | "cancelled"): Promise<void> {
   const hold = await one(db, "select * from holds where id = $1", [holdId]);
   if (!hold || !["held", "confirmed"].includes(hold.status)) return;
+  if (hold.external_booking_id && hold.booking_connection_id) {
+    // A booking already made in the business's system is cancelled there too.
+    const sys = await bookingSystemById(db, hold.booking_connection_id);
+    try {
+      if (!sys) throw new Error("disconnected");
+      await sys.client.cancel(sys.creds, sys.cfg, hold.external_booking_id);
+      await audit(db, { tenantId: hold.tenant_id, actor: "system", action: "booking.cancelled_in_system", entity: "hold", entityId: holdId, detail: { system: sys.kind } });
+    } catch (e: any) {
+      await audit(db, { tenantId: hold.tenant_id, actor: "system", action: "booking.cancel_in_system_failed", entity: "hold", entityId: holdId });
+      if (sys) await connectionProblem(db, sys.connId, `Couldn't cancel a booking in ${sys.name}: please cancel it there yourself. (${String(e?.message ?? e).slice(0, 200)})`);
+    }
+  }
   if (hold.calendar_event_id && hold.calendar_connection_id) {
     const conn = await one<Connection>(db, "select * from channel_connections where id = $1", [hold.calendar_connection_id]);
     if (conn) {
       try {
-        await clients.google.deleteEvent(await googleToken(db, conn), conn.external_id, hold.calendar_event_id);
+        await (await diary(db, conn)).remove(hold.calendar_event_id);
       } catch { /* already gone from the diary: fine */ }
     }
   }

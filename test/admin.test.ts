@@ -27,12 +27,14 @@ const { taskList } = await import("../src/jobs/tasks.js");
 const { releaseQueue } = await import("../src/jobs/queue.js");
 const { tenantSettingsSchema } = await import("../src/settings-schema.js");
 const { runOnce, Logger } = await import("graphile-worker");
-const { fakeGoogle, fakeWhatsApp } = await import("./fakes.js");
+const { fakeGoogle, fakeWhatsApp, fakeBookingSystem, fakeWorkable } = await import("./fakes.js");
 
 const google = fakeGoogle();
 const wa = fakeWhatsApp();
 clients.google = google.client;
 clients.whatsapp = wa.client;
+clients.booking.cliniko = fakeBookingSystem("Cliniko").client;
+clients.workable = fakeWorkable().client;
 
 const logger = new Logger(() => () => {});
 const drain = async () => { for (let i = 0; i < 4; i++) await runOnce({ pgPool: getPool(), taskList, logger }); };
@@ -341,6 +343,55 @@ test("webhook links are created and shown to owners", async () => {
   assert.equal((await api("ownerA", "POST", `/businesses/${A}/connections/${conn.id}/disable`)).status, 200);
   const hit = await app.request(new URL(made.json.url).pathname, { method: "POST", body: JSON.stringify({ message: "hi" }), headers: { "content-type": "application/json" } });
   assert.equal(hit.status, 404, "a disabled form link stops working");
+});
+
+test("booking and job systems: owners connect with a key (checked first, never shown again); staff and other businesses can't", async () => {
+  const path = `/businesses/${A}/connections/booking`;
+  // New integrations start hidden: the business can't see or connect them; the team can.
+  const hidden = (await api("ownerA", "GET", `/businesses/${A}/connections`)).json.integrations;
+  assert.deepEqual(hidden.cliniko, { show: false, hiddenFromBusiness: true });
+  assert.deepEqual((await api("admin", "GET", `/businesses/${A}/connections`, undefined, "aal2")).json.integrations.cliniko, { show: true, hiddenFromBusiness: true });
+  assert.equal((await api("ownerA", "POST", path, { kind: "cliniko", apiKey: "good-key-uk2" })).status, 403, "hidden: can't connect");
+  assert.equal((await api("ownerA", "GET", "/platform/integrations")).status, 403, "only the team chooses");
+  assert.equal((await api("ownerA", "PUT", "/platform/integrations/cliniko", { mode: "everyone" })).status, 403);
+  assert.equal((await api("admin", "PUT", "/platform/integrations/fresha", { mode: "everyone" }, "aal2")).status, 400);
+  assert.equal((await api("admin", "PUT", "/platform/integrations/cliniko", { mode: "chosen", businesses: [A] }, "aal2")).status, 200);
+  assert.equal((await api("admin", "PUT", "/platform/integrations/workable", { mode: "everyone" }, "aal2")).status, 200);
+  const overview = (await api("admin", "GET", "/platform/integrations", undefined, "aal2")).json.integrations;
+  assert.deepEqual(overview.find((i: any) => i.id === "cliniko")?.businesses, [A]);
+  assert.equal(overview.find((i: any) => i.id === "halaxy")?.mode, "hidden");
+  assert.deepEqual((await api("ownerA", "GET", `/businesses/${A}/connections`)).json.integrations.cliniko, { show: true, hiddenFromBusiness: false });
+  assert.deepEqual((await api("ownerB", "GET", `/businesses/${B}/connections`)).json.integrations.cliniko, { show: false, hiddenFromBusiness: true }, "only the chosen business");
+  assert.ok(await withAdmin((db) => one(db, "select 1 from audit_log where action = 'platform.integration_visibility' and entity_id = 'cliniko'")));
+
+  assert.equal((await api("staffA", "POST", path, { kind: "cliniko", apiKey: "good-key-uk2" })).status, 403);
+  assert.equal((await api("ownerB", "POST", path, { kind: "cliniko", apiKey: "good-key-uk2" })).status, 404, "another business can't even see it");
+  assert.equal((await api("ownerA", "POST", path, { kind: "fresha", apiKey: "x" })).status, 400, "only systems we can connect");
+  const bad = await api("ownerA", "POST", path, { kind: "cliniko", apiKey: "bad-uk2" });
+  assert.equal(bad.status, 400);
+  assert.match(bad.json.message ?? bad.json.error ?? JSON.stringify(bad.json), /didn't accept the key/);
+  const ok = await api("ownerA", "POST", path, { kind: "cliniko", apiKey: "good-key-uk2" });
+  assert.equal(ok.status, 201);
+  assert.equal(ok.json.account, "Cliniko – Dr Jo Smith");
+  const res = await app.request(`/api/businesses/${A}/connections`, { headers: { authorization: `Bearer ${await token(USERS.ownerA)}` } });
+  const text = await res.text();
+  assert.ok(!text.includes("good-key"), "the key is never shown");
+  const cl = JSON.parse(text).connections.find((c: any) => c.kind === "cliniko");
+  assert.equal(cl.types, 2);
+  assert.equal((await api("ownerB", "POST", `/businesses/${B}/connections/booking`, { kind: "cliniko", apiKey: "good-key-uk2" })).status, 403, "hidden from B");
+  assert.equal((await api("admin", "POST", `/businesses/${B}/connections/booking`, { kind: "cliniko", apiKey: "good-key-uk2" }, "aal2")).status, 409, "same account can't join another business");
+  const steps = (await api("ownerA", "GET", `/businesses/${A}/setup`)).json.steps;
+  assert.equal(steps.find((s: any) => s.key === "calendar")?.done ?? true, true, "a booking system counts as the diary");
+
+  assert.equal((await api("ownerA", "GET", `/businesses/${A}/connections/jobber-link`)).status, 403, "Jobber is hidden");
+  assert.equal((await api("admin", "GET", `/businesses/${A}/connections/jobber-link`, undefined, "aal2")).status, 503, "and waits for the platform's Jobber app");
+  const wk = await api("ownerA", "POST", `/businesses/${A}/connections/workable`, { subdomain: "rae", token: "good-token-xx" });
+  assert.equal(wk.status, 400);
+  assert.match(JSON.stringify(wk.json), /Choose the job/);
+  assert.equal((await api("ownerA", "POST", `/businesses/${A}/connections/workable`, { subdomain: "rae", token: "good-token-xx", jobShortcode: "CARE1" })).status, 201);
+
+  // Leave A on Google Calendar for the other tests.
+  assert.equal((await api("ownerA", "POST", `/businesses/${A}/connections/${cl.id}/disable`)).status, 200);
 });
 
 test("flows: owners set each step's choices and automation; staff can look; other businesses can't", async () => {

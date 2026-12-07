@@ -1,9 +1,9 @@
 import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
-import { get } from "../api";
+import { get, post } from "../api";
 import { useBiz } from "../ctx";
 import { Icon } from "../icons";
-import { ErrorNote, Loading, useLoad, when } from "../ui";
+import { ErrorNote, Loading, useAction, useLoad, when } from "../ui";
 import { CheckatradeLead, Draft, JobDone, Personal, Quote, WriteReply } from "../pages/Inbox";
 import { Offer } from "../pages/Queue";
 import { NeedsOk } from "./Today";
@@ -117,7 +117,27 @@ export function Trail() {
         <Quote conv={c} bizId={id} onChange={reload} />
         <JobDone conv={c} bizId={id} onChange={reload} />
       </div>
+      <AddTo bizId={id} convId={c.id} onChange={reload} />
       <Personal conv={c} bizId={id} onChange={reload} />
     </section>
+  );
+}
+
+/** Add this person to the business's Jobber or Workable, when connected. Once only. */
+function AddTo({ bizId, convId, onChange }: { bizId: string; convId: string; onChange: () => void }) {
+  const list = useLoad(() => get(`/businesses/${bizId}/conversations/${convId}/push`), [bizId, convId]);
+  const { busy, error, run } = useAction();
+  const systems: any[] = list.data?.systems ?? [];
+  if (!systems.length) return null;
+  const NAME: Record<string, string> = { jobber: "Jobber", workable: "Workable" };
+  return (
+    <div className="ccard">
+      <ErrorNote message={error} />
+      <div className="buttons">
+        {systems.map((s) => s.added
+          ? <span key={s.id} className="tag green">In {NAME[s.kind] ?? s.kind}</span>
+          : <button key={s.id} disabled={busy} onClick={() => run(async () => { await post(`/businesses/${bizId}/conversations/${convId}/push/${s.id}`); list.reload(); onChange(); })}>Add to {NAME[s.kind] ?? s.kind}</button>)}
+      </div>
+    </div>
   );
 }

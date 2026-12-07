@@ -36,6 +36,8 @@ async function matchOrCreateContact(db: Db, m: InboundMessage): Promise<string> 
   const ids: [string, string][] = [];
   if (m.from.email) ids.push(["email", m.from.email]);
   if (m.from.phone) ids.push(["phone", m.from.phone]);
+  if (m.from.facebook) ids.push(["facebook", m.from.facebook]);
+  if (m.from.instagram) ids.push(["instagram", m.from.instagram]);
   const attach = async (contactId: string) => {
     for (const [kind, value] of ids) {
       await db.query("insert into contact_identities (tenant_id, contact_id, kind, value) values (app_current_tenant(), $1, $2, $3) on conflict do nothing", [contactId, kind, value]);
@@ -64,17 +66,18 @@ async function openConversation(db: Db, contactId: string, m: InboundMessage): P
     "select id from conversations where contact_id = $1 and status = 'open' and coalesce(last_inbound_at, created_at) > now() - interval '30 days' order by created_at desc limit 1",
     [contactId]);
   const windowCloses = m.channel === "whatsapp" ? new Date(Date.parse(m.receivedAt) + 24 * 3600_000) : null;
+  const dmCloses = m.channel === "facebook" || m.channel === "instagram" ? new Date(Date.parse(m.receivedAt) + 24 * 3600_000) : null;
   const thread = m.email ? JSON.stringify({ ...m.email, subject: m.subject }) : null;
   if (existing) {
     await db.query(
       `update conversations set last_inbound_at = $2,
          whatsapp_window_closes_at = coalesce($3, whatsapp_window_closes_at),
-         email_thread = coalesce($4::jsonb, email_thread) where id = $1`,
-      [existing.id, m.receivedAt, windowCloses, thread]);
+         email_thread = coalesce($4::jsonb, email_thread), dm_window_closes_at = coalesce($5, dm_window_closes_at) where id = $1`,
+      [existing.id, m.receivedAt, windowCloses, thread, dmCloses]);
     return existing.id;
   }
   const c = await one<{ id: string }>(db,
-    "insert into conversations (tenant_id, contact_id, last_inbound_at, whatsapp_window_closes_at, email_thread) values (app_current_tenant(), $1, $2, $3, $4) returning id",
-    [contactId, m.receivedAt, windowCloses, thread]);
+    "insert into conversations (tenant_id, contact_id, last_inbound_at, whatsapp_window_closes_at, email_thread, dm_window_closes_at) values (app_current_tenant(), $1, $2, $3, $4, $5) returning id",
+    [contactId, m.receivedAt, windowCloses, thread, dmCloses]);
   return c!.id;
 }

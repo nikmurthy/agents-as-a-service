@@ -25,11 +25,13 @@ export interface ReplyPlan {
   replaces: number;
 }
 
-const SENDABLE = new Set(["whatsapp", "email"]);
+const SENDABLE = new Set(["whatsapp", "email", "facebook", "instagram"]);
 
 async function plan(db: Db, tenantId: string, convId: string): Promise<ReplyPlan | undefined> {
   const c = await one<any>(db,
-    `select c.id, c.whatsapp_window_closes_at, ct.name, ct.ignored_at,
+    `select c.id, c.whatsapp_window_closes_at, c.dm_window_closes_at, ct.name, ct.ignored_at,
+       (select value from contact_identities i where i.contact_id = c.contact_id and kind = 'facebook' limit 1) as facebook,
+       (select value from contact_identities i where i.contact_id = c.contact_id and kind = 'instagram' limit 1) as instagram,
        (select channel from messages m where m.conversation_id = c.id and m.direction = 'in' order by m.received_at desc limit 1) as channel,
        (select value from contact_identities i where i.contact_id = c.contact_id and kind = 'email' limit 1) as email,
        (select value from contact_identities i where i.contact_id = c.contact_id and kind = 'phone' limit 1) as phone,
@@ -39,8 +41,10 @@ async function plan(db: Db, tenantId: string, convId: string): Promise<ReplyPlan
   const customer = (c.name ?? "").trim().split(/\s+/)[0] || "the customer";
   const whatsappOpen = !!c.whatsapp_window_closes_at && new Date(c.whatsapp_window_closes_at) > new Date();
   const tenant = await loadTenant(db, tenantId);
-  const route = await chooseRoute(db, tenant, c.channel ?? "whatsapp", { email: c.email ?? undefined, phone: c.phone ?? undefined }, { whatsappOpen });
-  const base = { route, customer, replaces: c.pending, to: route === "email" ? c.email : c.phone };
+  const dmOpen = !!c.dm_window_closes_at && new Date(c.dm_window_closes_at) > new Date();
+  const route = await chooseRoute(db, tenant, c.channel ?? "whatsapp",
+    { email: c.email ?? undefined, phone: c.phone ?? undefined, facebook: c.facebook ?? undefined, instagram: c.instagram ?? undefined }, { whatsappOpen, dmOpen });
+  const base = { route, customer, replaces: c.pending, to: route === "email" ? c.email : route === "facebook" ? "Messenger" : route === "instagram" ? "Instagram" : c.phone };
   if (c.ignored_at) return { ...base, canSend: false, reason: `You chose to ignore ${customer}. Stop ignoring them first.` };
   const addresses = [c.phone, c.email].filter(Boolean);
   if (addresses.length && await one(db, "select 1 from suppression where value = any($1)", [addresses]))
@@ -48,6 +52,8 @@ async function plan(db: Db, tenantId: string, convId: string): Promise<ReplyPlan
   if (!SENDABLE.has(route)) {
     const why = c.channel === "whatsapp" && !whatsappOpen
       ? `WhatsApp only allows replies within 24 hours of ${customer}'s last message. Message them from your phone instead.`
+      : (c.channel === "facebook" || c.channel === "instagram") && !dmOpen
+      ? `${c.channel === "facebook" ? "Messenger" : "Instagram"} only allows replies within 24 hours of ${customer}'s last message. Reply from the ${c.channel === "facebook" ? "Facebook Page" : "Instagram"} app instead.`
       : `This can't be sent from here. Send it yourself${c.phone ? ` (${c.phone})` : ""}.`;
     return { ...base, canSend: false, reason: why };
   }
