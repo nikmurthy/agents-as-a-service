@@ -4,11 +4,19 @@ A business can connect the system it already works in. Everything is in **Connec
 
 ## Showing or hiding them (team admin → Integrations)
 
-Each integration is **Hidden** (the default), shown to **Chosen businesses** (for a trial) or shown to **Everyone**. A business only sees the card in Connections, and can only connect, when it's shown to them.
+Each integration, including Outlook, is **Hidden** (the default), shown to **Chosen businesses** (for a trial) or shown to **Everyone**. A business only sees the card in Connections, and can only connect, when it's shown to them.
 - The HeyWorkBot team can always see and connect a hidden one for a business, marked "Hidden from this business".
 - Hiding doesn't switch off businesses already connected, so no booking breaks halfway through. To stop one, disconnect it in that business's Connections.
 - The page shows how many businesses are connected and how many have a problem.
 - Changes are kept in `platform_settings` and recorded in the audit trail (`platform.integration_visibility`).
+
+## Outlook (Microsoft 365)
+
+Outlook works like Gmail plus Google Calendar. One Microsoft sign-in creates two connections, `outlook` (mail) and `outlook_calendar`.
+- **Reading:** the inbox is read every minute with Graph's delta query, starting from the moment of connecting.
+- **Replying:** replies to an email go into the customer's own thread (`/messages/{id}/reply`). Anything else, such as a website form enquiry, goes as a fresh email.
+- **Calendar:** held times go into the Outlook calendar as tentative events, then become busy once confirmed.
+- **Code:** `src/integrations/microsoft.ts` and `src/channels/outlook-poll.ts`. `diary()` in `src/calendar.ts` puts Google and Outlook calendars behind the same four calls.
 
 ## How it fits together
 
@@ -30,6 +38,14 @@ Each integration is **Hidden** (the default), shown to **Chosen businesses** (fo
 | **Workable** | Settings → Integrations → Access token (read jobs, write candidates) | They pick one open job. A candidate needs an email address. |
 
 ## Platform set-up (once)
+
+- **Microsoft (Outlook):**
+  1. In the Microsoft Entra admin centre → App registrations → New registration, choose "Accounts in any organisational directory and personal Microsoft accounts".
+  2. Set the web redirect URL to `https://<PUBLIC_BASE_URL>/oauth/microsoft/callback`.
+  3. Under API permissions, add the delegated permissions `offline_access`, `User.Read`, `Mail.Read`, `Mail.Send` and `Calendars.ReadWrite`.
+  4. Make a client secret.
+  5. Set `MICROSOFT_CLIENT_ID` and `MICROSOFT_CLIENT_SECRET`.
+  6. Publisher verification lets businesses sign in without an "unverified" warning.
 
 - **Jobber:**
   1. Create an app at developer.getjobber.com.

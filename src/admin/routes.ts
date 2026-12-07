@@ -7,7 +7,7 @@ import { env } from "../env.js";
 import { requireUser, requireAdmin, tenantAccess, type Access } from "./auth.js";
 import { newBusinessSchema, replyStyleSchema, scrubExample, tenantSettingsSchema, USE_CASES } from "../settings-schema.js";
 import { addWebhook, connectWhatsApp, createTenant, HOOK_PATH, setTenantStatus, type HookKind } from "../onboarding.js";
-import { googleConnectLink } from "../google-link.js";
+import { googleConnectLink, microsoftConnectLink } from "../google-link.js";
 import { whatsappConnectLink } from "../whatsapp-link.js";
 import { ignorePerson, stopIgnoring } from "../whatsapp-business.js";
 import { approveDraft, editAndApproveDraft, rejectDraft, type DecisionResult } from "../decisions.js";
@@ -157,9 +157,9 @@ admin.get("/businesses/:id/setup", async (c) => {
       why: "Services, prices and sign-off are what the assistant uses to reply in your voice.", fix: "settings", needs: ["Your price list"] },
     { key: "reply", done: Boolean(settings.replyStyle), label: "How replies sound", optional: true,
       why: "Pick a tone and, if you like, paste a reply or two you've written so it sounds like you.", fix: "flows?flow=enquiry&step=reply", needs: ["A reply or two you've sent"] },
-    { key: "inbox", done: ["gmail", "whatsapp", "web_form", "checkatrade_webhook", "sms_relay"].some(has), label: "Somewhere for enquiries to arrive",
+    { key: "inbox", done: ["gmail", "outlook", "whatsapp", "web_form", "checkatrade_webhook", "sms_relay"].some(has), label: "Somewhere for enquiries to arrive",
       why: "Connect Gmail, a WhatsApp number, a website form or Checkatrade.", fix: "connections", needs: ["Your Google login"] },
-    ...(bookingMode === "calendar" ? [{ key: "calendar", done: has("google_calendar") || BOOKING_KINDS.some(has), label: "Your diary connected",
+    ...(bookingMode === "calendar" ? [{ key: "calendar", done: has("google_calendar") || has("outlook_calendar") || BOOKING_KINDS.some(has), label: "Your diary connected",
       why: "Booking offers real free times from Google Calendar or your booking system (Cliniko, Halaxy or Calendly).", fix: "connections", needs: ["Your Google login, or your booking system's API key"] }] : []),
   ];
   // Switching on waits for everything that isn't optional.
@@ -370,7 +370,7 @@ admin.get("/businesses/:id/connections", async (c) => {
   // Integrations a platform admin has hidden aren't offered to the business. Admins still see them, marked.
   const shown = await integrationsFor(tenantId);
   const integrations = Object.fromEntries(INTEGRATION_IDS.map((i) => [i, { show: role === "admin" || shown[i], hiddenFromBusiness: !shown[i] }]));
-  return c.json({ connections, whatsappPeople: t?.people === "everyone" ? "everyone" : "new_and_customers", whatsappSignupReady: !!(env.metaAppId && env.metaSignupConfigId), jobberReady: env.jobberReady, integrations });
+  return c.json({ connections, whatsappPeople: t?.people === "everyone" ? "everyone" : "new_and_customers", whatsappSignupReady: !!(env.metaAppId && env.metaSignupConfigId), jobberReady: env.jobberReady, microsoftReady: env.microsoftReady, integrations });
 });
 
 admin.get("/businesses/:id/connections/whatsapp-link", (c) => {
@@ -474,6 +474,13 @@ admin.post("/businesses/:id/connections/workable", async (c) => {
     if (/row-level security|duplicate key/.test(String(e?.message))) throw new HTTPException(409, { message: "That Workable job is already connected to another business" });
     return systemSays(e);
   }
+});
+
+admin.get("/businesses/:id/connections/microsoft-link", async (c) => {
+  const { tenantId, role } = tenantAccess(c, c.req.param("id"), "manage");
+  await mustBeShown(role, tenantId, "outlook");
+  if (!env.microsoftReady) throw new HTTPException(503, { message: "Outlook isn't set up on the platform yet (it needs a Microsoft app registration)." });
+  return c.json({ url: microsoftConnectLink(tenantId) });
 });
 
 admin.get("/businesses/:id/connections/jobber-link", async (c) => {
@@ -934,7 +941,7 @@ admin.get("/platform/status", (c) => {
 // ---------------------------------------------------------------- integrations (platform admin): who can see each one
 admin.get("/platform/integrations", async (c) => {
   requireAdmin(c);
-  return c.json({ integrations: await integrationsOverview(), jobberReady: env.jobberReady });
+  return c.json({ integrations: await integrationsOverview(), ready: { jobber: env.jobberReady, outlook: env.microsoftReady } });
 });
 
 admin.put("/platform/integrations/:integration", async (c) => {
@@ -947,7 +954,7 @@ admin.put("/platform/integrations/:integration", async (c) => {
 
 admin.post("/platform/test/:service", async (c) => {
   const { email } = requireAdmin(c);
-  const service = z.enum(["claude", "google", "whatsapp", "whatsapp_signup", "jobber"]).parse(c.req.param("service"));
+  const service = z.enum(["claude", "google", "whatsapp", "whatsapp_signup", "jobber", "microsoft"]).parse(c.req.param("service"));
   const result = await testService(service);
   await withAdmin((db) => audit(db, { tenantId: null, actor: `admin:${email}`, action: "platform.key_tested", entity: "service", entityId: service, detail: { ok: result.ok } }));
   return c.json(result);

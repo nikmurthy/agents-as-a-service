@@ -146,3 +146,47 @@ export function fakeWorkable() {
   };
   return { client, candidates };
 }
+
+// ---- Microsoft 365 / Outlook
+import type { MicrosoftClient, GraphMessage } from "../src/integrations/microsoft.js";
+
+export function fakeMicrosoft(account = "owner@outlook-biz.example") {
+  let n = 0;
+  let cursor = 0;
+  const inbox: GraphMessage[] = [];
+  const replies: { messageId: string; body: string }[] = [];
+  const sent: { to: string; subject: string; body: string }[] = [];
+  const events = new Map<string, CalendarEvent & { deleted?: boolean }>();
+  const state = { expireDelta: false };
+  const client: MicrosoftClient = {
+    authUrl: (st, redirect) => `https://login.microsoft.example/authorize?state=${encodeURIComponent(st)}&redirect_uri=${encodeURIComponent(redirect)}`,
+    exchangeCode: async () => ({ access_token: "ms-access", refresh_token: "ms-refresh", expires_at: Date.now() + 3600_000 }),
+    refresh: async (t) => ({ ...t, access_token: `ms-access-${++n}`, expires_at: Date.now() + 3600_000 }),
+    me: async () => ({ email: account }),
+    inboxDelta: async (_t, link) => {
+      if (link && state.expireDelta) { state.expireDelta = false; throw new Error("Microsoft 410: syncStateNotFound"); }
+      if (!link) { cursor = inbox.length; return { messages: [], deltaLink: `delta-${cursor}` }; }
+      const from = Number(link.split("-")[1]);
+      cursor = inbox.length;
+      return { messages: inbox.slice(from), deltaLink: `delta-${cursor}` };
+    },
+    reply: async (_t, messageId, body) => { replies.push({ messageId, body }); },
+    send: async (_t, m) => { sent.push(m); },
+    busy: async (_t, from, to) => [...events.values()].filter((e) => !e.deleted)
+      .map((e) => ({ start: localToUtc(e.start.dateTime.slice(0, 16), e.start.timeZone).toISOString(), end: localToUtc(e.end.dateTime.slice(0, 16), e.end.timeZone).toISOString() }))
+      .filter((b) => b.end > from && b.start < to),
+    insertEvent: async (_t, ev) => { const id = `ms-ev-${++n}`; events.set(id, { ...ev }); return { id }; },
+    patchEvent: async (_t, id, patch) => { Object.assign(events.get(id)!, patch); },
+    deleteEvent: async (_t, id) => { const e = events.get(id); if (e) e.deleted = true; },
+  };
+  return {
+    client, inbox, replies, sent, events, state,
+    addEmail(m: Partial<GraphMessage> & { from: string; name?: string; body: string }) {
+      const id = `AAMk-${inbox.length + 1}`;
+      inbox.push({ id, conversationId: m.conversationId ?? `conv-${id}`, internetMessageId: `<${id}@outlook.example>`, subject: m.subject ?? "Enquiry",
+        from: { emailAddress: { address: m.from, name: m.name } }, body: { contentType: "text", content: m.body }, receivedDateTime: new Date().toISOString() });
+      return id;
+    },
+    liveEvents: () => [...events.entries()].filter(([, e]) => !e.deleted),
+  };
+}

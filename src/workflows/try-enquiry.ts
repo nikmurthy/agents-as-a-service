@@ -5,8 +5,7 @@ import { loadAgents } from "../agents/registry.js";
 import { runAgent } from "../agents/runner.js";
 import type { ToolContext } from "../agents/tools.js";
 import { modelView } from "../privacy.js";
-import { calendarConnection, canOfferTimes, isFree } from "../calendar.js";
-import { googleToken } from "../connections.js";
+import { calendarConnection, canOfferTimes, diary, isFree } from "../calendar.js";
 import { automationState, categorise, CATEGORIES } from "../automation.js";
 import { withBookingLink, type BookingConfig } from "./answer-enquiry.js";
 import { formatLocal } from "../time.js";
@@ -31,7 +30,7 @@ const ROUTE: Record<string, string> = { email: "email", whatsapp: "WhatsApp", sm
 
 export async function tryEnquiry(tenantId: string, text: string, channel: "email" | "whatsapp" = "email", now = new Date()): Promise<TryResult> {
   // A Google token refresh writes to the database, so make sure the token is fresh before going read-only.
-  await withTenant(tenantId, async (db) => { const c = await calendarConnection(db); if (c) await googleToken(db, c); });
+  await withTenant(tenantId, async (db) => { const c = await calendarConnection(db); if (c) await diary(db, c); });
 
   return withTenant(tenantId, async (db) => {
     await db.query("set transaction read only");

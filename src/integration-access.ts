@@ -7,6 +7,7 @@ import { audit } from "./audit.js";
 // Platform admins can still see and connect a hidden integration for a business, e.g. to try it out.
 
 export const INTEGRATIONS = [
+  { id: "outlook", name: "Outlook (Microsoft 365)", group: "Email and calendar", for: "Anyone who uses Outlook instead of Gmail" },
   { id: "cliniko", name: "Cliniko", group: "Booking systems", for: "Practitioners" },
   { id: "halaxy", name: "Halaxy", group: "Booking systems", for: "Practitioners" },
   { id: "calendly", name: "Calendly", group: "Booking systems", for: "Anyone who books calls or appointments" },

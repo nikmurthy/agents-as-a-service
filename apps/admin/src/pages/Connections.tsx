@@ -4,7 +4,7 @@ import { useBiz } from "../ctx";
 import { Card, Empty, ErrorNote, Field, Loading, Page, Status, useAction, useLoad, when } from "../ui";
 
 const KIND: Record<string, string> = { gmail: "Gmail", google_calendar: "Google Calendar", whatsapp: "WhatsApp number", web_form: "Website form link", checkatrade_webhook: "Checkatrade leads link", sms_relay: "Text messages from a Mac",
-  cliniko: "Cliniko", halaxy: "Halaxy", calendly: "Calendly", jobber: "Jobber", workable: "Workable" };
+  outlook: "Outlook mail", outlook_calendar: "Outlook calendar", cliniko: "Cliniko", halaxy: "Halaxy", calendly: "Calendly", jobber: "Jobber", workable: "Workable" };
 
 export function Connections() {
   const { id, canManage } = useBiz();
@@ -12,6 +12,7 @@ export function Connections() {
   const act = useAction();
   const [google, setGoogle] = useState<string>();
   const [jobber, setJobber] = useState<string>();
+  const [microsoft, setMicrosoft] = useState<string>();
   if (error) return <ErrorNote message={error} />;
   if (!data) return <Loading />;
   const live = data.connections.filter((c: any) => c.status !== "disconnected");
@@ -43,6 +44,14 @@ export function Connections() {
           <button disabled={act.busy} onClick={() => act.run(async () => setGoogle((await get(`/businesses/${id}/connections/google-link`)).url))}>Make a connect link</button>
           {google && <p><code className="wrap">{google}</code> <button type="button" onClick={() => navigator.clipboard.writeText(google)}>Copy</button></p>}
         </Card>
+        {data.integrations?.outlook?.show && <Card title="Outlook and Microsoft 365 calendar">
+          {data.integrations.outlook.hiddenFromBusiness && <HiddenNote />}
+          <p className="muted">For businesses on Outlook instead of Gmail. One sign-in links their inbox and their calendar. We never see their password.</p>
+          {data.microsoftReady
+            ? <><button disabled={act.busy} onClick={() => act.run(async () => setMicrosoft((await get(`/businesses/${id}/connections/microsoft-link`)).url))}>Make a connect link</button>
+                {microsoft && <p><code className="wrap">{microsoft}</code> <button type="button" onClick={() => navigator.clipboard.writeText(microsoft)}>Copy</button></p>}</>
+            : <p className="note">Waiting for the HeyWorkBot team to set up Microsoft sign-in.</p>}
+        </Card>}
         <WhatsAppBusiness id={id} ready={data.whatsappSignupReady} />
         {live.some((c: any) => c.kind === "whatsapp" && c.coexistence) && <WhoToAnswer id={id} value={data.whatsappPeople} onDone={reload} />}
         <WhatsApp id={id} onDone={reload} />

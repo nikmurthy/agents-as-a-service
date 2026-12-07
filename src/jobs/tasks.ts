@@ -3,6 +3,7 @@ import { many, withAdmin, withTenant } from "../db.js";
 import { answerEnquiry } from "../workflows/answer-enquiry.js";
 import { sendOutbox } from "../outbox.js";
 import { pollAllGmail } from "../channels/gmail-poll.js";
+import { pollAllOutlook } from "../channels/outlook-poll.js";
 import { chaseAllQuotes } from "../workflows/chase-quotes.js";
 import { askAllFeedback } from "../workflows/ask-feedback.js";
 import { releaseHold } from "../calendar.js";
@@ -26,6 +27,7 @@ export const taskList: TaskList = {
 
   // ---- scheduled (see crontab in worker.ts)
   poll_gmail: async () => { await pollAllGmail(); },
+  poll_outlook: async () => { await pollAllOutlook(); },
 
   /** Draft one follow-up for each quote that has gone quiet. */
   chase_quotes: async () => { await chaseAllQuotes(); },
@@ -64,6 +66,7 @@ export const taskList: TaskList = {
 
 export const crontab = [
   "* * * * * poll_gmail",
+  "* * * * * poll_outlook",
   "*/15 * * * * expire_holds",
   "*/5 * * * * sweep_unprocessed",
   "30 3 * * * retention",

@@ -23,7 +23,7 @@ export function Integrations() {
         <section key={g}>
           <h2 className="clabel">{g}</h2>
           {list.data.integrations.filter((i: any) => i.group === g).map((i: any) => (
-            <IntegrationCard key={i.id} i={i} businesses={biz.data.businesses} jobberReady={list.data.jobberReady} onDone={list.reload} />
+            <IntegrationCard key={i.id} i={i} businesses={biz.data.businesses} ready={list.data.ready} onDone={list.reload} />
           ))}
         </section>
       ))}
@@ -31,7 +31,7 @@ export function Integrations() {
   );
 }
 
-function IntegrationCard({ i, businesses, jobberReady, onDone }: { i: any; businesses: any[]; jobberReady: boolean; onDone: () => void }) {
+function IntegrationCard({ i, businesses, ready, onDone }: { i: any; businesses: any[]; ready: Record<string, boolean>; onDone: () => void }) {
   const [mode, setMode] = useState<string>(i.mode);
   const [chosen, setChosen] = useState<string[]>(i.businesses);
   const { busy, error, run } = useAction();
@@ -45,7 +45,7 @@ function IntegrationCard({ i, businesses, jobberReady, onDone }: { i: any; busin
         <span className={`pill ${pill[1]}`}>{pill[0]}</span>
       </div>
       <p className="muted">For {i.for.toLowerCase()}. {i.connected ? `${i.connected} business${i.connected === 1 ? "" : "es"} connected` : "Nobody connected yet"}{i.problems ? `, ${i.problems} with a problem` : ""}.</p>
-      {i.id === "jobber" && !jobberReady && <p className="note">Jobber also needs the platform's Jobber app keys. See Keys.</p>}
+      {ready[i.id] === false && <p className="note">This also needs the platform's {i.id === "outlook" ? "Microsoft" : i.name} app keys. See Keys.</p>}
       <fieldset disabled={busy}>
         <legend className="sr-only">Who sees {i.name}</legend>
         {MODES.map(([value, label, hint]) => (

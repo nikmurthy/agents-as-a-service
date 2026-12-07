@@ -6,7 +6,7 @@ import { googleRedirectUri } from "../google-link.js";
 // Platform keys live in Bitwarden and reach the app as environment variables (see README, "Deploying to Fly.io").
 // The admin app may only learn whether each one is set and whether it works. Never return a value.
 
-export type Service = "claude" | "google" | "whatsapp" | "whatsapp_signup" | "jobber";
+export type Service = "claude" | "google" | "whatsapp" | "whatsapp_signup" | "jobber" | "microsoft";
 
 const SERVICES: { id: Service; name: string; purpose: string; keys: string[]; where: string }[] = [
   {
@@ -32,6 +32,12 @@ const SERVICES: { id: Service; name: string; purpose: string; keys: string[]; wh
     purpose: "Lets a sole trader connect the one number they already use in the WhatsApp Business app (Meta Embedded Signup). Needs Meta Tech Provider approval.",
     keys: ["META_APP_ID", "META_SIGNUP_CONFIG_ID"],
     where: "Meta for Developers → your app → App settings → Basic for the App ID; Facebook Login for Business → Configurations for the configuration ID.",
+  },
+  {
+    id: "microsoft", name: "Microsoft 365 / Outlook (optional)",
+    purpose: "Lets a business sign in with Microsoft so we can read enquiries in Outlook, send approved replies and hold times in its Outlook calendar.",
+    keys: ["MICROSOFT_CLIENT_ID", "MICROSOFT_CLIENT_SECRET"],
+    where: "Microsoft Entra admin centre → App registrations → your app (any organisation and personal accounts). Redirect URL <your address>/oauth/microsoft/callback; the secret is under Certificates & secrets.",
   },
   {
     id: "jobber", name: "Jobber (optional)",
@@ -65,6 +71,7 @@ export async function testService(id: Service): Promise<{ ok: boolean; detail: s
     }
     if (id === "google") return await clients.google.checkClient(googleRedirectUri());
     // Both WhatsApp keys are only checked by Meta: the secret on each webhook, the verify token when the webhook is set up.
+    if (id === "microsoft") return { ok: true, detail: "Both are set. Microsoft checks them when a business signs in." };
     if (id === "jobber") return { ok: true, detail: "Both are set. Jobber checks them when a business signs in." };
     return { ok: true, detail: id === "whatsapp_signup" ? "Both are set. Meta checks them when a business connects its number." : "Both are set. Meta checks them on each message it sends here." };
   } catch (e: any) {

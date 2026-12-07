@@ -8,15 +8,17 @@ import { halaxy } from "./halaxy.js";
 import { calendly } from "./calendly.js";
 import { jobberApi, type JobberClient } from "./jobber.js";
 import { workableApi, type WorkableClient } from "./workable.js";
+import { microsoftGraph, type MicrosoftClient } from "./microsoft.js";
 
 // One place to swap real clients for fakes (tests) or alternatives (e.g. Microsoft Graph for Outlook later).
 export const clients: {
   google: GoogleClient; whatsapp: WhatsAppClient;
-  booking: Record<BookingKind, BookingSystemClient>; jobber: JobberClient; workable: WorkableClient;
+  booking: Record<BookingKind, BookingSystemClient>; jobber: JobberClient; workable: WorkableClient; microsoft: MicrosoftClient;
 } = {
   google: googleRest,
   whatsapp: whatsAppCloud,
   booking: { cliniko, halaxy, calendly },
   jobber: jobberApi,
   workable: workableApi,
+  microsoft: microsoftGraph,
 };

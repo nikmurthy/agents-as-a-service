@@ -34,6 +34,11 @@ export const env = {
   get googleClientId() { return req("GOOGLE_CLIENT_ID"); },
   get googleClientSecret() { return req("GOOGLE_CLIENT_SECRET"); },
 
+  // Microsoft 365 / Outlook (optional): an app registration in Microsoft Entra. Owners sign in through a connect link.
+  get microsoftClientId() { return req("MICROSOFT_CLIENT_ID"); },
+  get microsoftClientSecret() { return req("MICROSOFT_CLIENT_SECRET"); },
+  get microsoftReady() { return !!opt("MICROSOFT_CLIENT_ID") && !!opt("MICROSOFT_CLIENT_SECRET"); },
+
   // Jobber (optional): a developer app at developer.getjobber.com. Owners then sign in to Jobber through a connect link.
   get jobberClientId() { return req("JOBBER_CLIENT_ID"); },
   get jobberClientSecret() { return req("JOBBER_CLIENT_SECRET"); },

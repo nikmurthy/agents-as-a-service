@@ -1,7 +1,7 @@
 import { one, withTenantSession } from "./db.js";
 import { clients } from "./integrations/index.js";
 import { buildEmail } from "./integrations/google.js";
-import { getConnection, googleToken, tenantWaSender } from "./connections.js";
+import { getConnection, googleToken, microsoftToken, tenantWaSender } from "./connections.js";
 import { audit } from "./audit.js";
 
 /**
@@ -56,13 +56,22 @@ export async function sendOutbox(tenantId: string, draftId: string, attempt = 1,
       }
       if (d.reply_route === "email") {
         if (!d.email) return fail("no email address for this customer");
-        const conn = await getConnection(db, "gmail");
-        if (!conn) return fail("your Gmail isn't connected");
         const thread = d.email_thread ?? {};
+        // Reply from the inbox the customer wrote to (an Outlook thread has providerId); otherwise whichever is connected.
+        const [first, second] = thread.providerId ? ["outlook", "gmail"] : ["gmail", "outlook"];
+        const conn = (await getConnection(db, first)) ?? (await getConnection(db, second));
+        if (!conn) return fail("your email isn't connected");
         // No thread yet (e.g. a Checkatrade lead): a fresh email, never a reply into Checkatrade's notification.
         const subject = thread.subject ? (/^re:/i.test(thread.subject) ? thread.subject : `Re: ${thread.subject}`)
           : d.checkatrade_job ? `Your Checkatrade request: ${String(d.checkatrade_job).replace(/^new (lead|job)[:\s-]*/i, "").slice(0, 80)}`
           : "Your enquiry";
+        if (conn.kind === "outlook") {
+          const token = await microsoftToken(db, conn);
+          // Reply inside the customer's own Outlook thread when they emailed us; otherwise a fresh email.
+          if (thread.providerId) await clients.microsoft.reply(token, thread.providerId, d.body);
+          else await clients.microsoft.send(token, { to: d.email, subject, body: d.body });
+          return done("sent");
+        }
         const raw = buildEmail({ from: conn.external_id, to: d.email, subject, body: d.body, inReplyTo: thread.messageId });
         const r = await clients.google.gmailSend(await googleToken(db, conn), raw, thread.threadId);
         return done("sent", r.id);

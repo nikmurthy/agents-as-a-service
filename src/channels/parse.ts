@@ -1,3 +1,4 @@
+import type { GraphMessage } from "../integrations/microsoft.js";
 // Channel parsers: raw payload in, InboundMessage out. No tenant logic here: the caller has already
 // resolved which business the payload belongs to from the connection it arrived on.
 import type { InboundMessage } from "../types.js";
@@ -74,6 +75,28 @@ export function parseGmail(msg: any, opts: { checkatradeSenders: string[] }): In
     channel: "email",
     from: { name: from.name, email: from.email, phone: normalisePhone(body.match(MOBILE)?.[0]) },
     subject: headers["subject"],
+    text: stripQuotedReply(body),
+  };
+}
+
+/** An Outlook (Microsoft Graph) message, fetched with a plain-text body. */
+export function parseOutlook(msg: GraphMessage, opts: { checkatradeSenders: string[] }): InboundMessage | null {
+  const email = msg.from?.emailAddress?.address?.toLowerCase();
+  const name = msg.from?.emailAddress?.name;
+  const raw = msg.body?.content ?? "";
+  const text = msg.body?.contentType === "html" ? htmlToText(raw) : raw;
+  const base = { channelMessageId: `outlook:${msg.id}`, receivedAt: new Date(msg.receivedDateTime).toISOString() };
+  if (isCheckatradeSender(email, opts.checkatradeSenders)) {
+    const lead = parseCheckatradeEmail({ subject: msg.subject, html: msg.body?.contentType === "html" ? raw : undefined, text });
+    return lead && { ...base, ...lead };
+  }
+  const body = text.trim();
+  return {
+    ...base,
+    email: { threadId: msg.conversationId ?? msg.id, messageId: msg.internetMessageId, providerId: msg.id },
+    channel: "email",
+    from: { name: name && name.toLowerCase() !== email ? name : undefined, email, phone: normalisePhone(body.match(MOBILE)?.[0]) },
+    subject: msg.subject,
     text: stripQuotedReply(body),
   };
 }

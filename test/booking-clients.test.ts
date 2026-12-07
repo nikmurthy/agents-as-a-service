@@ -4,6 +4,8 @@ import assert from "node:assert/strict";
 
 process.env.JOBBER_CLIENT_ID = "jid";
 process.env.JOBBER_CLIENT_SECRET = "jsecret";
+process.env.MICROSOFT_CLIENT_ID = "mid";
+process.env.MICROSOFT_CLIENT_SECRET = "msecret";
 
 const { cliniko } = await import("../src/integrations/cliniko.js");
 const { halaxy } = await import("../src/integrations/halaxy.js");
@@ -11,6 +13,8 @@ const { calendly } = await import("../src/integrations/calendly.js");
 const { jobberApi } = await import("../src/integrations/jobber.js");
 const { workableApi } = await import("../src/integrations/workable.js");
 const { pickType, splitName, windows } = await import("../src/integrations/booking.js");
+const { microsoftGraph } = await import("../src/integrations/microsoft.js");
+const { parseOutlook } = await import("../src/channels/parse.js");
 
 type Call = { url: string; method: string; headers: Record<string, string>; body?: any };
 const realFetch = globalThis.fetch;
@@ -158,4 +162,56 @@ test("Jobber and Workable: sign-in link, client + request over GraphQL, candidat
   assert.equal(calls[1].body.sourced, true);
   assert.equal(calls[1].body.candidate.email, "m@example.com");
   await assert.rejects(workableApi.jobs({ subdomain: "bad.host/x", token: "t" }), /part before \.workable\.com/);
+});
+
+test("Microsoft Graph: sign-in scopes, inbox from now then by delta, busy times, events, replies", async () => {
+  const auth = new URL(microsoftGraph.authUrl("st", "https://x.example/cb"));
+  assert.equal(auth.origin + auth.pathname, "https://login.microsoftonline.com/common/oauth2/v2.0/authorize");
+  assert.match(auth.searchParams.get("scope")!, /offline_access.*Mail\.Read Mail\.Send Calendars\.ReadWrite/);
+
+  let calls = stub((c) => c.url.includes("/delta?") ? { value: [{ id: "old" }], "@odata.nextLink": "https://graph.microsoft.com/v1.0/next1" }
+    : c.url.endsWith("next1") ? { value: [{ id: "old2" }], "@odata.deltaLink": "https://graph.microsoft.com/v1.0/delta-A" }
+    : { value: [{ id: "m1", receivedDateTime: "2026-12-07T10:00:00Z" }, { id: "gone", "@removed": {} }, { id: "d", isDraft: true }], "@odata.deltaLink": "https://graph.microsoft.com/v1.0/delta-B" });
+  const first = await microsoftGraph.inboxDelta("tok");
+  assert.deepEqual(first, { messages: [], deltaLink: "https://graph.microsoft.com/v1.0/delta-A" }, "first run: nothing imported");
+  assert.match(calls[0].url, /mailFolders\/inbox\/messages\/delta\?.*\$filter=receivedDateTime\+ge\+/);
+  assert.match(calls[0].headers.Prefer, /body-content-type="text"/);
+  const next = await microsoftGraph.inboxDelta("tok", first.deltaLink);
+  assert.deepEqual(next.messages.map((m) => m.id), ["m1"], "removed and draft messages left out");
+
+  calls = stub(() => ({ value: [
+    { start: { dateTime: "2026-12-08T10:00:00.0000000" }, end: { dateTime: "2026-12-08T11:00:00.0000000" }, showAs: "busy" },
+    { start: { dateTime: "2026-12-08T12:00:00" }, end: { dateTime: "2026-12-08T13:00:00" }, showAs: "free" },
+    { start: { dateTime: "2026-12-08T14:00:00" }, end: { dateTime: "2026-12-08T15:00:00" }, showAs: "busy", isCancelled: true },
+  ] }));
+  assert.deepEqual(await microsoftGraph.busy("tok", "2026-12-08T00:00:00.000Z", "2026-12-09T00:00:00.000Z"),
+    [{ start: "2026-12-08T10:00:00.000Z", end: "2026-12-08T11:00:00.000Z" }]);
+  assert.match(calls[0].headers.Prefer, /outlook\.timezone="UTC"/);
+
+  calls = stub((c) => c.method === "POST" && c.url.endsWith("/me/events") ? { id: "EV1" } : undefined);
+  const ev = await microsoftGraph.insertEvent("tok", { summary: "HELD: Consultation", start: { dateTime: "2026-12-08T10:00:00", timeZone: "Europe/London" },
+    end: { dateTime: "2026-12-08T11:00:00", timeZone: "Europe/London" }, status: "tentative", extendedProperties: { private: { holdId: "h" } } });
+  assert.equal(ev.id, "EV1");
+  assert.deepEqual(calls[0].body, { subject: "HELD: Consultation", start: { dateTime: "2026-12-08T10:00:00", timeZone: "Europe/London" },
+    end: { dateTime: "2026-12-08T11:00:00", timeZone: "Europe/London" }, showAs: "tentative" });
+  await microsoftGraph.patchEvent("tok", "EV1", { summary: "Consultation – Kit", status: "confirmed" });
+  assert.deepEqual(calls[1].body, { subject: "Consultation – Kit", showAs: "busy" });
+  await microsoftGraph.reply("tok", "AAMk=", "Thanks!");
+  assert.equal(calls[2].url, "https://graph.microsoft.com/v1.0/me/messages/AAMk%3D/reply");
+  assert.deepEqual(calls[2].body, { comment: "Thanks!" });
+  await microsoftGraph.send("tok", { to: "sam@example.com", subject: "Your enquiry", body: "Hi" });
+  assert.equal(calls[3].body.message.toRecipients[0].emailAddress.address, "sam@example.com");
+});
+
+test("an Outlook email is read like a Gmail one: thread kept, quoted reply cut, Checkatrade spotted", () => {
+  const m = parseOutlook({ id: "AAMk1", conversationId: "C1", internetMessageId: "<x@y>", subject: "Quote", receivedDateTime: "2026-12-07T10:00:00Z",
+    from: { emailAddress: { name: "Kit Brown", address: "Kit@Example.com" } }, body: { contentType: "text", content: "Hi, call me on 07700 900123\n\nOn Mon, Jo wrote:\n> old" } }, { checkatradeSenders: [] })!;
+  assert.equal(m.channel, "email");
+  assert.equal(m.channelMessageId, "outlook:AAMk1");
+  assert.deepEqual(m.email, { threadId: "C1", messageId: "<x@y>", providerId: "AAMk1" });
+  assert.deepEqual(m.from, { name: "Kit Brown", email: "kit@example.com", phone: "+447700900123" });
+  assert.equal(m.text, "Hi, call me on 07700 900123");
+  const ct = parseOutlook({ id: "AAMk2", subject: "Newsletter", receivedDateTime: "2026-12-07T10:00:00Z", from: { emailAddress: { address: "news@checkatrade.com" } },
+    body: { contentType: "text", content: "Our monthly newsletter" } }, { checkatradeSenders: [] });
+  assert.equal(ct, null, "a Checkatrade email that isn't a lead");
 });

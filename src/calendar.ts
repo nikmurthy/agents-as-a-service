@@ -2,7 +2,8 @@ import type { Db } from "./db.js";
 import { many, one } from "./db.js";
 import type { Tenant } from "./types.js";
 import { clients } from "./integrations/index.js";
-import { getConnection, googleToken, type Connection } from "./connections.js";
+import { getConnection, googleToken, microsoftToken, type Connection } from "./connections.js";
+import type { CalendarEvent } from "./integrations/google.js";
 import { addDaysLocal, isoWeekday, localToUtc, utcToLocal } from "./time.js";
 import { env } from "./env.js";
 import { audit } from "./audit.js";
@@ -18,8 +19,28 @@ export interface Slot { start: string; end: string; day?: string }   // local wa
 
 const DAY = ["", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
 
+/** The business's diary: Google Calendar or Outlook (Microsoft 365). */
 export async function calendarConnection(db: Db): Promise<Connection | undefined> {
-  return getConnection(db, "google_calendar");
+  return (await getConnection(db, "google_calendar")) ?? (await getConnection(db, "outlook_calendar"));
+}
+
+/** The same four diary actions, whichever calendar it is. */
+interface Diary {
+  busy(fromIso: string, toIso: string): Promise<{ start: string; end: string }[]>;
+  insert(ev: CalendarEvent): Promise<{ id: string }>;
+  patch(id: string, p: Partial<CalendarEvent>): Promise<void>;
+  remove(id: string): Promise<void>;
+}
+export async function diary(db: Db, conn: Connection): Promise<Diary> {
+  if (conn.kind === "outlook_calendar") {
+    const t = await microsoftToken(db, conn);
+    const m = clients.microsoft;
+    return { busy: (f, to) => m.busy(t, f, to), insert: (ev) => m.insertEvent(t, ev), patch: (id, p) => m.patchEvent(t, id, p), remove: (id) => m.deleteEvent(t, id) };
+  }
+  const t = await googleToken(db, conn);
+  const g = clients.google;
+  const cal = conn.external_id;
+  return { busy: (f, to) => g.freeBusy(t, cal, f, to), insert: (ev) => g.insertEvent(t, cal, ev), patch: (id, p) => g.patchEvent(t, cal, id, p), remove: (id) => g.deleteEvent(t, cal, id) };
 }
 
 /** Can we offer real free times? Needs Google Calendar or a booking system. */
@@ -41,7 +62,7 @@ export async function availability(
   const rangeStart = localToUtc(fromDate + "T00:00", tz);
   const rangeEnd = localToUtc(addDaysLocal(toDate, 1) + "T00:00", tz);
 
-  const busyGoogle = conn ? await clients.google.freeBusy(await googleToken(db, conn), conn.external_id, rangeStart.toISOString(), rangeEnd.toISOString()) : [];
+  const busyGoogle = conn ? await (await diary(db, conn)).busy(rangeStart.toISOString(), rangeEnd.toISOString()) : [];
   const busyHolds = await many<{ start_at: Date; end_at: Date }>(db,
     "select start_at, end_at from holds where status in ('held', 'confirmed') and end_at > $1 and start_at < $2", [rangeStart, rangeEnd]);
   const busy = [
@@ -122,8 +143,7 @@ export async function createHold(
     await audit(db, { tenantId: tenant.id, actor: "system", action: "booking.held", entity: "hold", entityId: row!.id });
     return row!.id;
   }
-  const token = await googleToken(db, conn);
-  const ev = await clients.google.insertEvent(token, conn.external_id, {
+  const ev = await (await diary(db, conn)).insert({
     summary: `HELD: ${h.service ?? "Appointment"} – ${h.contactName ?? "customer"}`,
     description: "Held automatically while the customer chooses a time. Released if not chosen.",
     start: { dateTime: h.slot.start + ":00", timeZone: tz },
@@ -162,8 +182,7 @@ export async function confirmHold(db: Db, holdId: string, contactName?: string, 
   }
   const conn = hold.calendar_connection_id ? await one<Connection>(db, "select * from channel_connections where id = $1", [hold.calendar_connection_id]) : undefined;
   if (conn && hold.calendar_event_id) {
-    const token = await googleToken(db, conn);
-    await clients.google.patchEvent(token, hold.calendar_id, hold.calendar_event_id, {
+    await (await diary(db, conn)).patch(hold.calendar_event_id, {
       summary: `${hold.service ?? "Appointment"} – ${contactName ?? "customer"}`, status: "confirmed",
     });
   }
@@ -193,7 +212,7 @@ export async function releaseHold(db: Db, holdId: string, status: "released" | "
     const conn = await one<Connection>(db, "select * from channel_connections where id = $1", [hold.calendar_connection_id]);
     if (conn) {
       try {
-        await clients.google.deleteEvent(await googleToken(db, conn), conn.external_id, hold.calendar_event_id);
+        await (await diary(db, conn)).remove(hold.calendar_event_id);
       } catch { /* already gone from the diary: fine */ }
     }
   }

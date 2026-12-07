@@ -184,6 +184,7 @@ export function describe(r: any, tz: string): FeedItem | undefined {
     case "member.removed": return item("you", `${you} removed a person.`);
     case "google.connected": return item("you", "Google was connected.");
     case "booking_system.connected": return item("you", `${you} connected ${SYSTEM[r.detail?.kind] ?? "a booking system"}. Free times now come from there.`);
+    case "outlook.connected": return item("you", "Outlook was connected.");
     case "jobber.connected": return item("you", "Jobber was connected. New enquiries will appear there.");
     case "workable.connected": return item("you", `${you} connected Workable.`);
     case "connection.auto_changed": return item("you", r.detail?.on ? `${you} chose to add new enquiries to Jobber automatically.` : `${you} chose to add people to Jobber only when you say.`);

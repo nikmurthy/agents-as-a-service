@@ -7,7 +7,7 @@ import { parseCheckatradeWebhook, parseSmsRelay, parseWebForm, parseWhatsAppCont
 import { businessForNumber, deliveryFailed, finishWhatsAppSignup, isForTheBusiness, ownerReplied, saveContacts } from "./whatsapp-business.js";
 import { ingest } from "./ingest.js";
 import { audit } from "./audit.js";
-import { googleConnectLink, googleRedirectUri } from "./google-link.js";
+import { googleConnectLink, googleRedirectUri, microsoftRedirectUri } from "./google-link.js";
 import { connectJobber, jobberRedirectUri } from "./lead-push.js";
 import { whatsappConnectLink } from "./whatsapp-link.js";
 import { admin } from "./admin/routes.js";
@@ -144,6 +144,40 @@ app.get("/oauth/google/callback", async (c) => {
     await audit(db, { tenantId: state.t, actor: "owner", action: "google.connected", detail: { account: profile.emailAddress } });
   });
   return c.html(page(`Connected ✓<br>Gmail and Google Calendar for ${profile.emailAddress} are now linked. You can close this page.`));
+});
+
+// ---------------------------------------------------------------- Microsoft 365 / Outlook (mail + calendar)
+app.get("/connect/microsoft", (c) => {
+  const s = c.req.query("s") ?? "";
+  if (!verify<{ t: string; exp?: number }>(s)) return c.html(page("This link has expired. Ask for a new one."), 400);
+  if (!env.microsoftReady) return c.html(page("Connecting Outlook isn't switched on yet."), 503);
+  return c.redirect(clients.microsoft.authUrl(s, microsoftRedirectUri()));
+});
+
+app.get("/oauth/microsoft/callback", async (c) => {
+  const state = verify<{ t: string; exp?: number }>(c.req.query("state") ?? "");
+  const code = c.req.query("code");
+  if (!state || !code) return c.html(page("Something went wrong connecting Outlook. Please try the link again."), 400);
+  try {
+    const tokens = await clients.microsoft.exchangeCode(code, microsoftRedirectUri());
+    const { email } = await clients.microsoft.me(tokens.access_token);
+    const first = await clients.microsoft.inboxDelta(tokens.access_token);   // start reading mail from now
+    await withTenant(state.t, async (db) => {
+      const secret = encryptJson(tokens);
+      for (const [kind, cursor] of [["outlook", { deltaLink: first.deltaLink }], ["outlook_calendar", {}]] as const) {
+        await db.query(
+          `insert into channel_connections (tenant_id, kind, external_id, label, secret_ciphertext, config, cursor)
+           values (app_current_tenant(), $1, $2, $2, $3, $4, $5)
+           on conflict (kind, external_id) do update set secret_ciphertext = excluded.secret_ciphertext, status = 'active', last_error = null, config = excluded.config, cursor = excluded.cursor`,
+          [kind, email, secret, { grant: email }, cursor]);
+      }
+      await audit(db, { tenantId: state.t, actor: "owner", action: "outlook.connected" });
+    });
+    return c.html(page(`Connected ✓<br>Outlook mail and calendar for ${escapeHtml(email)} are now linked. You can close this page.`));
+  } catch (e: any) {
+    console.error("outlook connect failed", state.t, String(e?.message ?? e).slice(0, 200));
+    return c.html(page("Outlook didn't let us connect. Please try the link again."), 400);
+  }
 });
 
 // ---------------------------------------------------------------- Jobber (new enquiries become Jobber requests)

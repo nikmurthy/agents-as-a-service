@@ -12,7 +12,7 @@ export interface InboundMessage {
   text: string;
   structured?: Record<string, string>;
   attachments?: { url: string; kind: string }[];
-  email?: { threadId: string; messageId?: string };   // for replying in the same email thread
+  email?: { threadId: string; messageId?: string; providerId?: string };   // for replying in the same email thread (providerId: Outlook's message id)
 }
 
 export interface TenantSettings {

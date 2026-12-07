@@ -3,6 +3,7 @@ import { one } from "./db.js";
 import { decryptJson, encryptJson } from "./crypto.js";
 import { clients } from "./integrations/index.js";
 import type { GoogleTokens } from "./integrations/google.js";
+import type { MicrosoftTokens } from "./integrations/microsoft.js";
 import type { WaSender } from "./integrations/whatsapp.js";
 
 export interface Connection {
@@ -30,6 +31,24 @@ export async function googleToken(db: Db, conn: Connection): Promise<string> {
       "update channel_connections set secret_ciphertext = $2 where tenant_id = $1 and kind in ('gmail', 'google_calendar') and config->>'grant' = $3",
       [conn.tenant_id, encryptJson(tokens), conn.config.grant],
     );
+  }
+  return tokens.access_token;
+}
+
+/** A valid Microsoft access token for an Outlook connection, refreshing and re-saving both halves (mail + calendar). */
+export async function microsoftToken(db: Db, conn: Connection): Promise<string> {
+  if (!conn.secret_ciphertext) throw new Error("Outlook connection has no stored token");
+  let tokens = decryptJson<MicrosoftTokens>(conn.secret_ciphertext);
+  if (tokens.expires_at < Date.now() + 30_000) {
+    try {
+      tokens = await clients.microsoft.refresh(tokens);
+    } catch (e: any) {
+      await db.query("update channel_connections set status = 'error', last_error = $2 where id = $1", [conn.id, e.message]);
+      throw e;
+    }
+    await db.query(
+      "update channel_connections set secret_ciphertext = $2 where tenant_id = $1 and kind in ('outlook', 'outlook_calendar') and config->>'grant' = $3",
+      [conn.tenant_id, encryptJson(tokens), conn.config.grant]);
   }
   return tokens.access_token;
 }
