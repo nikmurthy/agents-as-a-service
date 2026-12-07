@@ -347,6 +347,23 @@ test("webhook links are created and shown to owners", async () => {
 
 test("booking and job systems: owners connect with a key (checked first, never shown again); staff and other businesses can't", async () => {
   const path = `/businesses/${A}/connections/booking`;
+  // New integrations start hidden: the business can't see or connect them; the team can.
+  const hidden = (await api("ownerA", "GET", `/businesses/${A}/connections`)).json.integrations;
+  assert.deepEqual(hidden.cliniko, { show: false, hiddenFromBusiness: true });
+  assert.deepEqual((await api("admin", "GET", `/businesses/${A}/connections`, undefined, "aal2")).json.integrations.cliniko, { show: true, hiddenFromBusiness: true });
+  assert.equal((await api("ownerA", "POST", path, { kind: "cliniko", apiKey: "good-key-uk2" })).status, 403, "hidden: can't connect");
+  assert.equal((await api("ownerA", "GET", "/platform/integrations")).status, 403, "only the team chooses");
+  assert.equal((await api("ownerA", "PUT", "/platform/integrations/cliniko", { mode: "everyone" })).status, 403);
+  assert.equal((await api("admin", "PUT", "/platform/integrations/fresha", { mode: "everyone" }, "aal2")).status, 400);
+  assert.equal((await api("admin", "PUT", "/platform/integrations/cliniko", { mode: "chosen", businesses: [A] }, "aal2")).status, 200);
+  assert.equal((await api("admin", "PUT", "/platform/integrations/workable", { mode: "everyone" }, "aal2")).status, 200);
+  const overview = (await api("admin", "GET", "/platform/integrations", undefined, "aal2")).json.integrations;
+  assert.deepEqual(overview.find((i: any) => i.id === "cliniko")?.businesses, [A]);
+  assert.equal(overview.find((i: any) => i.id === "halaxy")?.mode, "hidden");
+  assert.deepEqual((await api("ownerA", "GET", `/businesses/${A}/connections`)).json.integrations.cliniko, { show: true, hiddenFromBusiness: false });
+  assert.deepEqual((await api("ownerB", "GET", `/businesses/${B}/connections`)).json.integrations.cliniko, { show: false, hiddenFromBusiness: true }, "only the chosen business");
+  assert.ok(await withAdmin((db) => one(db, "select 1 from audit_log where action = 'platform.integration_visibility' and entity_id = 'cliniko'")));
+
   assert.equal((await api("staffA", "POST", path, { kind: "cliniko", apiKey: "good-key-uk2" })).status, 403);
   assert.equal((await api("ownerB", "POST", path, { kind: "cliniko", apiKey: "good-key-uk2" })).status, 404, "another business can't even see it");
   assert.equal((await api("ownerA", "POST", path, { kind: "fresha", apiKey: "x" })).status, 400, "only systems we can connect");
@@ -361,11 +378,13 @@ test("booking and job systems: owners connect with a key (checked first, never s
   assert.ok(!text.includes("good-key"), "the key is never shown");
   const cl = JSON.parse(text).connections.find((c: any) => c.kind === "cliniko");
   assert.equal(cl.types, 2);
-  assert.equal((await api("ownerB", "POST", `/businesses/${B}/connections/booking`, { kind: "cliniko", apiKey: "good-key-uk2" })).status, 409, "same account can't join another business");
+  assert.equal((await api("ownerB", "POST", `/businesses/${B}/connections/booking`, { kind: "cliniko", apiKey: "good-key-uk2" })).status, 403, "hidden from B");
+  assert.equal((await api("admin", "POST", `/businesses/${B}/connections/booking`, { kind: "cliniko", apiKey: "good-key-uk2" }, "aal2")).status, 409, "same account can't join another business");
   const steps = (await api("ownerA", "GET", `/businesses/${A}/setup`)).json.steps;
   assert.equal(steps.find((s: any) => s.key === "calendar")?.done ?? true, true, "a booking system counts as the diary");
 
-  assert.equal((await api("ownerA", "GET", `/businesses/${A}/connections/jobber-link`)).status, 503, "Jobber waits for the platform's Jobber app");
+  assert.equal((await api("ownerA", "GET", `/businesses/${A}/connections/jobber-link`)).status, 403, "Jobber is hidden");
+  assert.equal((await api("admin", "GET", `/businesses/${A}/connections/jobber-link`, undefined, "aal2")).status, 503, "and waits for the platform's Jobber app");
   const wk = await api("ownerA", "POST", `/businesses/${A}/connections/workable`, { subdomain: "rae", token: "good-token-xx" });
   assert.equal(wk.status, 400);
   assert.match(JSON.stringify(wk.json), /Choose the job/);

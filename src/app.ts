@@ -151,6 +151,7 @@ app.get("/connect/jobber", (c) => {
   const s = c.req.query("s") ?? "";
   if (!verify<{ t: string; exp?: number }>(s)) return c.html(page("This link has expired. Ask for a new one."), 400);
   if (!env.jobberReady) return c.html(page("Connecting Jobber isn't switched on yet."), 503);
+  // A link made by a platform admin works for a hidden integration (to try it out), so this checks only the signature.
   return c.redirect(clients.jobber.authUrl(s, jobberRedirectUri()));
 });
 

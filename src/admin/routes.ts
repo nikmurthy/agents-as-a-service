@@ -30,6 +30,7 @@ import { tryEnquiry } from "../workflows/try-enquiry.js";
 import { connectBookingSystem } from "../booking-systems.js";
 import { BOOKING_KINDS, BookingSystemError } from "../integrations/booking.js";
 import { connectWorkable, jobberConnectLink, LEAD_KINDS, pushLead } from "../lead-push.js";
+import { INTEGRATION_IDS, integrationsFor, integrationsOverview, setIntegrationVisibility, type IntegrationId } from "../integration-access.js";
 
 // Admin web app API. Every route checks who is signed in and whether they may use the business in the URL.
 // Business-scoped routes only touch data through withTenant, so row-level security is the backstop.
@@ -366,7 +367,10 @@ admin.get("/businesses/:id/connections", async (c) => {
       connectedAs: isHook ? undefined : external_id,
     };
   });
-  return c.json({ connections, whatsappPeople: t?.people === "everyone" ? "everyone" : "new_and_customers", whatsappSignupReady: !!(env.metaAppId && env.metaSignupConfigId), jobberReady: env.jobberReady });
+  // Integrations a platform admin has hidden aren't offered to the business. Admins still see them, marked.
+  const shown = await integrationsFor(tenantId);
+  const integrations = Object.fromEntries(INTEGRATION_IDS.map((i) => [i, { show: role === "admin" || shown[i], hiddenFromBusiness: !shown[i] }]));
+  return c.json({ connections, whatsappPeople: t?.people === "everyone" ? "everyone" : "new_and_customers", whatsappSignupReady: !!(env.metaAppId && env.metaSignupConfigId), jobberReady: env.jobberReady, integrations });
 });
 
 admin.get("/businesses/:id/connections/whatsapp-link", (c) => {
@@ -431,14 +435,20 @@ admin.post("/businesses/:id/connections/webhook", async (c) => {
 // ---- other platforms: booking systems (Cliniko, Halaxy, Calendly) and job / candidate systems (Jobber, Workable)
 const systemSays = (e: unknown) => { if (e instanceof BookingSystemError) throw new HTTPException(400, { message: e.message }); throw e; };
 const optId = z.string().trim().max(200).optional().transform((v) => v || undefined);
+/** A hidden integration can't be connected by the business (platform admins can, to try it out). */
+async function mustBeShown(role: string, tenantId: string, id: IntegrationId) {
+  if (role === "admin") return;
+  if (!(await integrationsFor(tenantId))[id]) throw new HTTPException(403, { message: "That integration isn't available yet." });
+}
 
 admin.post("/businesses/:id/connections/booking", async (c) => {
-  const { tenantId, actor } = tenantAccess(c, c.req.param("id"), "manage");
+  const { tenantId, actor, role } = tenantAccess(c, c.req.param("id"), "manage");
   const b = await parse(c, z.object({
     kind: z.enum(BOOKING_KINDS as [string, ...string[]]),
     apiKey: optId, token: optId, clientId: optId, clientSecret: optId, region: z.enum(["eu", "au"]).optional(),
     businessId: optId, practitionerId: optId, organizationId: optId, practitionerRoleId: optId, chargeItemDefinitionId: optId,
   }));
+  await mustBeShown(role, tenantId, b.kind as IntegrationId);
   const creds: Record<string, string> = b.kind === "cliniko" ? { apiKey: b.apiKey ?? "" }
     : b.kind === "calendly" ? { token: b.token ?? "" }
     : { clientId: b.clientId ?? "", clientSecret: b.clientSecret ?? "", region: b.region ?? "eu" };
@@ -454,7 +464,8 @@ admin.post("/businesses/:id/connections/booking", async (c) => {
 });
 
 admin.post("/businesses/:id/connections/workable", async (c) => {
-  const { tenantId, actor } = tenantAccess(c, c.req.param("id"), "manage");
+  const { tenantId, actor, role } = tenantAccess(c, c.req.param("id"), "manage");
+  await mustBeShown(role, tenantId, "workable");
   const b = await parse(c, z.object({ subdomain: z.string().trim().toLowerCase().regex(/^[a-z0-9-]{1,63}$/, "The account name is the part before .workable.com"),
     token: z.string().trim().min(10).max(2000), jobShortcode: optId }));
   try {
@@ -465,8 +476,9 @@ admin.post("/businesses/:id/connections/workable", async (c) => {
   }
 });
 
-admin.get("/businesses/:id/connections/jobber-link", (c) => {
-  const { tenantId } = tenantAccess(c, c.req.param("id"), "manage");
+admin.get("/businesses/:id/connections/jobber-link", async (c) => {
+  const { tenantId, role } = tenantAccess(c, c.req.param("id"), "manage");
+  await mustBeShown(role, tenantId, "jobber");
   if (!env.jobberReady) throw new HTTPException(503, { message: "Jobber isn't set up on the platform yet (it needs a Jobber developer app)." });
   return c.json({ url: jobberConnectLink(tenantId) });
 });
@@ -919,9 +931,23 @@ admin.get("/platform/status", (c) => {
   return c.json(platformStatus());
 });
 
+// ---------------------------------------------------------------- integrations (platform admin): who can see each one
+admin.get("/platform/integrations", async (c) => {
+  requireAdmin(c);
+  return c.json({ integrations: await integrationsOverview(), jobberReady: env.jobberReady });
+});
+
+admin.put("/platform/integrations/:integration", async (c) => {
+  const { email } = requireAdmin(c);
+  const id = z.enum(INTEGRATION_IDS as [IntegrationId, ...IntegrationId[]]).parse(c.req.param("integration"));
+  const v = await parse(c, z.object({ mode: z.enum(["hidden", "chosen", "everyone"]), businesses: z.array(z.string().uuid()).max(500).default([]) }));
+  await setIntegrationVisibility(id, v, email);
+  return c.json({ ok: true });
+});
+
 admin.post("/platform/test/:service", async (c) => {
   const { email } = requireAdmin(c);
-  const service = z.enum(["claude", "google", "whatsapp", "whatsapp_signup"]).parse(c.req.param("service"));
+  const service = z.enum(["claude", "google", "whatsapp", "whatsapp_signup", "jobber"]).parse(c.req.param("service"));
   const result = await testService(service);
   await withAdmin((db) => audit(db, { tenantId: null, actor: `admin:${email}`, action: "platform.key_tested", entity: "service", entityId: service, detail: { ok: result.ok } }));
   return c.json(result);

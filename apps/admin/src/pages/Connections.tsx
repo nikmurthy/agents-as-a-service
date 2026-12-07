@@ -46,15 +46,16 @@ export function Connections() {
         <WhatsAppBusiness id={id} ready={data.whatsappSignupReady} />
         {live.some((c: any) => c.kind === "whatsapp" && c.coexistence) && <WhoToAnswer id={id} value={data.whatsappPeople} onDone={reload} />}
         <WhatsApp id={id} onDone={reload} />
-        <BookingSystem id={id} onDone={reload} />
-        <Card title="Jobber">
+        {(["cliniko", "halaxy", "calendly"] as const).some((k) => data.integrations?.[k]?.show) && <BookingSystem id={id} onDone={reload} shown={data.integrations} />}
+        {data.integrations?.jobber?.show && <Card title="Jobber">
+          {data.integrations.jobber.hiddenFromBusiness && <HiddenNote />}
           <p className="muted">New enquiries appear in Jobber as a client and a request, so you can quote and schedule there as usual. The owner signs in to Jobber once; we never see their password.</p>
           {data.jobberReady
             ? <><button disabled={act.busy} onClick={() => act.run(async () => setJobber((await get(`/businesses/${id}/connections/jobber-link`)).url))}>Make a connect link</button>
                 {jobber && <p><code className="wrap">{jobber}</code> <button type="button" onClick={() => navigator.clipboard.writeText(jobber)}>Copy</button></p>}</>
             : <p className="note">Waiting for the HeyWorkBot team to set up Jobber.</p>}
-        </Card>
-        <Workable id={id} onDone={reload} />
+        </Card>}
+        {data.integrations?.workable?.show && <Workable id={id} onDone={reload} hidden={data.integrations.workable.hiddenFromBusiness} />}
         <Card title="Add a link for a website form, Checkatrade or texts">
           <div className="buttons">
             <button disabled={act.busy} onClick={() => act.run(async () => { await post(`/businesses/${id}/connections/webhook`, { kind: "web_form" }); reload(); })}>Website form</button>
@@ -144,8 +145,11 @@ const SYSTEM_HELP: Record<string, string> = {
 };
 
 /** Cliniko, Halaxy or Calendly: free times come from there and bookings are made there. One at a time. */
-function BookingSystem({ id, onDone }: { id: string; onDone: () => void }) {
-  const [kind, setKind] = useState("cliniko");
+const HiddenNote = () => <p className="note">Hidden from this business. You can see it because you're on the HeyWorkBot team (change this in Integrations).</p>;
+
+function BookingSystem({ id, onDone, shown }: { id: string; onDone: () => void; shown: Record<string, { show: boolean; hiddenFromBusiness: boolean }> }) {
+  const kinds = (["cliniko", "halaxy", "calendly"] as const).filter((k) => shown[k]?.show);
+  const [kind, setKind] = useState<string>(kinds[0]);
   const [f, setF] = useState<Record<string, string>>({});
   const [done, setDone] = useState<string>();
   const { busy, error, run } = useAction();
@@ -163,13 +167,14 @@ function BookingSystem({ id, onDone }: { id: string; onDone: () => void }) {
   };
   return (
     <Card title="Your booking system">
-      <p className="muted">If you take bookings in Cliniko, Halaxy or Calendly, WorkBot offers your real free times from there, and books the customer in when they pick one. You don't need Google Calendar as well.</p>
+      <p className="muted">If you take bookings in {kinds.map((k) => KIND[k]).join(", ").replace(/, ([^,]*)$/, " or $1")}, WorkBot offers your real free times from there, and books the customer in when they pick one. You don't need Google Calendar as well.</p>
       <form onSubmit={submit}>
         <Field label="Booking system">
           <select value={kind} onChange={(e) => { setKind(e.target.value); setF({}); }}>
-            <option value="cliniko">Cliniko</option><option value="halaxy">Halaxy</option><option value="calendly">Calendly</option>
+            {kinds.map((k) => <option key={k} value={k}>{KIND[k]}{shown[k].hiddenFromBusiness ? " (hidden from the business)" : ""}</option>)}
           </select>
         </Field>
+        {shown[kind]?.hiddenFromBusiness && <HiddenNote />}
         <p className="muted small">{SYSTEM_HELP[kind]}</p>
         {kind === "cliniko" && <>
           {field("apiKey", "API key", "Stored encrypted. It can't be viewed again once saved.", true)}
@@ -204,7 +209,7 @@ function JobberAuto({ id, connId, on, canManage, onDone }: { id: string; connId:
 }
 
 /** Workable: people who get in touch can be added as a candidate on one job, when the owner says. */
-function Workable({ id, onDone }: { id: string; onDone: () => void }) {
+function Workable({ id, onDone, hidden }: { id: string; onDone: () => void; hidden: boolean }) {
   const [subdomain, setS] = useState("");
   const [token, setT] = useState("");
   const [jobShortcode, setJ] = useState("");
@@ -220,6 +225,7 @@ function Workable({ id, onDone }: { id: string; onDone: () => void }) {
   };
   return (
     <Card title="Workable">
+      {hidden && <HiddenNote />}
       <p className="muted">Add a person who gets in touch as a candidate on one of your jobs, with one tap from their page in the Inbox. Nobody is added unless you say.</p>
       <form onSubmit={submit}>
         <Field label="Workable account name" hint="The part before .workable.com"><input required value={subdomain} onChange={(e) => setS(e.target.value)} /></Field>

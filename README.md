@@ -29,7 +29,7 @@ One platform serves many businesses ("tenants"). Each picks an **industry pack**
 
 **Channels in:** Gmail (checked every minute), WhatsApp, website forms, Checkatrade (email, or the webhook for strategic accounts), and texts (SMS/RCS) forwarded from the owner's iPhone through a small relay on their Mac.
 
-**Other platforms:** a business's own systems can be connected in **Connections** (details in `docs/other-platforms.md`):
+**Other platforms:** a business's own systems can be connected in **Connections**. Each starts hidden: the team chooses who sees it in the admin app's **Integrations** page (hidden, chosen businesses, or everyone). Details in `docs/other-platforms.md`.
 
 | Platform | For | What happens | What the owner needs |
 |---|---|---|---|

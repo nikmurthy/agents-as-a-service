@@ -2,6 +2,14 @@
 
 A business can connect the system it already works in. Everything is in **Connections** in the admin app.
 
+## Showing or hiding them (team admin → Integrations)
+
+Each integration is **Hidden** (the default), shown to **Chosen businesses** (for a trial) or shown to **Everyone**. A business only sees the card in Connections, and can only connect, when it's shown to them.
+- The HeyWorkBot team can always see and connect a hidden one for a business, marked "Hidden from this business".
+- Hiding doesn't switch off businesses already connected, so no booking breaks halfway through. To stop one, disconnect it in that business's Connections.
+- The page shows how many businesses are connected and how many have a problem.
+- Changes are kept in `platform_settings` and recorded in the audit trail (`platform.integration_visibility`).
+
 ## How it fits together
 
 - **Booking systems (Cliniko, Halaxy, Calendly).** Free times come from the system instead of Google Calendar plus working hours. Times we offer a customer are kept free on our side (a hold) while they choose. Nothing goes into the booking system until the customer picks a time. Then code (not an agent) adds or finds the person and makes the booking. If the system says no, the time stays held. The reply waits for the owner, flagged with the reason. Cancelling a confirmed booking here, or erasing the person, cancels it in the system too. Only one booking system is active at a time. If Google Calendar is also connected, its busy times are taken out as well.

@@ -16,6 +16,7 @@ import { Activity, RunDetail } from "./pages/Activity";
 import { DataRequests } from "./pages/DataRequests";
 import { Agents } from "./pages/Agents";
 import { Platform } from "./pages/Platform";
+import { Integrations } from "./pages/Integrations";
 import { WorkforceMap } from "./pages/Map";
 import { panel, panelUrl } from "./panel";
 import { ClientShell } from "./client/ClientShell";
@@ -138,6 +139,7 @@ function Signed() {
         {panel === "team" && <>
           <Route path="agents" element={<Agents />} />
           <Route path="platform" element={<Platform />} />
+          <Route path="integrations" element={<Integrations />} />
           <Route path="map" element={<WorkforceMap />} />
         </>}
         <Route path="b/:id" element={<BusinessFrame me={me} />}>
@@ -201,6 +203,7 @@ function Shell({ me }: { me: Me }) {
             <NavLink to="/" end><Icon name="briefcase" size={20} />Businesses</NavLink>
             <NavLink to="/map"><Icon name="map" size={20} />Map</NavLink>
             <NavLink to="/agents"><Icon name="bot" size={20} />Agents</NavLink>
+            <NavLink to="/integrations"><Icon name="link" size={20} />Integrations</NavLink>
             <NavLink to="/platform"><Icon name="key" size={20} />Keys</NavLink>
           </nav>
         )}
