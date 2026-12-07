@@ -6,10 +6,29 @@ import { Promises } from "@/components/Promises";
 import { Pricing } from "@/components/Pricing";
 import { FinalCta } from "@/components/FinalCta";
 import { Footer } from "@/components/Footer";
+import { JsonLd, ORG } from "@/components/JsonLd";
+
+// What HeyWorkBot is and costs, for search engines and AI assistants. Prices are set by the owner (plus VAT).
+const product = {
+  "@context": "https://schema.org",
+  "@type": "SoftwareApplication",
+  name: "HeyWorkBot",
+  url: "https://heyworkbot.com/",
+  applicationCategory: "BusinessApplication",
+  operatingSystem: "Web",
+  description: "An AI front office for one-to-three person businesses in the UK: answers enquiries from email, WhatsApp, website forms and lead sites in the owner's voice, offers free times from their calendar, chases quotes and asks for feedback, with the owner approving replies and every step in an audit trail.",
+  audience: { "@type": "BusinessAudience", name: "Sole traders and small service businesses in the UK" },
+  publisher: ORG,
+  offers: [
+    { "@type": "Offer", name: "Starter", price: "49", priceCurrency: "GBP", description: "Up to 40 jobs a month, plus VAT. Extra jobs £1 each. First five jobs free." },
+    { "@type": "Offer", name: "Busy", price: "99", priceCurrency: "GBP", description: "Up to 100 jobs a month, plus VAT. Extra jobs £1 each. First five jobs free." },
+  ],
+};
 
 export default function Home() {
   return (
     <>
+      <JsonLd data={product} />
       <Header />
       <main id="main">
         <Hero />
