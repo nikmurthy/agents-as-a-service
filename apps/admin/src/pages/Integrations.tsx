@@ -2,11 +2,7 @@ import { useState } from "react";
 import { get, put } from "../api";
 import { ErrorNote, Loading, Page, useAction, useLoad } from "../ui";
 
-const MODES: [string, string, string][] = [
-  ["hidden", "Hidden", "No business sees it."],
-  ["chosen", "Chosen businesses", "Only the businesses ticked below, e.g. for a trial."],
-  ["everyone", "Everyone", "Every business sees it in Connections."],
-];
+const MODES: [string, string][] = [["hidden", "Hidden"], ["chosen", "Chosen businesses"], ["everyone", "Everyone"]];
 
 // Master admin: which integrations businesses can see and connect.
 export function Integrations() {
@@ -17,58 +13,59 @@ export function Integrations() {
   const groups = [...new Set<string>(list.data.integrations.map((i: any) => i.group))];
   return (
     <Page title="Integrations" eyebrow="Team">
-      <p className="lead">Choose which of the other platforms businesses can see in their Connections. You can always see and connect a hidden one for a business yourself, to try it out.</p>
+      <p className="lead">Choose which platforms businesses can see in their Connections: nobody, chosen businesses (for a trial) or everyone. You can always see and connect a hidden one for a business yourself.</p>
       <p className="muted small">Hiding one doesn't stop businesses already connected to it, so no booking breaks halfway through. To stop one, disconnect it in that business's Connections.</p>
       {groups.map((g) => (
         <section key={g}>
           <h2 className="clabel">{g}</h2>
-          {list.data.integrations.filter((i: any) => i.group === g).map((i: any) => (
-            <IntegrationCard key={i.id} i={i} businesses={biz.data.businesses} ready={list.data.ready} onDone={list.reload} />
-          ))}
+          <div className="list">
+            {list.data.integrations.filter((i: any) => i.group === g).map((i: any) => (
+              <IntegrationRow key={i.id} i={i} businesses={biz.data.businesses} ready={list.data.ready} onDone={list.reload} />
+            ))}
+          </div>
         </section>
       ))}
     </Page>
   );
 }
 
-function IntegrationCard({ i, businesses, ready, onDone }: { i: any; businesses: any[]; ready: Record<string, boolean>; onDone: () => void }) {
+function IntegrationRow({ i, businesses, ready, onDone }: { i: any; businesses: any[]; ready: Record<string, boolean>; onDone: () => void }) {
   const [mode, setMode] = useState<string>(i.mode);
   const [chosen, setChosen] = useState<string[]>(i.businesses);
   const { busy, error, run } = useAction();
   const changed = mode !== i.mode || (mode === "chosen" && [...chosen].sort().join() !== [...i.businesses].sort().join());
   const save = () => run(async () => { await put(`/platform/integrations/${i.id}`, { mode, businesses: mode === "chosen" ? chosen : [] }); onDone(); });
-  const pill = i.mode === "everyone" ? ["Shown to everyone", "good"] : i.mode === "chosen" ? [`Shown to ${i.businesses.length}`, "warn"] : ["Hidden", "bad"];
+  const pill = i.mode === "everyone" ? ["Everyone", "good"] : i.mode === "chosen" ? [`${i.businesses.length} business${i.businesses.length === 1 ? "" : "es"}`, "warn"] : ["Hidden", "bad"];
   return (
-    <div className="card">
-      <div className="agent-head">
-        <h2>{i.name}</h2>
-        <span className={`pill ${pill[1]}`}>{pill[0]}</span>
+    <div className="row stack">
+      <div className="row-top">
+        <div>
+          <strong>{i.name}</strong> <span className={`pill ${pill[1]}`}>{pill[0]}</span>
+          <div className="muted small">For {i.for}. {i.connected ? `${i.connected} connected` : "Nobody connected yet"}{i.problems ? `, ${i.problems} with a problem` : ""}.</div>
+        </div>
+        <div className="row-meta">
+          <label className="sr-only" htmlFor={`mode-${i.id}`}>Who sees {i.name}</label>
+          <select id={`mode-${i.id}`} value={mode} disabled={busy} onChange={(e) => setMode(e.target.value)}>
+            {MODES.map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+          </select>
+          <button className="primary" disabled={busy || !changed} onClick={save}>Save</button>
+        </div>
       </div>
-      <p className="muted">For {i.for.toLowerCase()}. {i.connected ? `${i.connected} business${i.connected === 1 ? "" : "es"} connected` : "Nobody connected yet"}{i.problems ? `, ${i.problems} with a problem` : ""}.</p>
-      {ready[i.id] === false && <p className="note">This also needs the platform's {i.id === "outlook" ? "Microsoft" : i.name} app keys. See Keys.</p>}
-      <fieldset disabled={busy}>
-        <legend className="sr-only">Who sees {i.name}</legend>
-        {MODES.map(([value, label, hint]) => (
-          <label key={value} className="choice">
-            <input type="radio" name={`mode-${i.id}`} checked={mode === value} onChange={() => setMode(value)} />
-            <span><strong>{label}</strong><br /><span className="muted small">{hint}</span></span>
-          </label>
-        ))}
-        {mode === "chosen" && (
-          <div className="list">
-            {!businesses.length && <p className="muted">No businesses yet.</p>}
-            {businesses.map((b) => (
-              <label key={b.id} className="choice">
-                <input type="checkbox" checked={chosen.includes(b.id)}
-                  onChange={(e) => setChosen(e.target.checked ? [...chosen, b.id] : chosen.filter((x) => x !== b.id))} />
-                <span>{b.name} <span className="muted small">{b.pack}</span></span>
-              </label>
-            ))}
-          </div>
-        )}
-      </fieldset>
+      {ready[i.id] === false && <p className="note small">Also needs the platform's {i.id === "outlook" ? "Microsoft" : i.name} app keys (see Keys) before businesses can sign in.</p>}
+      {mode === "chosen" && (
+        <fieldset className="chosen" disabled={busy}>
+          <legend className="muted small">Shown to:</legend>
+          {!businesses.length && <p className="muted">No businesses yet.</p>}
+          {businesses.map((b) => (
+            <label key={b.id} className="check">
+              <input type="checkbox" checked={chosen.includes(b.id)}
+                onChange={(e) => setChosen(e.target.checked ? [...chosen, b.id] : chosen.filter((x) => x !== b.id))} />
+              {b.name} <span className="muted small">{b.pack}</span>
+            </label>
+          ))}
+        </fieldset>
+      )}
       <ErrorNote message={error} />
-      <div className="buttons"><button className="primary" disabled={busy || !changed} onClick={save}>Save</button></div>
     </div>
   );
 }

@@ -393,3 +393,9 @@ a.button.primary { background: var(--brand); color: var(--brand-text); } a.butto
 .auth.team .auth-card { border: 0; }
 .auth.team .auth-foot { border-color: #2C4A42; color: #C9D8D2; }
 @media (max-width: 719px) { .auth-card, .voice { padding: 1.75rem; } .auth-body { gap: 1.5rem; padding-top: 1rem; } }
+
+/* Integrations (team): businesses an integration is shown to */
+fieldset.chosen { border: 0; margin: .75rem 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: .5rem 1.25rem; }
+fieldset.chosen legend { padding: 0; margin-bottom: .25rem; }
+label.check { display: inline-flex; align-items: center; gap: .4rem; font-weight: 500; }
+.row-meta select { width: auto; min-width: 12rem; margin: 0; }

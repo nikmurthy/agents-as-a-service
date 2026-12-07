@@ -7,14 +7,14 @@ import { audit } from "./audit.js";
 // Platform admins can still see and connect a hidden integration for a business, e.g. to try it out.
 
 export const INTEGRATIONS = [
-  { id: "outlook", name: "Outlook (Microsoft 365)", group: "Email and calendar", for: "Anyone who uses Outlook instead of Gmail" },
-  { id: "facebook", name: "Facebook Messenger", group: "Social messages", for: "Businesses customers message on their Facebook Page" },
-  { id: "instagram", name: "Instagram messages", group: "Social messages", for: "Businesses customers message on Instagram" },
-  { id: "cliniko", name: "Cliniko", group: "Booking systems", for: "Practitioners" },
-  { id: "halaxy", name: "Halaxy", group: "Booking systems", for: "Practitioners" },
-  { id: "calendly", name: "Calendly", group: "Booking systems", for: "Anyone who books calls or appointments" },
-  { id: "jobber", name: "Jobber", group: "Job and candidate systems", for: "Trades" },
-  { id: "workable", name: "Workable", group: "Job and candidate systems", for: "Recruitment" },
+  { id: "outlook", name: "Outlook (Microsoft 365)", group: "Email and calendar", for: "anyone who uses Outlook instead of Gmail" },
+  { id: "facebook", name: "Facebook Messenger", group: "Social messages", for: "businesses customers message on their Facebook Page" },
+  { id: "instagram", name: "Instagram messages", group: "Social messages", for: "businesses customers message on Instagram" },
+  { id: "cliniko", name: "Cliniko", group: "Booking systems", for: "practitioners" },
+  { id: "halaxy", name: "Halaxy", group: "Booking systems", for: "practitioners" },
+  { id: "calendly", name: "Calendly", group: "Booking systems", for: "anyone who books calls or appointments" },
+  { id: "jobber", name: "Jobber", group: "Job and candidate systems", for: "trades" },
+  { id: "workable", name: "Workable", group: "Job and candidate systems", for: "recruitment" },
 ] as const;
 export type IntegrationId = typeof INTEGRATIONS[number]["id"];
 export const INTEGRATION_IDS = INTEGRATIONS.map((i) => i.id) as IntegrationId[];
