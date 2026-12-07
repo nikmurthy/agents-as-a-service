@@ -1,0 +1,27 @@
+# HeyWorkBot
+
+> HeyWorkBot (heyworkbot.com) is an AI front office for businesses of one to three people in the UK: tradespeople, health and wellbeing practitioners and other service businesses. It answers customer enquiries in the owner's own tone, offers real free times from their calendar, chases quotes that go quiet and asks for feedback once a job is done. The owner approves replies, anything tricky comes to them, and every step is recorded in an audit trail.
+
+Key facts:
+
+- Who it's for: sole traders and small teams (1–3 people) in the UK who lose time or work answering messages while doing the job itself.
+- Channels: email (Gmail and Outlook), WhatsApp (including the number already used in the WhatsApp Business app), website enquiry forms, trade directory and lead sites such as Checkatrade, Instagram and Facebook messages, and Google Calendar for bookings.
+- Control: replies wait for the owner's OK by default. Once the owner has approved several replies of one kind without changes, HeyWorkBot may offer to send that kind automatically, with spot checks. Complaints, emergencies, health questions and new directory leads always go to the owner.
+- Bookings: offers up to three real free times from Google Calendar and books the one the customer picks, or sends the owner's own booking link (e.g. Cliniko, Halaxy, Fresha, Calendly).
+- Data: stored in London. Message text is processed by Anthropic's Claude to write replies (possibly in the US, under UK GDPR transfer safeguards; not used for training). Email addresses and phone numbers are removed before anything reaches the AI. Export or erase one person's data on request.
+- Price: Starter £49/month for up to 40 jobs; Busy £99/month for up to 100 jobs; £1 per extra job; plus VAT. A job is one whole enquiry conversation. First five jobs free, no card needed. No AI account needed.
+- Status: opening to businesses in stages; join the waitlist at https://heyworkbot.com/#join
+
+## Pages
+
+- [Home](https://heyworkbot.com/): what WorkBot does, the audit trail, the four promises and prices
+- [Questions and answers](https://heyworkbot.com/faq): what it is, channels, approvals, bookings, price, data and GDPR
+- [Privacy notice](https://heyworkbot.com/privacy)
+
+## Guides
+
+- [How to answer customer enquiries while you're on a job](https://heyworkbot.com/blog/answer-customer-enquiries-while-on-a-job)
+- [AI receptionist, chatbot or virtual assistant: which does a sole trader need?](https://heyworkbot.com/blog/ai-receptionist-vs-chatbot-vs-virtual-assistant)
+- [WhatsApp for your small business: the 24-hour rule explained](https://heyworkbot.com/blog/whatsapp-business-24-hour-rule)
+- [How to follow up a quote without being pushy](https://heyworkbot.com/blog/follow-up-quotes-without-being-pushy)
+- [Letting AI answer your customers: a UK GDPR checklist for small businesses](https://heyworkbot.com/blog/uk-gdpr-ai-small-business-checklist)
