@@ -19,8 +19,8 @@ export interface FeedItem {
   agent?: { id: string; version?: string | null };
 }
 
-const ROUTE: Record<string, string> = { whatsapp: "WhatsApp", email: "email", checkatrade_message: "Checkatrade", sms: "text", phone: "phone" };
-const CHANNEL: Record<string, string> = { whatsapp: "WhatsApp", email: "email", web_form: "your website form", checkatrade: "Checkatrade", sms: "text" };
+const ROUTE: Record<string, string> = { whatsapp: "WhatsApp", email: "email", checkatrade_message: "Checkatrade", sms: "text", phone: "phone", facebook: "Messenger", instagram: "Instagram" };
+const CHANNEL: Record<string, string> = { whatsapp: "WhatsApp", email: "email", web_form: "your website form", checkatrade: "Checkatrade", sms: "text", facebook: "Messenger", instagram: "Instagram" };
 const USE_CASE: Record<string, string> = {
   answer_enquiries: "Answering enquiries", book_appointments: "Booking", chase_quotes: "Chasing quotes", ask_feedback: "Asking for feedback",
 };
@@ -184,6 +184,7 @@ export function describe(r: any, tz: string): FeedItem | undefined {
     case "member.removed": return item("you", `${you} removed a person.`);
     case "google.connected": return item("you", "Google was connected.");
     case "booking_system.connected": return item("you", `${you} connected ${SYSTEM[r.detail?.kind] ?? "a booking system"}. Free times now come from there.`);
+    case "social.connected": return item("you", r.detail?.instagram ? `${you} connected the Facebook Page and Instagram.` : `${you} connected the Facebook Page for Messenger.`);
     case "outlook.connected": return item("you", "Outlook was connected.");
     case "jobber.connected": return item("you", "Jobber was connected. New enquiries will appear there.");
     case "workable.connected": return item("you", `${you} connected Workable.`);

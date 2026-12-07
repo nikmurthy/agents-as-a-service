@@ -30,6 +30,7 @@ import { tryEnquiry } from "../workflows/try-enquiry.js";
 import { connectBookingSystem } from "../booking-systems.js";
 import { BOOKING_KINDS, BookingSystemError } from "../integrations/booking.js";
 import { connectWorkable, jobberConnectLink, LEAD_KINDS, pushLead } from "../lead-push.js";
+import { connectFacebookPage, SocialConnectError } from "../social-dms.js";
 import { INTEGRATION_IDS, integrationsFor, integrationsOverview, setIntegrationVisibility, type IntegrationId } from "../integration-access.js";
 
 // Admin web app API. Every route checks who is signed in and whether they may use the business in the URL.
@@ -157,7 +158,7 @@ admin.get("/businesses/:id/setup", async (c) => {
       why: "Services, prices and sign-off are what the assistant uses to reply in your voice.", fix: "settings", needs: ["Your price list"] },
     { key: "reply", done: Boolean(settings.replyStyle), label: "How replies sound", optional: true,
       why: "Pick a tone and, if you like, paste a reply or two you've written so it sounds like you.", fix: "flows?flow=enquiry&step=reply", needs: ["A reply or two you've sent"] },
-    { key: "inbox", done: ["gmail", "outlook", "whatsapp", "web_form", "checkatrade_webhook", "sms_relay"].some(has), label: "Somewhere for enquiries to arrive",
+    { key: "inbox", done: ["gmail", "outlook", "facebook_page", "instagram", "whatsapp", "web_form", "checkatrade_webhook", "sms_relay"].some(has), label: "Somewhere for enquiries to arrive",
       why: "Connect Gmail, a WhatsApp number, a website form or Checkatrade.", fix: "connections", needs: ["Your Google login"] },
     ...(bookingMode === "calendar" ? [{ key: "calendar", done: has("google_calendar") || has("outlook_calendar") || BOOKING_KINDS.some(has), label: "Your diary connected",
       why: "Booking offers real free times from Google Calendar or your booking system (Cliniko, Halaxy or Calendly).", fix: "connections", needs: ["Your Google login, or your booking system's API key"] }] : []),
@@ -473,6 +474,20 @@ admin.post("/businesses/:id/connections/workable", async (c) => {
   } catch (e: any) {
     if (/row-level security|duplicate key/.test(String(e?.message))) throw new HTTPException(409, { message: "That Workable job is already connected to another business" });
     return systemSays(e);
+  }
+});
+
+admin.post("/businesses/:id/connections/facebook", async (c) => {
+  const { tenantId, actor, role } = tenantAccess(c, c.req.param("id"), "manage");
+  const b = await parse(c, z.object({ pageId: z.string().trim().regex(/^\d{5,30}$/, "The Page ID is a long number"), pageToken: z.string().trim().min(10).max(2000), instagram: z.boolean().default(false) }));
+  await mustBeShown(role, tenantId, "facebook");
+  if (b.instagram) await mustBeShown(role, tenantId, "instagram");
+  try {
+    return c.json(await connectFacebookPage(tenantId, b.pageId, b.pageToken, b.instagram, actor.audit), 201);
+  } catch (e: any) {
+    if (e instanceof SocialConnectError) throw new HTTPException(400, { message: e.message });
+    if (/row-level security|duplicate key/.test(String(e?.message))) throw new HTTPException(409, { message: "That Page is already connected to another business" });
+    throw e;
   }
 });
 

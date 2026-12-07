@@ -18,6 +18,18 @@ Outlook works like Gmail plus Google Calendar. One Microsoft sign-in creates two
 - **Calendar:** held times go into the Outlook calendar as tentative events, then become busy once confirmed.
 - **Code:** `src/integrations/microsoft.ts` and `src/channels/outlook-poll.ts`. `diary()` in `src/calendar.ts` puts Google and Outlook calendars behind the same four calls.
 
+## Facebook Messenger and Instagram
+
+The business connects its Facebook Page with the Page ID and a Page access token. If an Instagram professional account is linked to the Page, it can be connected at the same time.
+- **Connecting:** the token is checked with Meta, the Page is subscribed to our webhook, and the token is stored encrypted.
+- **Incoming:** messages arrive at `/webhooks/meta`. This uses the same Meta app, signature and verify token as WhatsApp. Each one becomes an enquiry like any other, with the person known by Meta's ID for them on that Page.
+- **Replying:** replies go back through the Page (`/{page-id}/messages`), only within 24 hours of the person's last message. After that, the owner is told to answer in the Facebook or Instagram app.
+- **Platform set-up:**
+  1. In the Meta app, add the Messenger and Instagram products.
+  2. Subscribe the Page webhook (fields: `messages`) to `https://<PUBLIC_BASE_URL>/webhooks/meta` with `WA_VERIFY_TOKEN`.
+  3. Request `pages_messaging`, `pages_manage_metadata` and `instagram_manage_messages` in App Review.
+  4. Until approved, it works only for people with a role on the app.
+
 ## How it fits together
 
 - **Booking systems (Cliniko, Halaxy, Calendly).** Free times come from the system instead of Google Calendar plus working hours. Times we offer a customer are kept free on our side (a hold) while they choose. Nothing goes into the booking system until the customer picks a time. Then code (not an agent) adds or finds the person and makes the booking. If the system says no, the time stays held. The reply waits for the owner, flagged with the reason. Cancelling a confirmed booking here, or erasing the person, cancels it in the system too. Only one booking system is active at a time. If Google Calendar is also connected, its busy times are taken out as well.

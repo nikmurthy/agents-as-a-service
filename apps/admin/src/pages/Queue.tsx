@@ -7,7 +7,7 @@ import { ErrorNote, useAction, useLoad, when } from "../ui";
 // Replies waiting, one at a time (GOV.UK "one thing per page"): one reply, big, with what the customer said above it.
 // Deciding moves straight on to the next. The ones that need a closer look come first.
 
-const BY: Record<string, string> = { whatsapp: "WhatsApp", email: "email", checkatrade_message: "Checkatrade (you paste it)", sms: "text (you send it)", phone: "phone (you call)" };
+const BY: Record<string, string> = { whatsapp: "WhatsApp", email: "email", checkatrade_message: "Checkatrade (you paste it)", sms: "text (you send it)", phone: "phone (you call)", facebook: "Messenger", instagram: "Instagram" };
 const FROM: Record<string, string> = { whatsapp: "on WhatsApp", email: "by email", web_form: "on your website form", checkatrade: "on Checkatrade", sms: "by text" };
 const KIND: Record<string, string> = { answer_question: "Answering a question", offer_times: "Offering times", confirm_booking: "Confirming a booking", quote_followup: "Quote follow-up", feedback_request: "Feedback request" };
 

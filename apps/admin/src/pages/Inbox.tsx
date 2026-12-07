@@ -4,8 +4,8 @@ import { get, post, put } from "../api";
 import { useBiz } from "../ctx";
 import { Card, Empty, ErrorNote, Loading, Page, Status, today, useAction, useLoad, when } from "../ui";
 
-const CHANNEL: Record<string, string> = { whatsapp: "WhatsApp", email: "email", checkatrade: "Checkatrade", checkatrade_message: "Checkatrade", web_form: "website form", sms: "text", phone: "phone" };
-const ROUTE: Record<string, string> = { whatsapp: "WhatsApp", email: "email", checkatrade_message: "Checkatrade (paste in)", sms: "text (send yourself)", phone: "phone call" };
+const CHANNEL: Record<string, string> = { whatsapp: "WhatsApp", email: "email", checkatrade: "Checkatrade", checkatrade_message: "Checkatrade", web_form: "website form", sms: "text", phone: "phone", facebook: "Messenger", instagram: "Instagram" };
+const ROUTE: Record<string, string> = { whatsapp: "WhatsApp", email: "email", checkatrade_message: "Checkatrade (paste in)", sms: "text (send yourself)", phone: "phone call", facebook: "Messenger", instagram: "Instagram" };
 
 export function Inbox() {
   const { id } = useBiz();

@@ -251,6 +251,41 @@ export function parseWhatsAppWebhook(body: any): WaInbound[] {
   return out;
 }
 
+// ---------------------------------------------------------------- Facebook Messenger and Instagram DMs
+export interface DmInbound {
+  kind: "facebook" | "instagram";
+  accountId: string;          // the Page ID (Messenger) or Instagram account ID the message was sent to
+  senderId: string;           // Meta's ID for the person on that Page
+  id: string; timestamp: number; text?: string; attachments?: { url: string; kind: string }[];
+}
+
+/** Flattens a Messenger ("page") or Instagram webhook into the messages people sent (not our own echoes). */
+export function parseDmWebhook(body: any): DmInbound[] {
+  const kind = body?.object === "page" ? "facebook" : body?.object === "instagram" ? "instagram" : undefined;
+  if (!kind) return [];
+  const out: DmInbound[] = [];
+  for (const entry of body.entry ?? []) {
+    for (const ev of entry.messaging ?? []) {
+      const m = ev.message;
+      if (!m?.mid || m.is_echo || m.is_deleted || !ev.sender?.id || ev.sender.id === String(entry.id)) continue;
+      const attachments = (m.attachments ?? []).filter((a: any) => a?.payload?.url).map((a: any) => ({ url: String(a.payload.url), kind: String(a.type ?? "file") }));
+      if (!m.text && !attachments.length) continue;
+      out.push({ kind, accountId: String(entry.id), senderId: String(ev.sender.id), id: String(m.mid), timestamp: Number(ev.timestamp) || Date.now(),
+        text: m.text, attachments: attachments.length ? attachments : undefined });
+    }
+  }
+  return out;
+}
+
+export function dmToInbound(d: DmInbound, name?: string): InboundMessage {
+  return {
+    channel: d.kind, channelMessageId: d.id, receivedAt: new Date(d.timestamp).toISOString(),
+    from: { name, [d.kind]: d.senderId },
+    text: d.text ?? (d.attachments?.length ? `[${d.attachments.map((a) => a.kind).join(", ")}]` : ""),
+    attachments: d.attachments,
+  };
+}
+
 /** Meta saying a message we sent couldn't be delivered. Sending is accepted first; this arrives seconds later. */
 export interface WaFailure { phoneNumberId: string; id: string; code?: number; title?: string; detail?: string }
 

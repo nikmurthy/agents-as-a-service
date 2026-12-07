@@ -14,7 +14,8 @@ const { jobberApi } = await import("../src/integrations/jobber.js");
 const { workableApi } = await import("../src/integrations/workable.js");
 const { pickType, splitName, windows } = await import("../src/integrations/booking.js");
 const { microsoftGraph } = await import("../src/integrations/microsoft.js");
-const { parseOutlook } = await import("../src/channels/parse.js");
+const { parseOutlook, parseDmWebhook } = await import("../src/channels/parse.js");
+const { metaDm } = await import("../src/integrations/meta-dm.js");
 
 type Call = { url: string; method: string; headers: Record<string, string>; body?: any };
 const realFetch = globalThis.fetch;
@@ -214,4 +215,26 @@ test("an Outlook email is read like a Gmail one: thread kept, quoted reply cut, 
   const ct = parseOutlook({ id: "AAMk2", subject: "Newsletter", receivedDateTime: "2026-12-07T10:00:00Z", from: { emailAddress: { address: "news@checkatrade.com" } },
     body: { contentType: "text", content: "Our monthly newsletter" } }, { checkatradeSenders: [] });
   assert.equal(ct, null, "a Checkatrade email that isn't a lead");
+});
+
+test("Messenger and Instagram: webhooks read, echoes and empty events skipped, replies sent through the Page", async () => {
+  const items = parseDmWebhook({ object: "page", entry: [{ id: "P1", messaging: [
+    { sender: { id: "U1" }, recipient: { id: "P1" }, timestamp: 1765100000000, message: { mid: "m1", text: "Hi" } },
+    { sender: { id: "P1" }, recipient: { id: "U1" }, timestamp: 1765100000000, message: { mid: "m2", text: "echo", is_echo: true } },
+    { sender: { id: "U1" }, recipient: { id: "P1" }, timestamp: 1765100000000, read: { watermark: 1 } },
+    { sender: { id: "U2" }, recipient: { id: "P1" }, timestamp: 1765100000000, message: { mid: "m3", attachments: [{ type: "image", payload: { url: "https://cdn.example/x.jpg" } }] } },
+  ] }] });
+  assert.deepEqual(items.map((i) => [i.kind, i.senderId, i.id]), [["facebook", "U1", "m1"], ["facebook", "U2", "m3"]]);
+  assert.deepEqual(items[1].attachments, [{ url: "https://cdn.example/x.jpg", kind: "image" }]);
+  assert.equal(parseDmWebhook({ object: "instagram", entry: [{ id: "IG1", messaging: [{ sender: { id: "U3" }, message: { mid: "i1", text: "hey" } }] }] })[0].kind, "instagram");
+  assert.deepEqual(parseDmWebhook({ object: "whatsapp_business_account", entry: [] }), []);
+
+  const calls = stub((c) => c.url.includes("subscribed_apps") ? { success: true } : c.url.endsWith("/messages") ? { recipient_id: "U1", message_id: "mid.9" }
+    : { id: "P1", name: "Jo's Studio", instagram_business_account: { id: "IG1", username: "jostudio" } });
+  assert.deepEqual(await metaDm.pageInfo("P1", "tok"), { id: "P1", name: "Jo's Studio", instagram: { id: "IG1", username: "jostudio" } });
+  await metaDm.subscribe("P1", "tok");
+  assert.match(calls[1].url, /\/P1\/subscribed_apps\?subscribed_fields=messages$/);
+  assert.equal((await metaDm.send({ pageId: "P1", pageToken: "tok" }, "instagram", "U1", "Thanks!")).id, "mid.9");
+  assert.deepEqual(calls[2].body, { recipient: { id: "U1" }, messaging_type: "RESPONSE", message: { text: "Thanks!" } });
+  assert.equal(calls[2].headers.Authorization, "Bearer tok");
 });

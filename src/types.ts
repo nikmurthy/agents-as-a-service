@@ -1,5 +1,5 @@
-export type ChannelKind = "email" | "whatsapp" | "web_form" | "checkatrade" | "sms";
-export type ReplyRoute = "whatsapp" | "email" | "checkatrade_message" | "sms" | "phone";
+export type ChannelKind = "email" | "whatsapp" | "web_form" | "checkatrade" | "sms" | "facebook" | "instagram";
+export type ReplyRoute = "whatsapp" | "email" | "checkatrade_message" | "sms" | "phone" | "facebook" | "instagram";
 export type DataTag = "personal" | "health" | "child";
 
 /** What every channel parser produces. Tenant is resolved separately, from the connection the payload arrived on. */
@@ -7,7 +7,7 @@ export interface InboundMessage {
   channel: ChannelKind;
   channelMessageId: string;
   receivedAt: string;
-  from: { name?: string; email?: string; phone?: string };
+  from: { name?: string; email?: string; phone?: string; facebook?: string; instagram?: string };   // facebook/instagram: Meta's ID for the person on that Page
   subject?: string;
   text: string;
   structured?: Record<string, string>;

@@ -4,7 +4,7 @@ import { useBiz } from "../ctx";
 import { Card, Empty, ErrorNote, Field, Loading, Page, Status, useAction, useLoad, when } from "../ui";
 
 const KIND: Record<string, string> = { gmail: "Gmail", google_calendar: "Google Calendar", whatsapp: "WhatsApp number", web_form: "Website form link", checkatrade_webhook: "Checkatrade leads link", sms_relay: "Text messages from a Mac",
-  outlook: "Outlook mail", outlook_calendar: "Outlook calendar", cliniko: "Cliniko", halaxy: "Halaxy", calendly: "Calendly", jobber: "Jobber", workable: "Workable" };
+  facebook_page: "Facebook Page (Messenger)", instagram: "Instagram messages", outlook: "Outlook mail", outlook_calendar: "Outlook calendar", cliniko: "Cliniko", halaxy: "Halaxy", calendly: "Calendly", jobber: "Jobber", workable: "Workable" };
 
 export function Connections() {
   const { id, canManage } = useBiz();
@@ -52,6 +52,8 @@ export function Connections() {
                 {microsoft && <p><code className="wrap">{microsoft}</code> <button type="button" onClick={() => navigator.clipboard.writeText(microsoft)}>Copy</button></p>}</>
             : <p className="note">Waiting for the HeyWorkBot team to set up Microsoft sign-in.</p>}
         </Card>}
+        {data.integrations?.facebook?.show && <FacebookPage id={id} onDone={reload} hidden={data.integrations.facebook.hiddenFromBusiness}
+          instagram={!!data.integrations.instagram?.show} />}
         <WhatsAppBusiness id={id} ready={data.whatsappSignupReady} />
         {live.some((c: any) => c.kind === "whatsapp" && c.coexistence) && <WhoToAnswer id={id} value={data.whatsappPeople} onDone={reload} />}
         <WhatsApp id={id} onDone={reload} />
@@ -242,6 +244,37 @@ function Workable({ id, onDone, hidden }: { id: string; onDone: () => void; hidd
         <Field label="Job code (if you have more than one job open)" hint="Leave empty and we'll list your open jobs."><input value={jobShortcode} onChange={(e) => setJ(e.target.value)} /></Field>
         <ErrorNote message={error} />
         {done && <p className="note good" role="status">Connected. People will be added to {done}.</p>}
+        <button className="primary" disabled={busy}>Check and connect</button>
+      </form>
+    </Card>
+  );
+}
+
+/** Messenger and Instagram DMs, through the business's Facebook Page. */
+function FacebookPage({ id, onDone, hidden, instagram }: { id: string; onDone: () => void; hidden: boolean; instagram: boolean }) {
+  const [pageId, setP] = useState("");
+  const [pageToken, setT] = useState("");
+  const [ig, setIg] = useState(instagram);
+  const [done, setDone] = useState<string>();
+  const { busy, error, run } = useAction();
+  const submit = (e: FormEvent) => {
+    e.preventDefault();
+    setDone(undefined);
+    run(async () => {
+      const r = await post<{ page: string; instagram?: string }>(`/businesses/${id}/connections/facebook`, { pageId, pageToken, instagram: ig && instagram });
+      setP(""); setT(""); setDone(r ? `${r.page}${r.instagram ? ` and ${r.instagram}` : ""}` : "the Page"); onDone();
+    });
+  };
+  return (
+    <Card title={instagram ? "Facebook Messenger and Instagram" : "Facebook Messenger"}>
+      {hidden && <HiddenNote />}
+      <p className="muted">Messages people send to the business's Facebook Page{instagram ? " or its Instagram account" : ""} arrive here and are answered like any other. Replies can only go within 24 hours of the person's last message, as Meta requires.</p>
+      <form onSubmit={submit}>
+        <Field label="Facebook Page ID" hint="On the Page: About → Page transparency. A long number."><input required inputMode="numeric" value={pageId} onChange={(e) => setP(e.target.value)} /></Field>
+        <Field label="Page access token" hint="From Meta for Developers, for this Page, with permission to manage its messages. Stored encrypted."><input required type="password" autoComplete="off" value={pageToken} onChange={(e) => setT(e.target.value)} /></Field>
+        {instagram && <label className="choice"><input type="checkbox" checked={ig} onChange={(e) => setIg(e.target.checked)} /><span>Also connect the Instagram account linked to this Page</span></label>}
+        <ErrorNote message={error} />
+        {done && <p className="note good" role="status">Connected {done}.</p>}
         <button className="primary" disabled={busy}>Check and connect</button>
       </form>
     </Card>

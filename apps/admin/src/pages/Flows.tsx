@@ -11,7 +11,7 @@ import { Card, ErrorNote, Loading, Page, useAction, useLoad } from "../ui";
 type Step = { key: string; title: string; sub: string; icon: IconName; tone?: "in" | "you" | "out"; setting?: boolean };
 
 const CONNECTED: Record<string, string> = {
-  gmail: "Gmail", whatsapp: "WhatsApp", web_form: "Website form", checkatrade_webhook: "Checkatrade (webhook)", sms_relay: "Texts from a Mac", google_calendar: "Google Calendar",
+  gmail: "Gmail", whatsapp: "WhatsApp", web_form: "Website form", checkatrade_webhook: "Checkatrade (webhook)", sms_relay: "Texts from a Mac", google_calendar: "Google Calendar", facebook_page: "Facebook Page", instagram: "Instagram", outlook: "Outlook", outlook_calendar: "Outlook calendar",
 };
 const DAYS = [[0, "The same day"], [1, "The next day"], [2, "2 days later"], [3, "3 days later"], [7, "A week later"]] as const;
 

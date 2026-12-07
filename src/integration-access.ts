@@ -8,6 +8,8 @@ import { audit } from "./audit.js";
 
 export const INTEGRATIONS = [
   { id: "outlook", name: "Outlook (Microsoft 365)", group: "Email and calendar", for: "Anyone who uses Outlook instead of Gmail" },
+  { id: "facebook", name: "Facebook Messenger", group: "Social messages", for: "Businesses customers message on their Facebook Page" },
+  { id: "instagram", name: "Instagram messages", group: "Social messages", for: "Businesses customers message on Instagram" },
   { id: "cliniko", name: "Cliniko", group: "Booking systems", for: "Practitioners" },
   { id: "halaxy", name: "Halaxy", group: "Booking systems", for: "Practitioners" },
   { id: "calendly", name: "Calendly", group: "Booking systems", for: "Anyone who books calls or appointments" },

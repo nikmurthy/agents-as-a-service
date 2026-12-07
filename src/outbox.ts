@@ -1,7 +1,7 @@
 import { one, withTenantSession } from "./db.js";
 import { clients } from "./integrations/index.js";
 import { buildEmail } from "./integrations/google.js";
-import { getConnection, googleToken, microsoftToken, tenantWaSender } from "./connections.js";
+import { dmSender, getConnection, googleToken, microsoftToken, tenantWaSender } from "./connections.js";
 import { audit } from "./audit.js";
 
 /**
@@ -12,14 +12,16 @@ import { audit } from "./audit.js";
 export async function sendOutbox(tenantId: string, draftId: string, attempt = 1, maxAttempts = 5): Promise<void> {
   await withTenantSession(tenantId, async (db) => {
     const d = await one(db,
-      `select d.*, c.whatsapp_window_closes_at, c.email_thread,
+      `select d.*, c.whatsapp_window_closes_at, c.email_thread, c.dm_window_closes_at,
+              (select value from contact_identities i where i.contact_id = c.contact_id and kind = 'facebook' limit 1) as facebook,
+              (select value from contact_identities i where i.contact_id = c.contact_id and kind = 'instagram' limit 1) as instagram,
               (select value from contact_identities i where i.contact_id = c.contact_id and kind = 'email' limit 1) as email,
               (select value from contact_identities i where i.contact_id = c.contact_id and kind = 'phone' limit 1) as phone,
               (select coalesce(m.structured->>'Job', m.subject) from messages m where m.conversation_id = c.id and m.direction = 'in'
                  and m.channel = 'checkatrade' order by m.received_at desc limit 1) as checkatrade_job
        from drafts d join conversations c on c.id = d.conversation_id join contacts ct on ct.id = c.contact_id where d.id = $1`, [draftId]);
     if (!d || d.status !== "approved") return;
-    const to = d.reply_route === "email" ? d.email : d.phone;
+    const to = d.reply_route === "email" ? d.email : d.reply_route === "facebook" ? d.facebook : d.reply_route === "instagram" ? d.instagram : d.phone;
     const ob = (await one(db, "select * from outbox where draft_id = $1", [draftId]))
       ?? (await one(db, "insert into outbox (tenant_id, draft_id, conversation_id, route, to_address, body) values (app_current_tenant(), $1, $2, $3, $4, $5) returning *",
         [draftId, d.conversation_id, d.reply_route, to ?? null, d.body]));
@@ -52,6 +54,15 @@ export async function sendOutbox(tenantId: string, draftId: string, attempt = 1,
         const sender = await tenantWaSender(db);
         if (!sender) return fail("your WhatsApp number isn't connected");
         const r = await clients.whatsapp.sendText(sender, d.phone, d.body);
+        return done("sent", r.id);
+      }
+      if (d.reply_route === "facebook" || d.reply_route === "instagram") {
+        const app = d.reply_route === "facebook" ? "Messenger" : "Instagram";
+        if (!to) return fail(`this person hasn't messaged on ${app}`);
+        if (!d.dm_window_closes_at || new Date(d.dm_window_closes_at) < new Date()) return fail(`${app} only allows replies within 24 hours of the person's last message`);
+        const sender = await dmSender(db, d.reply_route);
+        if (!sender) return fail(`your ${d.reply_route === "facebook" ? "Facebook Page" : "Instagram account"} isn't connected`);
+        const r = await clients.metaDm.send(sender, d.reply_route, to, d.body);
         return done("sent", r.id);
       }
       if (d.reply_route === "email") {

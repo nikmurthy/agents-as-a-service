@@ -3,6 +3,8 @@ import { env } from "./env.js";
 import { one, withAdmin, withTenant } from "./db.js";
 import { encryptJson, randomToken, sign, verify, verifyMetaSignature } from "./crypto.js";
 import { clients } from "./integrations/index.js";
+import { dmToInbound, parseDmWebhook } from "./channels/parse.js";
+import { decryptJson } from "./crypto.js";
 import { parseCheckatradeWebhook, parseSmsRelay, parseWebForm, parseWhatsAppContactSync, parseWhatsAppEchoes, parseWhatsAppFailures, parseWhatsAppWebhook, waToInbound } from "./channels/parse.js";
 import { businessForNumber, deliveryFailed, finishWhatsAppSignup, isForTheBusiness, ownerReplied, saveContacts } from "./whatsapp-business.js";
 import { ingest } from "./ingest.js";
@@ -34,6 +36,29 @@ app.post("/waitlist", async (c) => {
 app.route("/", adminApp);
 
 // ---------------------------------------------------------------- WhatsApp (customers and owners)
+// ---------------------------------------------------------------- Facebook Messenger and Instagram DMs (same Meta app)
+app.get("/webhooks/meta", (c) => {
+  const q = c.req.query();
+  if (q["hub.mode"] === "subscribe" && q["hub.verify_token"] === env.waVerifyToken) return c.text(q["hub.challenge"] ?? "");
+  return c.text("Forbidden", 403);
+});
+
+app.post("/webhooks/meta", async (c) => {
+  const raw = await c.req.text();
+  if (!env.waAppSecrets.some((secret) => verifyMetaSignature(raw, c.req.header("x-hub-signature-256"), secret))) return c.text("Invalid signature", 401);
+  for (const d of parseDmWebhook(JSON.parse(raw))) {
+    const conn = await withAdmin((db) => one<{ tenant_id: string; external_id: string; config: any; secret_ciphertext: string }>(db,
+      "select tenant_id, external_id, config, secret_ciphertext from channel_connections where kind = $1 and external_id = $2 and status = 'active'",
+      [d.kind === "facebook" ? "facebook_page" : "instagram", d.accountId]));
+    if (!conn) continue;  // not a Page or account any business has connected
+    const { pageToken } = decryptJson<{ pageToken: string }>(conn.secret_ciphertext);
+    const pageId = d.kind === "facebook" ? conn.external_id : String(conn.config.pageId);
+    const name = await clients.metaDm.profileName({ pageId, pageToken }, d.kind, d.senderId);
+    await ingest(conn.tenant_id, dmToInbound(d, name));
+  }
+  return c.text("OK");
+});
+
 app.get("/webhooks/whatsapp", (c) => {
   const q = c.req.query();
   if (q["hub.mode"] === "subscribe" && q["hub.verify_token"] === env.waVerifyToken) return c.text(q["hub.challenge"] ?? "");

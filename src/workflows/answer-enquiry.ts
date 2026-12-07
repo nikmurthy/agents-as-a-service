@@ -48,6 +48,9 @@ export async function answerEnquiry(tenantId: string, messageId: string, now = n
       `select m.*, c.contact_id, c.id as conv_id, c.whatsapp_window_closes_at, ct.name as contact_name,
               (select value from contact_identities i where i.contact_id = c.contact_id and kind = 'email' limit 1) as email,
               (select value from contact_identities i where i.contact_id = c.contact_id and kind = 'phone' limit 1) as phone,
+              (select value from contact_identities i where i.contact_id = c.contact_id and kind = 'facebook' limit 1) as facebook,
+              (select value from contact_identities i where i.contact_id = c.contact_id and kind = 'instagram' limit 1) as instagram,
+              c.dm_window_closes_at,
               exists (select 1 from messages p where p.conversation_id = c.id and p.id <> m.id) as known
        from messages m join conversations c on c.id = m.conversation_id join contacts ct on ct.id = c.contact_id where m.id = $1`, [messageId]);
     if (!msg) return;
@@ -102,13 +105,14 @@ export async function answerEnquiry(tenantId: string, messageId: string, now = n
       // 3. Reply route
       // WhatsApp only allows a free-form reply within 24 hours of the customer's last WhatsApp message.
       const whatsappOpen = !!msg.whatsapp_window_closes_at && new Date(msg.whatsapp_window_closes_at) > now;
-      const route = await chooseRoute(db, tenant, msg.channel, { email: msg.email, phone: msg.phone }, { whatsappOpen });
+      const dmOpen = !!msg.dm_window_closes_at && new Date(msg.dm_window_closes_at) > now;
+      const route = await chooseRoute(db, tenant, msg.channel, { email: msg.email, phone: msg.phone, facebook: msg.facebook, instagram: msg.instagram }, { whatsappOpen, dmOpen });
       events.push({ step: "reply_route", detail: route });
 
       // 4. Draft and independent review
       const draft = await runAgent<DraftResult>(agents.drafting, {
         message: view,
-        channel: { kind: msg.channel, replyVia: route, replyStyle: ["whatsapp", "checkatrade_message", "sms"].includes(route) ? "short" : "email" },
+        channel: { kind: msg.channel, replyVia: route, replyStyle: ["whatsapp", "checkatrade_message", "sms", "facebook", "instagram"].includes(route) ? "short" : "email" },
         triage, booking: booking ? { action: booking.action, slots: booking.slots } : undefined, proposedSlots: booking?.slots ?? [],
         bookingPolicy: wantsBooking && !booking ? (bookingLink ? "booking_link" : "owner_arranges") : undefined,
         bookingLink: wantsBooking && !booking ? bookingLink : undefined,
@@ -179,16 +183,24 @@ async function applyBooking(db: Db, tenant: Tenant, b: BookingResult, msg: any, 
 }
 
 /** First route in the tenant's preference list that we can actually use for this customer. */
-export async function chooseRoute(db: Db, tenant: Tenant, channel: string, contact: { email?: string; phone?: string }, opts: { whatsappOpen?: boolean } = {}): Promise<ReplyRoute> {
+export async function chooseRoute(
+  db: Db, tenant: Tenant, channel: string, contact: { email?: string; phone?: string; facebook?: string; instagram?: string },
+  opts: { whatsappOpen?: boolean; dmOpen?: boolean } = {},
+): Promise<ReplyRoute> {
   const prefs: ReplyRoute[] = (tenant.settings.replyVia as any)?.[channel] ?? [];
   const hasWa = !!(await getConnection(db, "whatsapp"));
   const hasGmail = !!(await getConnection(db, "gmail")) || !!(await getConnection(db, "outlook"));
+  // Messenger and Instagram: only within 24 hours of the person's last message, to someone who messaged that way.
+  const dm = async (r: "facebook" | "instagram") => !!contact[r] && opts.dmOpen === true && !!(await getConnection(db, r === "facebook" ? "facebook_page" : "instagram"));
+  const dmOk = { facebook: await dm("facebook"), instagram: await dm("instagram") };
   const ok = (r: ReplyRoute) =>
     r === "whatsapp" ? !!contact.phone && hasWa && opts.whatsappOpen !== false
     : r === "email" ? !!contact.email && hasGmail
     : r === "checkatrade_message" ? channel === "checkatrade"
     : r === "sms" || r === "phone" ? !!contact.phone
+    : r === "facebook" || r === "instagram" ? dmOk[r]
     : false;
-  const fallback: ReplyRoute[] = channel === "whatsapp" ? ["whatsapp", "phone"] : channel === "sms" ? ["sms", "whatsapp", "phone"] : channel === "checkatrade" ? ["email", "checkatrade_message", "phone"] : ["email", "whatsapp", "phone"];
+  const fallback: ReplyRoute[] = channel === "facebook" || channel === "instagram" ? [channel, "email", "whatsapp", "phone"]
+    : channel === "whatsapp" ? ["whatsapp", "phone"] : channel === "sms" ? ["sms", "whatsapp", "phone"] : channel === "checkatrade" ? ["email", "checkatrade_message", "phone"] : ["email", "whatsapp", "phone"];
   return [...prefs, ...fallback].find(ok) ?? "phone";
 }

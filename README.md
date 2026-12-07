@@ -27,13 +27,14 @@ One platform serves many businesses ("tenants"). Each picks an **industry pack**
 | **Ask for feedback** | Once a booked appointment has ended, or the owner taps **Job done**, the customer is asked how it went, once, with an optional review link. Everyone is asked the same way: the platform never picks only happy customers. |
 | **Checkatrade leads** | Lead emails are read. The owner gets a suggestion: **Interested** or **Not for me** (with the reason). They get the three taps to make in Checkatrade, then replies go straight to the customer. |
 
-**Channels in:** Gmail or Outlook (checked every minute), WhatsApp, website forms, Checkatrade (email, or the webhook for strategic accounts), and texts (SMS/RCS) forwarded from the owner's iPhone through a small relay on their Mac.
+**Channels in:** Gmail or Outlook (checked every minute), WhatsApp, Facebook Messenger and Instagram, website forms, Checkatrade (email, or the webhook for strategic accounts), and texts (SMS/RCS) forwarded from the owner's iPhone through a small relay on their Mac.
 
 **Other platforms:** a business's own systems can be connected in **Connections**. Each starts hidden: the team chooses who sees it in the admin app's **Integrations** page (hidden, chosen businesses, or everyone). Details in `docs/other-platforms.md`.
 
 | Platform | For | What happens | What the owner needs |
 |---|---|---|---|
 | Outlook (Microsoft 365) | anyone on Outlook | Like Gmail and Google Calendar: enquiries read from the inbox every minute, approved replies sent in the same thread, times held in the Outlook calendar. | Signs in with Microsoft once. Needs the platform's Microsoft app (`MICROSOFT_CLIENT_ID` / `MICROSOFT_CLIENT_SECRET`). |
+| Facebook Messenger, Instagram | anyone customers message on social | Messages to the business's Facebook Page or linked Instagram arrive like any other; approved replies go back the same way within Meta's 24-hour window. | The Page ID and a Page access token. Needs Meta to approve the app for `pages_messaging` and `instagram_manage_messages`, and its webhook pointed at `/webhooks/meta`. |
 | Cliniko | practitioners | Free times come from Cliniko; when the customer picks one, they're added as a patient (or matched by email) and booked in. Cancelling here cancels there. | An API key (My info → Manage API keys) |
 | Halaxy | practitioners | The same, through Halaxy's FHIR API (UK/EU server). | Halaxy's paid API access: client ID and secret, plus practice, practitioner role and fee IDs |
 | Calendly | anyone | Free times from an event type; booked through Calendly's Scheduling API. | A personal access token; a paid plan to book; the customer's email |

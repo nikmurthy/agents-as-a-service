@@ -190,3 +190,28 @@ export function fakeMicrosoft(account = "owner@outlook-biz.example") {
     liveEvents: () => [...events.entries()].filter(([, e]) => !e.deleted),
   };
 }
+
+// ---- Facebook Messenger / Instagram
+import type { MetaDmClient } from "../src/integrations/meta-dm.js";
+
+export function fakeMetaDm() {
+  const sent: { pageId: string; kind: string; to: string; text: string }[] = [];
+  const subscribed: string[] = [];
+  let n = 0;
+  const client: MetaDmClient = {
+    pageInfo: async (pageId, token) => {
+      if (token === "bad-page-token") throw new Error("Meta 400: Invalid OAuth access token");
+      return { id: pageId, name: "Jo's Studio", instagram: pageId === "1110000000" ? undefined : { id: `ig-${pageId}`, username: "jostudio" } };
+    },
+    subscribe: async (pageId) => { subscribed.push(pageId); },
+    profileName: async (_f, kind, userId) => userId.endsWith("0") ? undefined : kind === "facebook" ? "Kit Brown" : "kit.makes",
+    send: async (from, kind, to, text) => { sent.push({ pageId: from.pageId, kind, to, text }); return { id: `m_${++n}` }; },
+  };
+  return { client, sent, subscribed };
+}
+
+/** A Messenger ("page") or Instagram webhook with one message from a person. */
+export function dmWebhook(object: "page" | "instagram", accountId: string, senderId: string, text: string, mid: string, echo = false) {
+  return { object, entry: [{ id: accountId, time: Date.now(), messaging: [{ sender: { id: echo ? accountId : senderId }, recipient: { id: echo ? senderId : accountId }, timestamp: Date.now(),
+    message: { mid, text, ...(echo ? { is_echo: true } : {}) } }] }] };
+}
