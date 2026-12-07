@@ -30,6 +30,14 @@ The business connects its Facebook Page with the Page ID and a Page access token
   3. Request `pages_messaging`, `pages_manage_metadata` and `instagram_manage_messages` in App Review.
   4. Until approved, it works only for people with a role on the app.
 
+## Website forms (Wix, Squarespace, Shopify and others)
+
+Any form builder that can send a webhook can post to the business's website-form link (Connections → Website form). The name, email, phone and message are found wherever the builder puts them.
+- **Supported shapes:** flat fields, `{ fields }`, `{ data }`, label/value lists, and nested contact details.
+- **Wix:** Automations → "Form submitted" → "Send an HTTP request" to the link.
+- **Squarespace, Netlify, Formspree, Zapier:** post the form to the link.
+- **Shopify:** the contact form has no webhook. Either use Shopify Flow's "Send HTTP request", or let the contact-form emails arrive in the connected Gmail or Outlook, where they're read like any email.
+
 ## How it fits together
 
 - **Booking systems (Cliniko, Halaxy, Calendly).** Free times come from the system instead of Google Calendar plus working hours. Times we offer a customer are kept free on our side (a hold) while they choose. Nothing goes into the booking system until the customer picks a time. Then code (not an agent) adds or finds the person and makes the booking. If the system says no, the time stays held. The reply waits for the owner, flagged with the reason. Cancelling a confirmed booking here, or erasing the person, cancels it in the system too. Only one booking system is active at a time. If Google Calendar is also connected, its busy times are taken out as well.

@@ -371,21 +371,67 @@ const pick = (fields: Record<string, string>, ...names: string[]) => {
   return undefined;
 };
 
-/** Website form webhook. Accepts { fields: {...} } or a flat object of fields. */
+// Wrappers form builders put the fields in, and keys that are about the submission rather than the person.
+const FORM_WRAPPERS = new Set(["fields", "data", "submission", "submissions", "payload", "contact", "form_data", "formdata", "values", "answers", "form_response", "response"]);
+const FORM_META = /^(submission ?id|submitted ?at|submission ?time|created ?at|id|form ?id|form ?name|site ?id|instance ?id|attachments|ip|user ?agent|page ?url|referrer|honeypot)$/i;
+
+/**
+ * Turns any form builder's webhook into "label → value" pairs: flat ({ Name, Email }), { fields: {...} },
+ * Wix / Netlify style { data: {...} }, label/value lists ([{ label, value }] or [{ name, value }]),
+ * and nested contact details ({ contact: { name: { first, last } } }). Wix's "field:first_name_7c1a" keys are tidied.
+ */
+export function formFields(raw: any): Record<string, string> {
+  const out: Record<string, string> = {};
+  const tidy = (k: string) => k.replace(/^field:/i, "").replace(/_[0-9a-f]{3,}$/i, "").replace(/[_-]+/g, " ").replace(/\s+/g, " ").trim();
+  const add = (k: string, v: unknown) => {
+    if (typeof v !== "string" && typeof v !== "number" && typeof v !== "boolean") return;
+    const key = tidy(k);
+    const val = String(v).trim();
+    if (!key || !val || FORM_META.test(key) || key in out) return;
+    out[key] = val;
+  };
+  const walk = (o: any, prefix: string, depth: number) => {
+    if (o == null || depth > 4) return;
+    if (Array.isArray(o)) {
+      for (const it of o) {
+        if (it && typeof it === "object" && "value" in it) {
+          const label = it.label ?? it.title ?? it.name ?? it.key ?? it.field ?? it.question;
+          if (Array.isArray(it.value)) add(label ?? prefix, it.value.join(", "));
+          else add(String(label ?? prefix), it.value);
+        } else walk(it, prefix, depth + 1);
+      }
+      return;
+    }
+    if (typeof o !== "object") return;
+    for (const [k, v] of Object.entries(o)) {
+      if (v && typeof v === "object") walk(v, FORM_WRAPPERS.has(k.toLowerCase()) ? prefix : prefix ? `${prefix} ${k}` : k, depth + 1);
+      else add(prefix ? `${prefix} ${k}` : k, v);
+    }
+  };
+  walk(raw, "", 0);
+  return out;
+}
+
+/** Website form webhook, from our own snippet or any form builder (Wix, Squarespace, Netlify, Formspree, Zapier...). */
 export function parseWebForm(raw: any): InboundMessage {
-  const f: Record<string, string> = Object.fromEntries(
-    Object.entries(raw.fields ?? raw).filter(([, v]) => typeof v === "string") as [string, string][],
-  );
-  const message = pick(f, "message", "help", "enquiry", "details", "comments") ?? "";
+  const f = formFields(raw.fields ?? raw);
+  const first = pick(f, "first");
+  const last = pick(f, "last", "surname");
+  const name = Object.entries(f).find(([k]) => /\bname\b/i.test(k) && !/first|last|sur|company|business|user/i.test(k))?.[1]
+    ?? ([first, last].filter(Boolean).join(" ") || undefined);
+  const message = pick(f, "message", "help", "enquiry", "inquiry", "details", "comments", "question", "description", "how can") ?? "";
   const structured: Record<string, string> = {};
   for (const [k, v] of Object.entries(f)) if (v !== message) structured[k] = v;
+  const meta = raw.data && typeof raw.data === "object" ? { ...raw.data, ...raw } : raw;
+  const sub = meta.submissionId ?? meta.submission_id ?? meta.id;
+  const at = meta.submittedAt ?? meta.submission_time ?? meta.created_at;
   return {
     channel: "web_form",
-    channelMessageId: String(raw.submissionId ?? raw.id ?? `${Date.now()}-${Math.random().toString(36).slice(2)}`),
-    receivedAt: new Date(raw.submittedAt ?? Date.now()).toISOString(),
-    from: { name: pick(f, "name"), email: normaliseEmail(pick(f, "email")), phone: normalisePhone(pick(f, "phone", "mobile")) },
+    channelMessageId: String(sub ?? `${Date.now()}-${Math.random().toString(36).slice(2)}`),
+    receivedAt: new Date(at && !Number.isNaN(Date.parse(at)) ? at : Date.now()).toISOString(),
+    from: { name, email: normaliseEmail(pick(f, "email", "e-mail")), phone: normalisePhone(pick(f, "phone", "mobile", "telephone", "tel")) },
     text: message,
     structured,
-    attachments: raw.attachments,
+    attachments: Array.isArray(raw.attachments) ? raw.attachments : undefined,
   };
 }
