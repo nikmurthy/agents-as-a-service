@@ -8,6 +8,7 @@ import { businessForNumber, deliveryFailed, finishWhatsAppSignup, isForTheBusine
 import { ingest } from "./ingest.js";
 import { audit } from "./audit.js";
 import { googleConnectLink, googleRedirectUri } from "./google-link.js";
+import { connectJobber, jobberRedirectUri } from "./lead-push.js";
 import { whatsappConnectLink } from "./whatsapp-link.js";
 import { admin } from "./admin/routes.js";
 import { adminApp } from "./admin/static.js";
@@ -145,6 +146,28 @@ app.get("/oauth/google/callback", async (c) => {
   return c.html(page(`Connected ✓<br>Gmail and Google Calendar for ${profile.emailAddress} are now linked. You can close this page.`));
 });
 
+// ---------------------------------------------------------------- Jobber (new enquiries become Jobber requests)
+app.get("/connect/jobber", (c) => {
+  const s = c.req.query("s") ?? "";
+  if (!verify<{ t: string; exp?: number }>(s)) return c.html(page("This link has expired. Ask for a new one."), 400);
+  if (!env.jobberReady) return c.html(page("Connecting Jobber isn't switched on yet."), 503);
+  return c.redirect(clients.jobber.authUrl(s, jobberRedirectUri()));
+});
+
+app.get("/oauth/jobber/callback", async (c) => {
+  const state = verify<{ t: string; exp?: number }>(c.req.query("state") ?? "");
+  const code = c.req.query("code");
+  if (!state || !code) return c.html(page("Something went wrong connecting Jobber. Please try the link again."), 400);
+  try {
+    const tokens = await clients.jobber.exchangeCode(code, jobberRedirectUri());
+    const name = await connectJobber(state.t, tokens, "owner");
+    return c.html(page(`Connected ✓<br>New enquiries will now appear in Jobber for ${escapeHtml(name)}. You can close this page.`));
+  } catch (e: any) {
+    console.error("jobber connect failed", state.t, String(e?.message ?? e).slice(0, 200));
+    return c.html(page("Jobber didn't let us connect. Please try the link again."), 400);
+  }
+});
+
 // ---------------------------------------------------------------- WhatsApp Business app number (Meta Embedded Signup)
 // The owner opens a signed link, signs in to Facebook in Meta's own popup and picks the number they use in the
 // WhatsApp Business app. We never see their Facebook password. This page alone loads Meta's script.
@@ -216,5 +239,6 @@ const whatsappSignupPage = (nonce: string, s: string) => `<!doctype html><meta c
 <script nonce="${nonce}" async defer crossorigin="anonymous" src="https://connect.facebook.net/en_US/sdk.js"></script>
 </body>`;
 
+const escapeHtml = (s: string) => s.replace(/[&<>"']/g, (ch) => `&#${ch.charCodeAt(0)};`);
 const page = (msg: string) =>
   `<!doctype html><meta name="viewport" content="width=device-width,initial-scale=1"><body style="font-family:system-ui;max-width:32rem;margin:4rem auto;padding:0 1rem;line-height:1.5"><p>${msg}</p></body>`;

@@ -5,7 +5,7 @@ import { loadAgents } from "../agents/registry.js";
 import { runAgent } from "../agents/runner.js";
 import type { ToolContext } from "../agents/tools.js";
 import { modelView } from "../privacy.js";
-import { calendarConnection, isFree } from "../calendar.js";
+import { calendarConnection, canOfferTimes, isFree } from "../calendar.js";
 import { googleToken } from "../connections.js";
 import { automationState, categorise, CATEGORIES } from "../automation.js";
 import { withBookingLink, type BookingConfig } from "./answer-enquiry.js";
@@ -53,7 +53,7 @@ export async function tryEnquiry(tenantId: string, text: string, channel: "email
 
     const wantsBooking = ["book_visit", "book_consultation", "confirm_booking", "reschedule"].includes(triage.nextStep);
     const cfg = await one<{ enabled: boolean; config: BookingConfig }>(db, "select enabled, config from tenant_use_cases where use_case = 'book_appointments'");
-    const offersTimes = !!cfg?.enabled && !!(await calendarConnection(db));
+    const offersTimes = !!cfg?.enabled && (await canOfferTimes(db));
     const bookingLink = !offersTimes && cfg?.config?.mode === "link" ? cfg.config.link : undefined;
     let booking: BookingResult | undefined;
     if (!wantsBooking) steps.push({ key: "booking", title: "Booking", detail: "No appointment needed for this one." });

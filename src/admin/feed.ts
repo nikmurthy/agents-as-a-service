@@ -40,7 +40,7 @@ export async function feed(db: Db, tz: string, opts: { limit?: number; before?: 
        coalesce(m.name, case when a.actor like 'admin:%' then 'The HeyWorkBot team' end) as actor_name,
        d.kind as draft_kind, d.category, d.reply_route, d.auto_sent, d.conversation_id as draft_conv,
        coalesce(dc.name, hc.name, mc.name, cc.name, rc.name) as customer,
-       h.start_at, h.expires_at, h.service, h.conversation_id as hold_conv, h.status as hold_status,
+       h.start_at, h.expires_at, h.service, h.conversation_id as hold_conv, h.status as hold_status, h.booking_connection_id is not null as in_system,
        msg.channel as msg_channel, msg.conversation_id as msg_conv, rm.conversation_id as run_conv,
        exists(select 1 from runs rr where rr.message_id = msg.id and rr.outcome = 'ignored') as set_aside,
        au.state as auto_state, au.updated_at as auto_since,
@@ -78,6 +78,8 @@ function heldWhy(r: any, name: string, tz: string): string | undefined {
   }
 }
 
+const SYSTEM: Record<string, string> = { cliniko: "Cliniko", halaxy: "Halaxy", calendly: "Calendly", jobber: "Jobber", workable: "Workable" };
+
 /** One audit row as a sentence. Unknown actions are left out rather than shown as jargon. */
 export function describe(r: any, tz: string): FeedItem | undefined {
   const base = { id: Number(r.id), at: new Date(r.at).toISOString() };
@@ -105,9 +107,25 @@ export function describe(r: any, tz: string): FeedItem | undefined {
     case "run.skipped":
       return item("assistant", "A message was kept but not answered, because the business was paused or still being set up.");
     case "booking.held":
-      return item("assistant", `Pencilled in ${shortWhen(r.start_at, tz)} in your calendar for ${name}.`, heldWhy(r, name, tz));
+      return r.in_system
+        ? item("assistant", `Kept ${shortWhen(r.start_at, tz)} free for ${name} while they choose.`, heldWhy(r, name, tz))
+        : item("assistant", `Pencilled in ${shortWhen(r.start_at, tz)} in your calendar for ${name}.`, heldWhy(r, name, tz));
     case "booking.confirmed":
-      return item("customer", `${name} picked ${shortWhen(r.start_at, tz)}. It's booked in your calendar, and the other times were released.`);
+      return item("customer", r.in_system
+        ? `${name} picked ${shortWhen(r.start_at, tz)}. The other times were released.`
+        : `${name} picked ${shortWhen(r.start_at, tz)}. It's booked in your calendar, and the other times were released.`);
+    case "booking.made_in_system":
+      return item("assistant", `Booked ${name} in ${SYSTEM[r.detail?.system] ?? "your booking system"} for ${shortWhen(r.start_at, tz)}.`);
+    case "booking.system_failed":
+      return item("assistant", `${SYSTEM[r.detail?.system] ?? "Your booking system"} wouldn't take ${name}'s booking, so it's waiting for you.`, "The time is still kept free. The reason is on the reply.");
+    case "booking.cancelled_in_system":
+      return item("assistant", `Cancelled ${name}'s booking in ${SYSTEM[r.detail?.system] ?? "your booking system"}.`);
+    case "booking.cancel_in_system_failed":
+      return item("assistant", `Couldn't cancel ${name}'s booking in your booking system. Please cancel it there yourself.`);
+    case "lead.pushed":
+      return item("assistant", `Added ${name} to ${SYSTEM[r.detail?.system] ?? "your other system"}.`);
+    case "lead.push_failed":
+      return item("assistant", `Couldn't add ${name} to ${SYSTEM[r.detail?.system] ?? "your other system"}.`, "The reason is shown in Connections.");
     case "booking.cancelled":
       return item("you", `${you} released ${r.start_at ? shortWhen(r.start_at, tz) : "a time"}${r.customer ? ` for ${name}` : ""}.`);
     case "draft.approved":
@@ -165,6 +183,10 @@ export function describe(r: any, tz: string): FeedItem | undefined {
     case "member.updated": return item("you", `${you} changed a person's details.`);
     case "member.removed": return item("you", `${you} removed a person.`);
     case "google.connected": return item("you", "Google was connected.");
+    case "booking_system.connected": return item("you", `${you} connected ${SYSTEM[r.detail?.kind] ?? "a booking system"}. Free times now come from there.`);
+    case "jobber.connected": return item("you", "Jobber was connected. New enquiries will appear there.");
+    case "workable.connected": return item("you", `${you} connected Workable.`);
+    case "connection.auto_changed": return item("you", r.detail?.on ? `${you} chose to add new enquiries to Jobber automatically.` : `${you} chose to add people to Jobber only when you say.`);
     case "whatsapp.connected":
       return r.detail?.coexistence
         ? item("you", "Your WhatsApp Business number was connected. You keep using the app as before.", "People saved in your phone are left alone unless they're already customers.")

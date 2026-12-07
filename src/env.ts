@@ -34,6 +34,12 @@ export const env = {
   get googleClientId() { return req("GOOGLE_CLIENT_ID"); },
   get googleClientSecret() { return req("GOOGLE_CLIENT_SECRET"); },
 
+  // Jobber (optional): a developer app at developer.getjobber.com. Owners then sign in to Jobber through a connect link.
+  get jobberClientId() { return req("JOBBER_CLIENT_ID"); },
+  get jobberClientSecret() { return req("JOBBER_CLIENT_SECRET"); },
+  get jobberReady() { return !!opt("JOBBER_CLIENT_ID") && !!opt("JOBBER_CLIENT_SECRET"); },
+  get jobberApiVersion() { return opt("JOBBER_API_VERSION", "2025-04-16"); },
+
   // Checkatrade lead webhook (strategic accounts only): comma-separated source IPs allowed
   get checkatradeAllowedIps() { return opt("CHECKATRADE_ALLOWED_IPS").split(",").map((s) => s.trim()).filter(Boolean); },
 

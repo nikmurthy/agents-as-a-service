@@ -3,13 +3,15 @@ import { get, post, put } from "../api";
 import { useBiz } from "../ctx";
 import { Card, Empty, ErrorNote, Field, Loading, Page, Status, useAction, useLoad, when } from "../ui";
 
-const KIND: Record<string, string> = { gmail: "Gmail", google_calendar: "Google Calendar", whatsapp: "WhatsApp number", web_form: "Website form link", checkatrade_webhook: "Checkatrade leads link", sms_relay: "Text messages from a Mac" };
+const KIND: Record<string, string> = { gmail: "Gmail", google_calendar: "Google Calendar", whatsapp: "WhatsApp number", web_form: "Website form link", checkatrade_webhook: "Checkatrade leads link", sms_relay: "Text messages from a Mac",
+  cliniko: "Cliniko", halaxy: "Halaxy", calendly: "Calendly", jobber: "Jobber", workable: "Workable" };
 
 export function Connections() {
   const { id, canManage } = useBiz();
   const { data, error, reload } = useLoad(() => get(`/businesses/${id}/connections`), [id]);
   const act = useAction();
   const [google, setGoogle] = useState<string>();
+  const [jobber, setJobber] = useState<string>();
   if (error) return <ErrorNote message={error} />;
   if (!data) return <Loading />;
   const live = data.connections.filter((c: any) => c.status !== "disconnected");
@@ -28,6 +30,9 @@ export function Connections() {
               </div>
             </div>
             {c.last_error && <p className="note error">{c.last_error}</p>}
+            {["cliniko", "halaxy", "calendly"].includes(c.kind) && c.status === "active" && <p className="muted small">Free times come from {KIND[c.kind]}, and bookings are made there when a customer picks a time.{c.types ? ` ${c.types} appointment type${c.types === 1 ? "" : "s"} found.` : ""}</p>}
+            {c.kind === "jobber" && c.status === "active" && <JobberAuto id={id} connId={c.id} on={c.auto} canManage={canManage} onDone={reload} />}
+            {c.kind === "workable" && c.status === "active" && <p className="muted small">On any job's page in the Inbox, tap "Add to Workable" to add that person as a candidate.</p>}
             {c.url && <p><code className="wrap">{c.url}</code> <button type="button" onClick={() => navigator.clipboard.writeText(c.url)}>Copy</button></p>}
           </div>
         ))}
@@ -41,6 +46,15 @@ export function Connections() {
         <WhatsAppBusiness id={id} ready={data.whatsappSignupReady} />
         {live.some((c: any) => c.kind === "whatsapp" && c.coexistence) && <WhoToAnswer id={id} value={data.whatsappPeople} onDone={reload} />}
         <WhatsApp id={id} onDone={reload} />
+        <BookingSystem id={id} onDone={reload} />
+        <Card title="Jobber">
+          <p className="muted">New enquiries appear in Jobber as a client and a request, so you can quote and schedule there as usual. The owner signs in to Jobber once; we never see their password.</p>
+          {data.jobberReady
+            ? <><button disabled={act.busy} onClick={() => act.run(async () => setJobber((await get(`/businesses/${id}/connections/jobber-link`)).url))}>Make a connect link</button>
+                {jobber && <p><code className="wrap">{jobber}</code> <button type="button" onClick={() => navigator.clipboard.writeText(jobber)}>Copy</button></p>}</>
+            : <p className="note">Waiting for the HeyWorkBot team to set up Jobber.</p>}
+        </Card>
+        <Workable id={id} onDone={reload} />
         <Card title="Add a link for a website form, Checkatrade or texts">
           <div className="buttons">
             <button disabled={act.busy} onClick={() => act.run(async () => { await post(`/businesses/${id}/connections/webhook`, { kind: "web_form" }); reload(); })}>Website form</button>
@@ -118,6 +132,102 @@ function WhatsApp({ id, onDone }: { id: string; onDone: () => void }) {
         <ErrorNote message={error} />
         {connected && <p className="note good" role="status">Connected {connected}. Messages to it now come here.</p>}
         <button className="primary" disabled={busy}>Save</button>
+      </form>
+    </Card>
+  );
+}
+
+const SYSTEM_HELP: Record<string, string> = {
+  cliniko: "In Cliniko: My info → Manage API keys → Add an API key. The key ends in something like -uk2.",
+  halaxy: "Needs Halaxy's API access (a paid add-on from Halaxy). Halaxy gives you a client ID and secret; the IDs below are in your Halaxy account.",
+  calendly: "In Calendly: Integrations → API and webhooks → Personal access tokens. Making bookings needs a paid Calendly plan, and the customer's email address.",
+};
+
+/** Cliniko, Halaxy or Calendly: free times come from there and bookings are made there. One at a time. */
+function BookingSystem({ id, onDone }: { id: string; onDone: () => void }) {
+  const [kind, setKind] = useState("cliniko");
+  const [f, setF] = useState<Record<string, string>>({});
+  const [done, setDone] = useState<string>();
+  const { busy, error, run } = useAction();
+  const field = (key: string, label: string, hint?: string, secret = false) => (
+    <Field label={label} hint={hint}><input required={!["businessId", "practitionerId"].includes(key)} type={secret ? "password" : "text"} autoComplete="off"
+      value={f[key] ?? ""} onChange={(e) => setF({ ...f, [key]: e.target.value })} /></Field>
+  );
+  const submit = (e: FormEvent) => {
+    e.preventDefault();
+    setDone(undefined);
+    run(async () => {
+      const r = await post<{ account: string }>(`/businesses/${id}/connections/booking`, { kind, ...f });
+      setF({}); setDone(r?.account ?? "it"); onDone();
+    });
+  };
+  return (
+    <Card title="Your booking system">
+      <p className="muted">If you take bookings in Cliniko, Halaxy or Calendly, WorkBot offers your real free times from there, and books the customer in when they pick one. You don't need Google Calendar as well.</p>
+      <form onSubmit={submit}>
+        <Field label="Booking system">
+          <select value={kind} onChange={(e) => { setKind(e.target.value); setF({}); }}>
+            <option value="cliniko">Cliniko</option><option value="halaxy">Halaxy</option><option value="calendly">Calendly</option>
+          </select>
+        </Field>
+        <p className="muted small">{SYSTEM_HELP[kind]}</p>
+        {kind === "cliniko" && <>
+          {field("apiKey", "API key", "Stored encrypted. It can't be viewed again once saved.", true)}
+          {field("practitionerId", "Practitioner ID (only if there's more than one)", "Leave empty: if you have more than one, we'll list them for you to pick.")}
+        </>}
+        {kind === "calendly" && field("token", "Personal access token", "Stored encrypted. It can't be viewed again once saved.", true)}
+        {kind === "halaxy" && <>
+          {field("clientId", "Client ID")}
+          {field("clientSecret", "Client secret", "Stored encrypted.", true)}
+          {field("organizationId", "Practice ID", "Your Halaxy Organization ID.")}
+          {field("practitionerRoleId", "Practitioner role ID", "Starts PR-.")}
+          {field("chargeItemDefinitionId", "Fee ID", "The fee (ChargeItemDefinition) to put on bookings made this way.")}
+        </>}
+        <ErrorNote message={error} />
+        {done && <p className="note good" role="status">Connected {done}. Free times now come from there.</p>}
+        <button className="primary" disabled={busy}>Check and connect</button>
+      </form>
+    </Card>
+  );
+}
+
+function JobberAuto({ id, connId, on, canManage, onDone }: { id: string; connId: string; on: boolean; canManage: boolean; onDone: () => void }) {
+  const { busy, error, run } = useAction();
+  return (
+    <div>
+      <label className="choice"><input type="checkbox" disabled={!canManage || busy} checked={on}
+        onChange={(e) => run(async () => { await put(`/businesses/${id}/connections/${connId}/auto`, { on: e.target.checked }); onDone(); })} />
+        <span>Add every new enquiry to Jobber<br /><span className="muted small">Off: only when you tap "Add to Jobber" on a job.</span></span></label>
+      <ErrorNote message={error} />
+    </div>
+  );
+}
+
+/** Workable: people who get in touch can be added as a candidate on one job, when the owner says. */
+function Workable({ id, onDone }: { id: string; onDone: () => void }) {
+  const [subdomain, setS] = useState("");
+  const [token, setT] = useState("");
+  const [jobShortcode, setJ] = useState("");
+  const [done, setDone] = useState<string>();
+  const { busy, error, run } = useAction();
+  const submit = (e: FormEvent) => {
+    e.preventDefault();
+    setDone(undefined);
+    run(async () => {
+      const r = await post<{ job: string }>(`/businesses/${id}/connections/workable`, { subdomain, token, jobShortcode });
+      setS(""); setT(""); setJ(""); setDone(r?.job ?? "the job"); onDone();
+    });
+  };
+  return (
+    <Card title="Workable">
+      <p className="muted">Add a person who gets in touch as a candidate on one of your jobs, with one tap from their page in the Inbox. Nobody is added unless you say.</p>
+      <form onSubmit={submit}>
+        <Field label="Workable account name" hint="The part before .workable.com"><input required value={subdomain} onChange={(e) => setS(e.target.value)} /></Field>
+        <Field label="Access token" hint="In Workable: Settings → Integrations → Access token, with permission to read jobs and add candidates. Stored encrypted."><input required type="password" autoComplete="off" value={token} onChange={(e) => setT(e.target.value)} /></Field>
+        <Field label="Job code (if you have more than one job open)" hint="Leave empty and we'll list your open jobs."><input value={jobShortcode} onChange={(e) => setJ(e.target.value)} /></Field>
+        <ErrorNote message={error} />
+        {done && <p className="note good" role="status">Connected. People will be added to {done}.</p>}
+        <button className="primary" disabled={busy}>Check and connect</button>
       </form>
     </Card>
   );

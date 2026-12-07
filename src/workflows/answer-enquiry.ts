@@ -6,11 +6,13 @@ import { loadAgents } from "../agents/registry.js";
 import { runAgent } from "../agents/runner.js";
 import type { ToolContext } from "../agents/tools.js";
 import { modelView } from "../privacy.js";
-import { calendarConnection, confirmHold, createHold, isFree, openHolds, releaseHold } from "../calendar.js";
+import { canOfferTimes, confirmHold, createHold, isFree, openHolds, releaseHold } from "../calendar.js";
 import { getConnection } from "../connections.js";
 import { audit } from "../audit.js";
 import { isNewLead, recordLead, suggestForLead } from "../leads.js";
 import { approveOrAsk, categorise, queueNext } from "../automation.js";
+import { BookingSystemError } from "../integrations/booking.js";
+import { leadPushFor, queueLeadPush } from "../lead-push.js";
 
 export interface BookingConfig { mode?: "owner" | "link"; system?: string; link?: string }
 
@@ -30,6 +32,7 @@ const ESCALATE_INTENTS = new Set(["emergency", "complaint", "clinical_question"]
  * Agents judge; the fixed rules here decide what is allowed. Nothing reaches a customer without the owner's approval.
  */
 export async function answerEnquiry(tenantId: string, messageId: string, now = new Date()): Promise<void> {
+  const pushes: { connId: string; conversationId: string }[] = [];
   await withTenantSession(tenantId, async (db) => {
     if (!(await useCaseEnabled(db, "answer_enquiries"))) return;
     if (await one(db, "select 1 from runs where message_id = $1 and status = 'done'", [messageId])) return; // already handled
@@ -79,14 +82,16 @@ export async function answerEnquiry(tenantId: string, messageId: string, now = n
       if (lead) await recordLead(db, { id: messageId, conv_id: msg.conv_id, structured: msg.structured }, lead);
       // A Checkatrade lead to turn down shows in the Inbox with the steps (Checkatrade has no API for it).
       if (triage.intent === "spam" || triage.nextStep === "ignore") return finish("ignored", "Spam or irrelevant.", { triage });
+      // Someone new: add them to the business's job system (Jobber), once this run has saved.
+      if (!msg.known) for (const connId of await leadPushFor(db)) pushes.push({ connId, conversationId: msg.conv_id });
       const mustEscalate = triage.urgency === "emergency" || triage.nextStep === "escalate" || ESCALATE_INTENTS.has(triage.intent);
 
       // 2. Booking (only with the use case on, a calendar connected, and nothing that needs the owner first)
-      let booking: (BookingResult & { holdIds?: string[] }) | undefined;
+      let booking: (BookingResult & { holdIds?: string[]; problem?: string }) | undefined;
       const wantsBooking = ["book_visit", "book_consultation", "confirm_booking", "reschedule"].includes(triage.nextStep);
       // Flows → Booking: "offer times" needs the use case on and a calendar; otherwise the owner arranges the time.
       const bookingCfg = await one<{ enabled: boolean; config: BookingConfig }>(db, "select enabled, config from tenant_use_cases where use_case = 'book_appointments'");
-      const offersTimes = !!bookingCfg?.enabled && !!(await calendarConnection(db));
+      const offersTimes = !!bookingCfg?.enabled && (await canOfferTimes(db));
       // Or the business takes bookings in its own system (Halaxy, Cliniko, Fresha...): send its booking link.
       const bookingLink = !offersTimes && bookingCfg?.config?.mode === "link" ? bookingCfg.config.link : undefined;
       if (wantsBooking && !mustEscalate && triage.inServiceArea !== false && offersTimes) {
@@ -118,6 +123,7 @@ export async function answerEnquiry(tenantId: string, messageId: string, now = n
       const passed = review.pass && minScore >= tenant.settings.reviewerPassScore;
 
       const attention = mustEscalate ? `Needs you: ${triage.reason}`
+        : booking?.problem ? `Needs you: the customer picked a time but the booking couldn't be made. ${booking.problem}`
         : !passed ? `Check carefully: ${review.issues.join(" ") || "reviewer score low"}`
         : draft.needsHumanBeforeSending || triage.needsHuman ? "Agent asked you to check this one." : null;
 
@@ -135,6 +141,7 @@ export async function answerEnquiry(tenantId: string, messageId: string, now = n
       throw e; // the queue retries
     }
   });
+  for (const p of pushes) await queueLeadPush(tenantId, p.connId, p.conversationId);
 }
 
 /** Turns the booking agent's decision into diary changes, after checking it against the real diary. */
@@ -142,7 +149,14 @@ async function applyBooking(db: Db, tenant: Tenant, b: BookingResult, msg: any, 
   const holdIds: string[] = [];
   if (b.action === "confirm_slot") {
     if (b.holdId && offered.some((o) => o.holdId === b.holdId)) {
-      await confirmHold(db, b.holdId, msg.contact_name ?? msg.from_name);
+      try {
+        await confirmHold(db, b.holdId, msg.contact_name ?? msg.from_name, tenant.settings.timezone);
+      } catch (e) {
+        if (!(e instanceof BookingSystemError)) throw e;
+        // The booking system said no: keep the time held and hand it to the owner.
+        events.push({ step: "guard", detail: `booking system: ${e.message}` });
+        return { ...b, action: "none" as const, slots: [], problem: e.message };
+      }
       events.push({ step: "booking", detail: `confirmed hold ${b.holdId}` });
       return { ...b, holdIds: [b.holdId] };
     }

@@ -27,6 +27,9 @@ import { costUsd } from "../agents/pricing.js";
 import { feed, trail } from "./feed.js";
 import { weekNumbers } from "../workflows/weekly-summary.js";
 import { tryEnquiry } from "../workflows/try-enquiry.js";
+import { connectBookingSystem } from "../booking-systems.js";
+import { BOOKING_KINDS, BookingSystemError } from "../integrations/booking.js";
+import { connectWorkable, jobberConnectLink, LEAD_KINDS, pushLead } from "../lead-push.js";
 
 // Admin web app API. Every route checks who is signed in and whether they may use the business in the URL.
 // Business-scoped routes only touch data through withTenant, so row-level security is the backstop.
@@ -155,8 +158,8 @@ admin.get("/businesses/:id/setup", async (c) => {
       why: "Pick a tone and, if you like, paste a reply or two you've written so it sounds like you.", fix: "flows?flow=enquiry&step=reply", needs: ["A reply or two you've sent"] },
     { key: "inbox", done: ["gmail", "whatsapp", "web_form", "checkatrade_webhook", "sms_relay"].some(has), label: "Somewhere for enquiries to arrive",
       why: "Connect Gmail, a WhatsApp number, a website form or Checkatrade.", fix: "connections", needs: ["Your Google login"] },
-    ...(bookingMode === "calendar" ? [{ key: "calendar", done: has("google_calendar"), label: "Google Calendar connected",
-      why: "Booking offers real free times and pencils them in this calendar.", fix: "connections", needs: ["Your Google login"] }] : []),
+    ...(bookingMode === "calendar" ? [{ key: "calendar", done: has("google_calendar") || BOOKING_KINDS.some(has), label: "Your diary connected",
+      why: "Booking offers real free times from Google Calendar or your booking system (Cliniko, Halaxy or Calendly).", fix: "connections", needs: ["Your Google login, or your booking system's API key"] }] : []),
   ];
   // Switching on waits for everything that isn't optional.
   const ready_ = list.every((x) => x.done || x.optional);
@@ -349,7 +352,9 @@ admin.put("/businesses/:id/automations/:category", async (c) => {
 admin.get("/businesses/:id/connections", async (c) => {
   const { tenantId, role } = tenantAccess(c, c.req.param("id"));
   const rows = await withTenant(tenantId, (db) => many(db,
-    "select id, kind, external_id, label, status, last_error, config->>'grant' as account, (config->>'coexistence')::boolean as coexistence, created_at from channel_connections order by kind, created_at"));
+    `select id, kind, external_id, label, status, last_error, config->>'grant' as account, (config->>'coexistence')::boolean as coexistence,
+            coalesce((config->>'auto')::boolean, true) as auto, jsonb_array_length(coalesce(config->'types', '[]'::jsonb)) as types, created_at
+     from channel_connections order by kind, created_at`));
   const t = await withTenant(tenantId, (db) => one<{ people: string | null }>(db, "select settings->>'whatsappPeople' as people from tenants where id = app_current_tenant()"));
   const connections = rows.map((r) => {
     const isHook = r.kind in HOOK_PATH;
@@ -361,7 +366,7 @@ admin.get("/businesses/:id/connections", async (c) => {
       connectedAs: isHook ? undefined : external_id,
     };
   });
-  return c.json({ connections, whatsappPeople: t?.people === "everyone" ? "everyone" : "new_and_customers", whatsappSignupReady: !!(env.metaAppId && env.metaSignupConfigId) });
+  return c.json({ connections, whatsappPeople: t?.people === "everyone" ? "everyone" : "new_and_customers", whatsappSignupReady: !!(env.metaAppId && env.metaSignupConfigId), jobberReady: env.jobberReady });
 });
 
 admin.get("/businesses/:id/connections/whatsapp-link", (c) => {
@@ -421,6 +426,88 @@ admin.post("/businesses/:id/connections/webhook", async (c) => {
   const { kind, label } = await parse(c, z.object({ kind: z.enum(["web_form", "checkatrade_webhook", "sms_relay"]), label: z.string().trim().max(100).optional() }));
   const url = await addWebhook(tenantId, kind, label, actor.audit);
   return c.json({ url }, 201);
+});
+
+// ---- other platforms: booking systems (Cliniko, Halaxy, Calendly) and job / candidate systems (Jobber, Workable)
+const systemSays = (e: unknown) => { if (e instanceof BookingSystemError) throw new HTTPException(400, { message: e.message }); throw e; };
+const optId = z.string().trim().max(200).optional().transform((v) => v || undefined);
+
+admin.post("/businesses/:id/connections/booking", async (c) => {
+  const { tenantId, actor } = tenantAccess(c, c.req.param("id"), "manage");
+  const b = await parse(c, z.object({
+    kind: z.enum(BOOKING_KINDS as [string, ...string[]]),
+    apiKey: optId, token: optId, clientId: optId, clientSecret: optId, region: z.enum(["eu", "au"]).optional(),
+    businessId: optId, practitionerId: optId, organizationId: optId, practitionerRoleId: optId, chargeItemDefinitionId: optId,
+  }));
+  const creds: Record<string, string> = b.kind === "cliniko" ? { apiKey: b.apiKey ?? "" }
+    : b.kind === "calendly" ? { token: b.token ?? "" }
+    : { clientId: b.clientId ?? "", clientSecret: b.clientSecret ?? "", region: b.region ?? "eu" };
+  try {
+    const r = await connectBookingSystem(tenantId, b.kind as any, creds,
+      { businessId: b.businessId, practitionerId: b.practitionerId, organizationId: b.organizationId, practitionerRoleId: b.practitionerRoleId, chargeItemDefinitionId: b.chargeItemDefinitionId },
+      actor.audit);
+    return c.json(r, 201);
+  } catch (e: any) {
+    if (/row-level security|duplicate key/.test(String(e?.message))) throw new HTTPException(409, { message: "That account is already connected to another business" });
+    return systemSays(e);
+  }
+});
+
+admin.post("/businesses/:id/connections/workable", async (c) => {
+  const { tenantId, actor } = tenantAccess(c, c.req.param("id"), "manage");
+  const b = await parse(c, z.object({ subdomain: z.string().trim().toLowerCase().regex(/^[a-z0-9-]{1,63}$/, "The account name is the part before .workable.com"),
+    token: z.string().trim().min(10).max(2000), jobShortcode: optId }));
+  try {
+    return c.json(await connectWorkable(tenantId, { subdomain: b.subdomain, token: b.token }, b.jobShortcode, actor.audit), 201);
+  } catch (e: any) {
+    if (/row-level security|duplicate key/.test(String(e?.message))) throw new HTTPException(409, { message: "That Workable job is already connected to another business" });
+    return systemSays(e);
+  }
+});
+
+admin.get("/businesses/:id/connections/jobber-link", (c) => {
+  const { tenantId } = tenantAccess(c, c.req.param("id"), "manage");
+  if (!env.jobberReady) throw new HTTPException(503, { message: "Jobber isn't set up on the platform yet (it needs a Jobber developer app)." });
+  return c.json({ url: jobberConnectLink(tenantId) });
+});
+
+/** Jobber: add every new enquiry automatically, or only when someone taps "Add to Jobber". */
+admin.put("/businesses/:id/connections/:connId/auto", async (c) => {
+  const { tenantId, actor } = tenantAccess(c, c.req.param("id"), "manage");
+  const id = uuid(c.req.param("connId"));
+  const { on } = await parse(c, z.object({ on: z.boolean() }));
+  const row = await withTenant(tenantId, async (db) => {
+    const r = await one(db, "update channel_connections set config = config || $2::jsonb where id = $1 and kind = 'jobber' returning id", [id, { auto: on }]);
+    if (r) await audit(db, { tenantId, actor: actor.audit, action: "connection.auto_changed", entity: "connection", entityId: id, detail: { on } });
+    return r;
+  });
+  if (!row) throw notFound();
+  return c.json({ ok: true });
+});
+
+/** The job systems this conversation's person can be added to, and whether they already are. */
+admin.get("/businesses/:id/conversations/:convId/push", async (c) => {
+  const { tenantId } = tenantAccess(c, c.req.param("id"));
+  const convId = uuid(c.req.param("convId"));
+  const rows = await withTenant(tenantId, (db) => many(db,
+    `select k.id, k.kind, k.label,
+            exists (select 1 from external_records r where r.connection_id = k.id and (
+              (k.kind = 'jobber' and r.entity = 'conversation' and r.entity_id = $1) or
+              (k.kind = 'workable' and r.entity = 'contact' and r.entity_id = (select contact_id from conversations where id = $1)))) as added
+     from channel_connections k where k.kind = any($2) and k.status = 'active' order by k.kind`, [convId, LEAD_KINDS]));
+  return c.json({ systems: rows });
+});
+
+admin.post("/businesses/:id/conversations/:convId/push/:connId", async (c) => {
+  const { tenantId, actor } = tenantAccess(c, c.req.param("id"));
+  const convId = uuid(c.req.param("convId"));
+  const connId = uuid(c.req.param("connId"));
+  let r;
+  try {
+    r = await withTenant(tenantId, (db) => pushLead(db, connId, convId, actor.audit));
+  } catch (e) { return systemSays(e); }
+  if (r.problem) throw new HTTPException(400, { message: r.problem });
+  return c.json(r);
 });
 
 admin.post("/businesses/:id/connections/:connId/disable", async (c) => {

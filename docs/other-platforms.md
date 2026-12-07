@@ -1,0 +1,49 @@
+# Other platforms: booking systems and job systems
+
+A business can connect the system it already works in. Everything is in **Connections** in the admin app.
+
+## How it fits together
+
+- **Booking systems (Cliniko, Halaxy, Calendly).** Free times come from the system instead of Google Calendar plus working hours. Times we offer a customer are kept free on our side (a hold) while they choose. Nothing goes into the booking system until the customer picks a time. Then code (not an agent) adds or finds the person and makes the booking. If the system says no, the time stays held. The reply waits for the owner, flagged with the reason. Cancelling a confirmed booking here, or erasing the person, cancels it in the system too. Only one booking system is active at a time. If Google Calendar is also connected, its busy times are taken out as well.
+- **Job systems (Jobber, Workable).** A person who gets in touch is added once. `external_records` remembers what was made, so nothing is added twice.
+  - Jobber adds each new enquiry automatically (a client plus a request). The owner can switch that to "only when I tap Add to Jobber".
+  - Workable is only ever one tap by the owner, because not everyone who gets in touch is a candidate.
+- Keys and tokens are stored with `encryptJson` and never shown again. Agents never see contact details: the booking agent only ever sees times. The audit trail records each step (`booking.made_in_system`, `lead.pushed`, and failures) with no message text.
+- The code is in `src/integrations/{booking,cliniko,halaxy,calendly,jobber,workable}.ts`, `src/booking-systems.ts`, `src/lead-push.ts` and `src/calendar.ts`. Tests use the fakes in `test/fakes.ts`. The real clients are checked against a recorded `fetch` in `test/booking-clients.test.ts`.
+
+## What each business needs
+
+| System | Where they get it | Notes |
+|---|---|---|
+| **Cliniko** | My info → Manage API keys → Add an API key | The key ends in its region (e.g. `-uk2`). With more than one practitioner, connecting lists them to pick from. Appointment types are matched to services by name, then by length. |
+| **Halaxy** | Halaxy's API access (a paid add-on from Halaxy) | They need a client ID and secret, plus their Organization ID, PractitionerRole ID (`PR-…`) and the fee (ChargeItemDefinition) to put on bookings. UK and EU practices use `eu-api.halaxy.com`. |
+| **Calendly** | Integrations → API and webhooks → Personal access tokens | Reading free times works on any plan. Booking needs a paid plan (the Scheduling API) and the customer's email address. Without an email, the reply goes to the owner. |
+| **Jobber** | Signs in through a connect link we make | Needs our Jobber developer app first (below). |
+| **Workable** | Settings → Integrations → Access token (read jobs, write candidates) | They pick one open job. A candidate needs an email address. |
+
+## Platform set-up (once)
+
+- **Jobber:**
+  1. Create an app at developer.getjobber.com.
+  2. Set its redirect URL to `https://<PUBLIC_BASE_URL>/oauth/jobber/callback`, with scopes to read the account and write clients and requests.
+  3. Set `JOBBER_CLIENT_ID` and `JOBBER_CLIENT_SECRET`. Set `JOBBER_API_VERSION` only to override the default.
+  4. Before going live, check the GraphQL version header against Jobber's current version.
+- **Halaxy:** each practice buys API access from Halaxy. There is nothing to set up on our side.
+
+## Not possible yet
+
+| System | Why | Until then |
+|---|---|---|
+| Tradify | No public API | Booking link, or the owner arranges |
+| Fresha | No public API for bookings | Fresha booking link |
+| Phorest | Partner access, which the salon asks Phorest for | Phorest booking link |
+| ResDiary | Paid, and the docs are only for partners | ResDiary booking link |
+| Bullhorn, Vincere | Partner approval needed | Owner adds people themselves |
+
+## Checked against real accounts?
+
+No. Each client follows the platform's published API docs, and the tests check the requests we send. Before the first real business uses one, connect a test account and make one booking end to end. Look first at:
+- Cliniko's patient search by email
+- Halaxy's `$find` results and patient search
+- Calendly's Scheduling API on a paid plan
+- Jobber's GraphQL version

@@ -75,3 +75,74 @@ export const gmailMsg = (o: { id: string; from: string; to: string; subject: str
     body: { data: Buffer.from(o.html ?? o.text ?? "").toString("base64url") },
   },
 });
+
+// ---- other platforms
+import type { BookingSystemClient, BookingPerson } from "../src/integrations/booking.js";
+import { BookingSystemError } from "../src/integrations/booking.js";
+import type { JobberClient } from "../src/integrations/jobber.js";
+import type { WorkableClient } from "../src/integrations/workable.js";
+
+/** A booking system (Cliniko-like): free on the hour 09:00–16:00 UTC on weekdays, minus what's booked. */
+export function fakeBookingSystem(name = "Cliniko") {
+  const booked: { id: string; typeId: string; start: string; end: string; person: BookingPerson; cancelled?: boolean }[] = [];
+  const calls: string[] = [];
+  let n = 0;
+  const state = { failNext: false, badKey: "bad-uk2" };
+  const client: BookingSystemClient = {
+    async connect(creds, opts) {
+      calls.push(`connect:${opts.practitionerId ?? ""}`);
+      if (creds.apiKey === state.badKey || creds.token === state.badKey) throw new BookingSystemError(`${name} didn't accept the key or token. Check it and connect again.`);
+      return { account: `${name} – Dr Jo Smith`, externalId: `acct-${String(creds.apiKey ?? creds.token).slice(-3)}`, businessId: "1", practitionerId: "2",
+        types: [{ id: "t60", name: "Initial consultation", durationMinutes: 60 }, { id: "t30", name: "Follow-up", durationMinutes: 30 }] };
+    },
+    async availableTimes(_c, _cfg, a) {
+      calls.push(`times:${a.typeId}`);
+      const out: string[] = [];
+      for (let d = new Date(a.fromIso.slice(0, 10) + "T00:00:00Z"); d.toISOString() < a.toIso; d = new Date(d.getTime() + 86400_000)) {
+        if ([0, 6].includes(d.getUTCDay())) continue;
+        for (let h = 9; h <= 16; h++) {
+          const s = new Date(d.getTime() + h * 3600_000).toISOString();
+          if (s >= a.fromIso && s < a.toIso && !booked.some((b) => !b.cancelled && b.start === s)) out.push(s);
+        }
+      }
+      return out;
+    },
+    async book(_c, _cfg, a) {
+      if (state.failNext) { state.failNext = false; throw new BookingSystemError(`${name} said 409: that time has just been taken.`); }
+      const id = `appt-${++n}`;
+      booked.push({ id, typeId: a.typeId, start: a.startIso, end: a.endIso, person: a.person });
+      return { id };
+    },
+    async cancel(_c, _cfg, id) { const b = booked.find((x) => x.id === id); if (b) b.cancelled = true; },
+  };
+  return { client, booked, calls, state };
+}
+
+export function fakeJobber() {
+  const clientsMade: BookingPerson[] = [];
+  const requests: { clientId: string; title: string }[] = [];
+  const client: JobberClient = {
+    authUrl: (state, redirect) => `https://jobber.example/auth?state=${encodeURIComponent(state)}&redirect_uri=${encodeURIComponent(redirect)}`,
+    exchangeCode: async () => ({ access_token: "jb-access", refresh_token: "jb-refresh", expires_at: Date.now() + 3600_000 }),
+    refresh: async (t) => ({ ...t, access_token: "jb-access-2", expires_at: Date.now() + 3600_000 }),
+    account: async () => ({ id: "JB-ACCOUNT-1", name: "Olu's Plumbing" }),
+    createClient: async (_t, p) => { clientsMade.push(p); return { id: `client-${clientsMade.length}` }; },
+    createRequest: async (_t, clientId, title) => { requests.push({ clientId, title }); return { id: `req-${requests.length}` }; },
+  };
+  return { client, clientsMade, requests };
+}
+
+export function fakeWorkable() {
+  const candidates: { shortcode: string; person: BookingPerson }[] = [];
+  const client: WorkableClient = {
+    jobs: async (c) => {
+      if (c.token === "bad-token-xx") throw new BookingSystemError("Workable didn't accept the key or token. Check it and connect again.");
+      return [{ shortcode: "CARE1", title: "Care assistant" }, { shortcode: "NURSE2", title: "Nurse" }];
+    },
+    addCandidate: async (_c, shortcode, p) => {
+      if (!p.email) throw new BookingSystemError("Workable needs an email address for a candidate, and we don't have one for this person.");
+      candidates.push({ shortcode, person: p }); return { id: `cand-${candidates.length}` };
+    },
+  };
+  return { client, candidates };
+}

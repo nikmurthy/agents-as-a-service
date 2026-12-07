@@ -2,9 +2,21 @@ import type { GoogleClient } from "./google.js";
 import { googleRest } from "./google.js";
 import type { WhatsAppClient } from "./whatsapp.js";
 import { whatsAppCloud } from "./whatsapp.js";
+import type { BookingKind, BookingSystemClient } from "./booking.js";
+import { cliniko } from "./cliniko.js";
+import { halaxy } from "./halaxy.js";
+import { calendly } from "./calendly.js";
+import { jobberApi, type JobberClient } from "./jobber.js";
+import { workableApi, type WorkableClient } from "./workable.js";
 
 // One place to swap real clients for fakes (tests) or alternatives (e.g. Microsoft Graph for Outlook later).
-export const clients: { google: GoogleClient; whatsapp: WhatsAppClient } = {
+export const clients: {
+  google: GoogleClient; whatsapp: WhatsAppClient;
+  booking: Record<BookingKind, BookingSystemClient>; jobber: JobberClient; workable: WorkableClient;
+} = {
   google: googleRest,
   whatsapp: whatsAppCloud,
+  booking: { cliniko, halaxy, calendly },
+  jobber: jobberApi,
+  workable: workableApi,
 };

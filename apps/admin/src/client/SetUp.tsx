@@ -13,7 +13,7 @@ export function SetUp() {
   const places: [string, string, string, IconName, boolean?][] = [
     ["flows", "How WorkBot works", "What it does with each message, what you approve, and Try it.", "flow"],
     ["settings", "Your business", "Name, sign-off, services and prices, hours, area, how you sound.", "pen"],
-    ["connections", "Connections", "Email, calendar, WhatsApp, your website form and Checkatrade.", "link"],
+    ["connections", "Connections", "Email, calendar, WhatsApp, your website form, Checkatrade, and systems like Cliniko, Jobber or Workable.", "link"],
     ["people", "People", "Who can approve replies, and their WhatsApp numbers.", "people"],
     ["data", "Data requests", "Export, erase or stop contacting a person.", "lock", true],
   ];
