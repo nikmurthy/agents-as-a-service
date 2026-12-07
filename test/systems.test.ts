@@ -152,6 +152,7 @@ test("if Cliniko says no, the time stays held and the reply waits for the owner 
   const d = await waiting(P);
   assert.equal(d.needs_attention, true);
   assert.match(d.attention_reason, /couldn't be made.*just been taken/);
+  assert.match(d.body, /be in touch shortly to arrange/, "the reply doesn't promise a booking");
   assert.equal(cliniko.booked.length, 1, "no new booking");
   const still = await withTenant(P, (db) => many(db, "select status from holds where id = any($1)", [offered.map((o) => o.id)]));
   assert.ok(still.every((h) => h.status === "held"), "nothing confirmed or let go");

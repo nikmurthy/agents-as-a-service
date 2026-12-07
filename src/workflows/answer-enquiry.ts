@@ -113,8 +113,9 @@ export async function answerEnquiry(tenantId: string, messageId: string, now = n
       const draft = await runAgent<DraftResult>(agents.drafting, {
         message: view,
         channel: { kind: msg.channel, replyVia: route, replyStyle: ["whatsapp", "checkatrade_message", "sms", "facebook", "instagram"].includes(route) ? "short" : "email" },
-        triage, booking: booking ? { action: booking.action, slots: booking.slots } : undefined, proposedSlots: booking?.slots ?? [],
-        bookingPolicy: wantsBooking && !booking ? (bookingLink ? "booking_link" : "owner_arranges") : undefined,
+        // If the booking system said no, the reply says the owner will confirm the time (and the owner is told why).
+        triage, booking: booking && !booking.problem ? { action: booking.action, slots: booking.slots } : undefined, proposedSlots: booking?.slots ?? [],
+        bookingPolicy: wantsBooking && (!booking || booking.problem) ? (bookingLink && !booking ? "booking_link" : "owner_arranges") : undefined,
         bookingLink: wantsBooking && !booking ? bookingLink : undefined,
       }, ctx, events);
       // The link must be in the reply, whatever the agent wrote.
