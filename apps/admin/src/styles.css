@@ -399,3 +399,8 @@ fieldset.chosen { border: 0; margin: .75rem 0 0; padding: 0; display: flex; flex
 fieldset.chosen legend { padding: 0; margin-bottom: .25rem; }
 label.check { display: inline-flex; align-items: center; gap: .4rem; font-weight: 500; }
 .row-meta select { width: auto; min-width: 12rem; margin: 0; }
+
+/* AI models (team): provider, model and save on one line under each agent */
+.model-controls { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; margin-top: .6rem; }
+.model-controls select { width: 16rem; max-width: 100%; margin: 0; }
+.model-controls input { width: 18rem; max-width: 100%; margin: 0; }

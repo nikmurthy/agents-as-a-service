@@ -43,6 +43,7 @@ export function Agents() {
   return (
     <Page title="Agents">
       <p className="lead">Four agents work on every enquiry, one after another. They judge; the code decides. Each business chooses how its steps work (booking, approvals, automation, feedback) on its own <strong>Flows</strong> tab.</p>
+      <p className="muted small">The model shown is each agent's built-in one. To run an agent on another AI (Grok, Muse, Microsoft, Gemini, Mistral and others), for every business or just one, go to <a href="#/ai-models">AI models</a>.</p>
 
       <Card title="How an enquiry is handled">
         <ol className="flow">

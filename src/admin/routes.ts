@@ -23,6 +23,8 @@ import { exportPerson, erasePerson, suppress } from "../data-rights.js";
 import { normaliseEmail, normalisePhone } from "../channels/parse.js";
 import { platformStatus, servicesReady, testService } from "./platform.js";
 import { loadAgents } from "../agents/registry.js";
+import { agentModels, setAgentModel } from "../agents/model-choice.js";
+import { PROVIDER_IDS, PROVIDER_INFO, providerConfigured, providers, type ProviderId } from "../agents/providers/index.js";
 import { costUsd } from "../agents/pricing.js";
 import { feed, trail } from "./feed.js";
 import { weekNumbers } from "../workflows/weekly-summary.js";
@@ -917,6 +919,53 @@ admin.get("/agents", async (c) => {
       pinned: await many(db, "select id, slug, name, settings->'agentVersions' as pinned from tenants order by name"),
     };
   }));
+});
+
+// ---------------------------------------------------------------- AI models (platform admin): which provider runs each agent
+admin.get("/platform/agent-models", async (c) => {
+  requireAdmin(c);
+  const [defs, models, businesses] = await Promise.all([
+    withAdmin((db) => loadAgents(db)), agentModels(),
+    withAdmin((db) => many<{ id: string; name: string; pack: string }>(db, "select id, name, pack from tenants where status <> 'closed' order by name")),
+  ]);
+  return c.json({
+    providers: PROVIDER_INFO.map((p) => ({ ...p, configured: providerConfigured(p.id) })),
+    agents: Object.values(defs).map((d) => ({ id: d.id, builtIn: process.env[`MODEL_${d.id.toUpperCase()}`] ?? d.model })),
+    defaults: models.defaults,
+    overrides: Object.entries(models.businesses).map(([id, agents]) => ({ id, name: businesses.find((b) => b.id === id)?.name ?? "(closed business)", agents })),
+    businesses,
+  });
+});
+
+const modelChoice = z.object({ provider: z.enum(PROVIDER_IDS as [ProviderId, ...ProviderId[]]), model: z.string().trim().min(1).max(120).regex(/^[\w.:\/-]+$/, "Model names are letters, numbers, dots, dashes and slashes") });
+
+admin.put("/platform/agent-models/:agent", async (c) => {
+  const { email } = requireAdmin(c);
+  const agent = c.req.param("agent");
+  if (!(agent in (await withAdmin((db) => loadAgents(db))))) throw notFound();
+  const b = await parse(c, z.object({ choice: modelChoice.nullable(), businessId: z.string().uuid().optional() }));
+  if (b.businessId && !(await withAdmin((db) => one(db, "select 1 from tenants where id = $1", [b.businessId])))) throw notFound();
+  await setAgentModel(agent, b.choice, b.businessId ?? null, email);
+  return c.json({ ok: true });
+});
+
+/** One tiny real call, so the team knows a provider and model work before switching an agent to them. */
+admin.post("/platform/agent-models/test", async (c) => {
+  const { email } = requireAdmin(c);
+  const b = await parse(c, modelChoice);
+  if (!providerConfigured(b.provider)) return c.json({ ok: false, detail: `No key set yet: ${PROVIDER_INFO.find((p) => p.id === b.provider)!.keys.join(", ")}. Add it in Bitwarden, then run the Deploy production workflow.` });
+  try {
+    const r = await providers[b.provider].turn({
+      model: b.model, maxTokens: 256, system: "You are testing a connection. Call the record_ok tool with ok set to true.",
+      tools: [{ name: "record_ok", description: "Record that the connection works.", schema: { type: "object", properties: { ok: { type: "boolean" } }, required: ["ok"] } }],
+      turns: [{ role: "user", text: "Please call record_ok." }],
+    });
+    await withAdmin((db) => audit(db, { tenantId: null, actor: `admin:${email}`, action: "platform.agent_model_tested", entity: "provider", entityId: b.provider, detail: { model: b.model } }));
+    const used = r.toolUses.some((u) => u.name === "record_ok");
+    return c.json({ ok: used, detail: used ? `${b.model} answered and used a tool, so it can run agents.` : `${b.model} answered but didn't use the tool. Agents need tool use: try another model.` });
+  } catch (e: any) {
+    return c.json({ ok: false, detail: String(e?.message ?? e).slice(0, 300) });
+  }
 });
 
 // ---------------------------------------------------------------- live workforce map (platform admin)
