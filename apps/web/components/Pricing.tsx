@@ -8,7 +8,7 @@ export function Pricing() {
   return (
     <section id="pricing" className="flex scroll-mt-4 flex-col gap-7 border-t border-rule py-12 md:py-16">
       <div className="flex flex-col gap-2">
-        <h2 className="m-0 text-[30px] tracking-[-0.02em] md:text-[36px]">Two simple plans</h2>
+        <h2 className="m-0 text-[30px] tracking-[-0.02em] md:text-[36px]">Start with five jobs on us.</h2>
         <p className="m-0 text-[17px] text-body">
           A job is one whole enquiry conversation, start to finish. Your first five are free. Everything&apos;s included: the AI, your channels and the audit trail.
         </p>
@@ -26,7 +26,7 @@ export function Pricing() {
           </div>
         ))}
       </div>
-      <p className="m-0 text-[15px] text-body">Larger firm, or have your own AI account? <a href="/#join" className="text-green">Join the waitlist</a> and we&apos;ll talk.</p>
+      <p className="m-0 text-[15px] text-body">Larger firm, or have your own AI account? <a href="/#join" className="text-green">Join the waitlist</a> and we&apos;ll talk. Questions first? <a href="/faq" className="text-green">Read the answers</a>.</p>
     </section>
   );
 }

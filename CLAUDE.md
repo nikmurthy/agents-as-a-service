@@ -22,7 +22,7 @@ Multi-tenant platform: each business is a tenant. Keep to these rules in every c
 - External APIs (Google, WhatsApp) go through `clients` in `src/integrations/index.ts` so tests can use fakes.
 
 ## Brand: HeyWorkBot
-The platform is being rebranded HeyWorkBot. The approved look is `design/landing.html`; match it (layout, copy, colours, fonts, spacing) unless the owner asks for a change.
+The platform is being rebranded HeyWorkBot. The approved look is `design/landing.html` (colours, fonts, spacing); match it unless the owner asks for a change. In December 2026 the owner changed the landing page copy and flow (problem-first hero, example conversation, outcomes list, data reassurance, pricing): `apps/web` is now the reference for copy and section order. Say "sole traders and small teams", not "one to three people".
 - Name HeyWorkBot. The wordmark is "HeyWork" in ink (#0F2A24) and "Bot" in green (#1F7A5C), bold, letter-spacing -0.03em.
 - Domain always lowercase: heyworkbot.com. Wake word: "Hey WorkBot"; the assistant on its own is "WorkBot".
 - Tone: warm, plain UK English, no jargon.

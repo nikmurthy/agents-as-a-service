@@ -6,6 +6,7 @@ export function Footer() {
         <a href="/faq" className="text-muted">Questions</a>
         <a href="/blog" className="text-muted">Guides</a>
         <a href="/privacy" className="text-muted">Privacy</a>
+        <a href="/llms.txt" className="text-muted">For AI assistants</a>
         <span>© 2026 heyworkbot.com</span>
       </nav>
     </footer>

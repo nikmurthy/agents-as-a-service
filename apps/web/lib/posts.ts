@@ -90,7 +90,7 @@ export const POSTS: Post[] = [
         { title: "What does it really cost?", body: "Check what's included: AI usage, channels, extra messages, and whether you need your own AI account." },
       ] },
       { h2: "Where HeyWorkBot fits" },
-      { p: "HeyWorkBot is an AI front office for one-to-three person businesses. It covers email, WhatsApp, website forms, lead sites and social messages; you approve replies; complaints come to you; data is stored in London; and every step is in an audit trail you can export. Starter is £49 a month plus VAT for up to 40 jobs." },
+      { p: "HeyWorkBot is an AI front office for sole traders and small teams. It covers email, WhatsApp, website forms, lead sites and social messages; you approve replies; complaints come to you; data is stored in London; and every step is in an audit trail you can export. Starter is £49 a month plus VAT for up to 40 jobs." },
     ],
   },
   {

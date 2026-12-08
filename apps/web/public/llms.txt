@@ -1,10 +1,10 @@
 # HeyWorkBot
 
-> HeyWorkBot (heyworkbot.com) is an AI front office for businesses of one to three people in the UK: tradespeople, health and wellbeing practitioners and other service businesses. It answers customer enquiries in the owner's own tone, offers real free times from their calendar, chases quotes that go quiet and asks for feedback once a job is done. The owner approves replies, anything tricky comes to them, and every step is recorded in an audit trail.
+> HeyWorkBot (heyworkbot.com) is an AI front office for sole traders and small teams in the UK: tradespeople, health and wellbeing practitioners and other service businesses. It answers customer enquiries in the owner's own tone, offers real free times from their calendar, chases quotes that go quiet and asks for feedback once a job is done. The owner approves replies, anything tricky comes to them, and every step is recorded in an audit trail.
 
 Key facts:
 
-- Who it's for: sole traders and small teams (1–3 people) in the UK who lose time or work answering messages while doing the job itself.
+- Who it's for: sole traders and small teams in the UK who lose time or work answering messages while doing the job itself.
 - Channels: email (Gmail and Outlook), WhatsApp (including the number already used in the WhatsApp Business app), website enquiry forms, trade directory and lead sites such as Checkatrade, Instagram and Facebook messages, and Google Calendar for bookings.
 - Control: replies wait for the owner's OK by default. Once the owner has approved several replies of one kind without changes, HeyWorkBot may offer to send that kind automatically, with spot checks. Complaints, emergencies, health questions and new directory leads always go to the owner.
 - Bookings: offers up to three real free times from Google Calendar and books the one the customer picks, or sends the owner's own booking link (e.g. Cliniko, Halaxy, Fresha, Calendly).

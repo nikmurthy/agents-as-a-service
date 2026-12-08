@@ -12,7 +12,7 @@ export const FAQ: FaqGroup[] = [
       {
         q: "What is HeyWorkBot?",
         a: [
-          "HeyWorkBot is an AI front office for businesses of one to three people in the UK, such as tradespeople, health and wellbeing practitioners and other service businesses. It answers customer enquiries in the owner's own tone, offers real free times from their diary, chases quotes that go quiet and asks for feedback once a job is done.",
+          "HeyWorkBot is an AI front office for sole traders and small teams in the UK, such as tradespeople, health and wellbeing practitioners and other service businesses. It answers customer enquiries in the owner's own tone, offers real free times from their diary, chases quotes that go quiet and asks for feedback once a job is done.",
           "The owner stays in charge: HeyWorkBot writes the reply, and the owner approves it with one tap. Every step is written to an audit trail the owner can search and export.",
         ],
       },

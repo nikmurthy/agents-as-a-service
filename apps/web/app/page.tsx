@@ -1,8 +1,9 @@
 import { Header } from "@/components/Header";
 import { Hero } from "@/components/Hero";
-import { WhatItDoes } from "@/components/WhatItDoes";
+import { ChatDemo } from "@/components/ChatDemo";
+import { Outcomes } from "@/components/Outcomes";
+import { Trust } from "@/components/Trust";
 import { AuditTrail } from "@/components/AuditTrail";
-import { Promises } from "@/components/Promises";
 import { Pricing } from "@/components/Pricing";
 import { FinalCta } from "@/components/FinalCta";
 import { Footer } from "@/components/Footer";
@@ -16,7 +17,7 @@ const product = {
   url: "https://heyworkbot.com/",
   applicationCategory: "BusinessApplication",
   operatingSystem: "Web",
-  description: "An AI front office for one-to-three person businesses in the UK: answers enquiries from email, WhatsApp, website forms and lead sites in the owner's voice, offers free times from their calendar, chases quotes and asks for feedback, with the owner approving replies and every step in an audit trail.",
+  description: "An AI front office for sole traders and small teams in the UK: answers enquiries from email, WhatsApp, website forms and lead sites in the owner's voice, offers free times from their calendar, chases quotes and asks for feedback, with the owner approving replies and every step in an audit trail.",
   audience: { "@type": "BusinessAudience", name: "Sole traders and small service businesses in the UK" },
   publisher: ORG,
   offers: [
@@ -32,9 +33,10 @@ export default function Home() {
       <Header />
       <main id="main">
         <Hero />
-        <WhatItDoes />
+        <ChatDemo />
+        <Outcomes />
         <AuditTrail />
-        <Promises />
+        <Trust />
         <Pricing />
         <FinalCta />
       </main>
