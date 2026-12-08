@@ -4,6 +4,7 @@ import { ChatDemo } from "@/components/ChatDemo";
 import { WhyNow } from "@/components/WhyNow";
 import { Worries } from "@/components/Worries";
 import { WorksWith } from "@/components/WorksWith";
+import { BuiltFor } from "@/components/BuiltFor";
 import { FinalCta } from "@/components/FinalCta";
 import { Footer } from "@/components/Footer";
 import { JsonLd, ORG } from "@/components/JsonLd";
@@ -36,6 +37,7 @@ export default function Home() {
         <Worries />
         <ChatDemo />
         <WorksWith />
+        <BuiltFor />
         <FinalCta />
       </main>
       <Footer />
