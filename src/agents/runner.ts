@@ -1,15 +1,14 @@
-import Anthropic from "@anthropic-ai/sdk";
 import type { AgentDefinition, ReplyStyle, RunEvent, Tenant } from "../types.js";
 import { env } from "../env.js";
 import { tools, type ToolContext, type ToolName } from "./tools.js";
 import { packRules } from "./registry.js";
 import { mockAgent } from "./mock.js";
 import { utcToLocal } from "../time.js";
+import { providers } from "./providers/index.js";
+import type { ToolSpec, Turn } from "./providers/types.js";
+import { builtIn, chooseModel, type ModelChoice } from "./model-choice.js";
 
-let client: Anthropic | undefined;
-export const anthropic = () => (client ??= new Anthropic({ apiKey: env.anthropicApiKey }));
-/** Tests only: swap in a fake client. */
-export function setAnthropicClientForTests(c: Anthropic | undefined) { client = c; }
+export { anthropic, setAnthropicClientForTests } from "./anthropic-client.js";
 
 const GREETING = { hi: "Hi <first name>,", hello: "Hello <first name>,", dear: "Dear <first name>," } as const;
 const LENGTH = { short: "short: a few sentences at most", medium: "medium: a short paragraph or two", detailed: "detailed: cover everything they asked, still clear and easy to read" } as const;
@@ -49,53 +48,69 @@ function systemPrompt(def: AgentDefinition, tenant: Tenant, now: Date): string {
   return def.instructions.replace("{{tenant}}", tenantSummary(tenant, now)).replace("{{pack_rules}}", packRules(tenant.pack));
 }
 
-/** Runs one agent to completion: it may call its permitted tools and must finish with its output tool. */
+/**
+ * Runs one agent to completion: it may call its permitted tools and must finish with its output tool.
+ * The team chooses which provider and model runs each agent (AI models page); if that provider fails, the run
+ * falls back once to the agent's own Claude model, so a customer still gets an answer.
+ */
 export async function runAgent<T>(def: AgentDefinition, input: unknown, ctx: ToolContext, events: RunEvent[]): Promise<T> {
   const started = Date.now();
-  const model = process.env[`MODEL_${def.id.toUpperCase()}`] ?? def.model;
-
   if (env.agentMode === "mock") {
     const out = (await mockAgent(def.id, input, ctx)) as T;
     events.push({ step: "agent", agent: def.id, agentVersion: def.version, model: "mock", ms: Date.now() - started });
     return out;
   }
+  const { choice, skipped } = await chooseModel(def, ctx.tenant.id);
+  if (skipped) events.push({ step: "guard", agent: def.id, detail: `model choice skipped: ${skipped}` });
+  try {
+    return await runWith<T>(choice, def, input, ctx, events, started);
+  } catch (e: any) {
+    const fallback = builtIn(def);
+    if (choice.provider === fallback.provider && choice.model === fallback.model) throw e;
+    events.push({ step: "guard", agent: def.id, detail: `${choice.provider} failed, used ${fallback.model} instead: ${String(e?.message ?? e).slice(0, 200)}` });
+    return runWith<T>(fallback, def, input, ctx, events, Date.now());
+  }
+}
 
+/** Shown in the trail and used for costs: Claude models by name, others as provider/model. */
+export const modelLabel = (c: ModelChoice) => (c.provider === "anthropic" ? c.model : `${c.provider}/${c.model}`);
+
+async function runWith<T>(choice: ModelChoice, def: AgentDefinition, input: unknown, ctx: ToolContext, events: RunEvent[], started: number): Promise<T> {
+  const provider = providers[choice.provider];
   const allowed = def.tools.filter((n): n is ToolName => n in tools);
-  const toolDefs: any[] = [...allowed.map((n) => tools[n].definition), { name: def.output.name, description: def.output.description, input_schema: def.output.schema }];
-  const messages: Anthropic.MessageParam[] = [{ role: "user", content: "Input as JSON:\n\n" + JSON.stringify(input, null, 2) }];
+  const toolSpecs: ToolSpec[] = [
+    ...allowed.map((n) => { const d: any = tools[n].definition; return { name: d.name, description: d.description, schema: d.input_schema }; }),
+    { name: def.output.name, description: def.output.description, schema: def.output.schema },
+  ];
+  const turns: Turn[] = [{ role: "user", text: "Input as JSON:\n\n" + JSON.stringify(input, null, 2) }];
   let inTok = 0, outTok = 0;
-
-  // Current models reject a forced tool_choice ("tool"/"any"), so the model chooses ("auto") and the instructions,
-  // plus a reminder after any turn that ends without it, make it finish with the output tool.
+  // The model chooses its tools ("auto"); the instructions, plus a reminder after any turn that ends without it,
+  // make it finish with the output tool.
   const system = systemPrompt(def, ctx.tenant, ctx.now) +
     `\n\nWhen you have decided, finish by calling the ${def.output.name} tool. Don't answer in plain text.`;
 
   for (let turn = 0; turn < 8; turn++) {
-    const res = await anthropic().messages.create({
-      model, max_tokens: def.maxTokens, system, tools: toolDefs, tool_choice: { type: "auto" }, messages,
-      ...(def.effort ? { output_config: { effort: def.effort } } : {}),
-    } as Anthropic.MessageCreateParamsNonStreaming);
-    if ((res.stop_reason as string) === "refusal") throw new Error(`Agent ${def.id} declined this message`);
-    if (res.stop_reason === "max_tokens") throw new Error(`Agent ${def.id} ran out of room (maxTokens ${def.maxTokens})`);
-    inTok += res.usage.input_tokens; outTok += res.usage.output_tokens;
-    const uses = res.content.filter((b): b is Anthropic.ToolUseBlock => b.type === "tool_use");
-    const final = uses.find((u) => u.name === def.output.name);
+    const res = await provider.turn({ model: choice.model, system, tools: toolSpecs, turns, maxTokens: def.maxTokens, effort: def.effort });
+    if (res.stop === "refusal") throw new Error(`Agent ${def.id} declined this message`);
+    if (res.stop === "max_tokens") throw new Error(`Agent ${def.id} ran out of room (maxTokens ${def.maxTokens})`);
+    inTok += res.inputTokens; outTok += res.outputTokens;
+    const final = res.toolUses.find((u) => u.name === def.output.name);
     if (final) {
-      events.push({ step: "agent", agent: def.id, agentVersion: def.version, model, inputTokens: inTok, outputTokens: outTok, ms: Date.now() - started });
+      events.push({ step: "agent", agent: def.id, agentVersion: def.version, model: modelLabel(choice), inputTokens: inTok, outputTokens: outTok, ms: Date.now() - started });
       return final.input as T;
     }
-    messages.push({ role: "assistant", content: res.content });
-    const results: Anthropic.ToolResultBlockParam[] = [];
-    for (const u of uses) {
+    turns.push(res.assistant);
+    const results: { id: string; content: string; isError?: boolean }[] = [];
+    for (const u of res.toolUses) {
       if (!allowed.includes(u.name as ToolName)) {
-        results.push({ type: "tool_result", tool_use_id: u.id, content: `Tool ${u.name} is not permitted.`, is_error: true });
+        results.push({ id: u.id, content: `Tool ${u.name} is not permitted.`, isError: true });
         continue;
       }
       const out = await tools[u.name as ToolName].run(ctx, u.input as any);
       events.push({ step: "tool", agent: def.id, detail: `${u.name} -> ${Array.isArray(out) ? out.length + " results" : "ok"}` });
-      results.push({ type: "tool_result", tool_use_id: u.id, content: JSON.stringify(out) });
+      results.push({ id: u.id, content: JSON.stringify(out) });
     }
-    messages.push({ role: "user", content: results.length ? results : `Finish by calling ${def.output.name}.` });
+    turns.push(results.length ? { role: "tool_results", results } : { role: "user", text: `Finish by calling ${def.output.name}.` });
   }
   throw new Error(`Agent ${def.id} did not finish`);
 }

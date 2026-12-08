@@ -394,6 +394,24 @@ test("booking and job systems: owners connect with a key (checked first, never s
   assert.equal((await api("ownerA", "POST", `/businesses/${A}/connections/${cl.id}/disable`)).status, 200);
 });
 
+test("AI models: only the team chooses which provider runs each agent, for everyone or one business", async () => {
+  assert.equal((await api("ownerA", "GET", "/platform/agent-models")).status, 403);
+  assert.equal((await api("ownerA", "PUT", "/platform/agent-models/drafting", { choice: { provider: "xai", model: "grok-4.6" } })).status, 403);
+  const list = (await api("admin", "GET", "/platform/agent-models", undefined, "aal2")).json;
+  assert.ok(list.providers.some((p: any) => p.id === "meta" && p.configured === false), "providers listed with whether a key is set");
+  assert.ok(list.agents.some((a: any) => a.id === "drafting" && a.builtIn));
+  assert.equal((await api("admin", "PUT", "/platform/agent-models/drafting", { choice: { provider: "nope", model: "x" } }, "aal2")).status, 400);
+  assert.equal((await api("admin", "PUT", "/platform/agent-models/no-such-agent", { choice: null }, "aal2")).status, 404);
+  assert.equal((await api("admin", "PUT", "/platform/agent-models/drafting", { choice: { provider: "mistral", model: "mistral-large-latest" }, businessId: A }, "aal2")).status, 200);
+  const after = (await api("admin", "GET", "/platform/agent-models", undefined, "aal2")).json;
+  assert.deepEqual(after.overrides.find((o: any) => o.id === A)?.agents, { drafting: { provider: "mistral", model: "mistral-large-latest" } });
+  const t = (await api("admin", "POST", "/platform/agent-models/test", { provider: "meta", model: "muse-wonder-1.0" }, "aal2")).json;
+  assert.equal(t.ok, false);
+  assert.match(t.detail, /No key set yet: META_MODEL_API_KEY/);
+  assert.equal((await api("admin", "PUT", "/platform/agent-models/drafting", { choice: null, businessId: A }, "aal2")).status, 200);
+  assert.deepEqual((await api("admin", "GET", "/platform/agent-models", undefined, "aal2")).json.overrides, []);
+});
+
 test("flows: owners set each step's choices and automation; staff can look; other businesses can't", async () => {
   const flows = (await api("staffA", "GET", `/businesses/${A}/flows`)).json;
   assert.equal(flows.canManage, false);

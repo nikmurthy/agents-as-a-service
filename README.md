@@ -29,6 +29,8 @@ One platform serves many businesses ("tenants"). Each picks an **industry pack**
 
 **Channels in:** Gmail or Outlook (checked every minute), WhatsApp, Facebook Messenger and Instagram, website forms, Checkatrade (email, or the webhook for strategic accounts), and texts (SMS/RCS) forwarded from the owner's iPhone through a small relay on their Mac.
 
+**AI models:** every agent runs on Claude unless the team chooses otherwise in the admin app's **AI models** page: Grok (xAI), Muse (Meta), Microsoft Foundry / Azure OpenAI (the models behind Copilot), OpenAI, Gemini or Mistral, for every business or for one. Each provider needs its key (see `.env.example`); a provider that fails falls back to Claude for that run, and the trail shows which model ran each step. Customers' messages go to whichever provider runs an agent, so update the privacy notice before switching real businesses.
+
 **Other platforms:** a business's own systems can be connected in **Connections**. Each starts hidden: the team chooses who sees it in the admin app's **Integrations** page (hidden, chosen businesses, or everyone). Details in `docs/other-platforms.md`.
 
 | Platform | For | What happens | What the owner needs |
