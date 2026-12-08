@@ -32,6 +32,7 @@ import { tryEnquiry } from "../workflows/try-enquiry.js";
 import { connectBookingSystem } from "../booking-systems.js";
 import { BOOKING_KINDS, BookingSystemError } from "../integrations/booking.js";
 import { connectWorkable, jobberConnectLink, LEAD_KINDS, pushLead } from "../lead-push.js";
+import { GOAL_KINDS, authorshipSummary, goalsWithProgress, saveGoal, type GoalKind } from "../goals.js";
 import { connectFacebookPage, SocialConnectError } from "../social-dms.js";
 import { INTEGRATION_IDS, integrationsFor, integrationsOverview, setIntegrationVisibility, type IntegrationId } from "../integration-access.js";
 
@@ -546,6 +547,64 @@ admin.post("/businesses/:id/conversations/:convId/push/:connId", async (c) => {
   return c.json(r);
 });
 
+// ---------------------------------------------------------------- goals, and who wrote what was sent
+admin.get("/businesses/:id/goals", async (c) => {
+  const { tenantId } = tenantAccess(c, c.req.param("id"));
+  const all = c.req.query("all") === "1";
+  return c.json(await withTenant(tenantId, async (db) => {
+    const tz = (await loadTenant(db, tenantId)).settings.timezone;
+    return {
+      kinds: Object.entries(GOAL_KINDS).map(([id, k]) => ({ id, ...k })),
+      goals: await goalsWithProgress(db, tz, all),
+      authorship: await authorshipSummary(db, 30),
+    };
+  }));
+});
+
+const goalBody = z.object({
+  title: z.string().trim().min(1).max(120),
+  target: z.number().min(0).max(1e9),
+  job_value: z.number().min(0).max(1e7).nullable().optional(),
+  manual_value: z.number().min(-1e9).max(1e9).nullable().optional(),
+  due_on: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).nullable().optional(),
+  notes: z.string().trim().max(1000).nullable().optional(),
+});
+
+admin.post("/businesses/:id/goals", async (c) => {
+  const { tenantId, actor } = tenantAccess(c, c.req.param("id"), "manage");
+  const b = await parse(c, goalBody.extend({ kind: z.enum(Object.keys(GOAL_KINDS) as [GoalKind, ...GoalKind[]]) }));
+  const id = await withTenant(tenantId, async (db) => {
+    if ((await one<{ n: number }>(db, "select count(*)::int as n from goals where status <> 'archived'"))!.n >= 12) throw new HTTPException(400, { message: "Twelve goals at a time is plenty. Archive one first." });
+    return saveGoal(db, tenantId, actor, null, b, (await loadTenant(db, tenantId)).settings.timezone);
+  });
+  return c.json({ id }, 201);
+});
+
+admin.put("/businesses/:id/goals/:goalId", async (c) => {
+  const { tenantId, actor } = tenantAccess(c, c.req.param("id"), "manage");
+  const goalId = uuid(c.req.param("goalId"));
+  const b = await parse(c, goalBody.partial().extend({ status: z.enum(["active", "achieved", "archived"]).optional() }));
+  const ok = await withTenant(tenantId, async (db) => saveGoal(db, tenantId, actor, goalId, b as any, (await loadTenant(db, tenantId)).settings.timezone));
+  if (!ok) throw notFound();
+  return c.json({ ok: true });
+});
+
+admin.get("/businesses/:id/authorship", async (c) => {
+  const { tenantId } = tenantAccess(c, c.req.param("id"));
+  const days = Math.min(365, Math.max(1, Number(c.req.query("days")) || 30));
+  return c.json(await withTenant(tenantId, (db) => authorshipSummary(db, days)));
+});
+
+/** WorkBot's draft and what was actually sent, for a reply a person edited. Shown to the business only. */
+admin.get("/businesses/:id/drafts/:draftId/changes", async (c) => {
+  const { tenantId } = tenantAccess(c, c.req.param("id"));
+  const draftId = uuid(c.req.param("draftId"));
+  const d = await withTenant(tenantId, (db) => one<{ original_body: string | null; body: string | null; written_by: string }>(db,
+    "select original_body, body, written_by from drafts where id = $1", [draftId]));
+  if (!d) throw notFound();
+  return c.json({ writtenBy: d.written_by, original: d.original_body, sent: d.body, changed: !!d.original_body && !!d.body && d.original_body !== d.body });
+});
+
 admin.post("/businesses/:id/connections/:connId/disable", async (c) => {
   const { tenantId, actor } = tenantAccess(c, c.req.param("id"), "manage");
   const id = uuid(c.req.param("connId"));
@@ -655,7 +714,8 @@ admin.get("/businesses/:id/conversations/:convId", async (c) => {
     return {
       conversation: conv,
       messages: await many(db,
-        `select m.id, m.direction, m.channel, m.subject, m.body, m.from_name, m.data_tags, m.received_at,
+        `select m.id, m.direction, m.channel, m.subject, m.body, m.from_name, m.data_tags, m.received_at, m.authorship, m.edit_ratio, m.draft_id,
+           (select name from tenant_members tm where tm.id = m.approved_by) as approved_by_name,
            exists (select 1 from outbox o join drafts d on d.id = o.draft_id where o.provider_message_id = m.channel_message_id and d.auto_sent) as auto_sent
          from messages m where m.conversation_id = $1 order by m.received_at`, [convId]),
       drafts: await many(db,

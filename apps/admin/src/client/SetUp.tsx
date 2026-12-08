@@ -11,6 +11,7 @@ export function SetUp() {
   const pause = useAction();
   const paused = business.status === "paused";
   const places: [string, string, string, IconName, boolean?][] = [
+    ["goals", "Goals", "What you want WorkBot to help with, and how this month is going.", "star"],
     ["flows", "How WorkBot works", "What it does with each message, what you approve, and Try it.", "flow"],
     ["settings", "Your business", "Name, sign-off, services and prices, hours, area, how you sound.", "pen"],
     ["connections", "Connections", "Email, calendar, WhatsApp, your website form, Checkatrade and other systems you use.", "link"],

@@ -143,3 +143,23 @@ li.you .tl-dot { background: var(--ink); box-shadow: 0 0 0 3px #C9D8D2; }
   /* The reply buttons already sit in the card; on the job page the older "dock" stays in its card too, above the tab bar. */
   .cmain .dock { position: static; margin: .75rem 0 0; box-shadow: none; border: 0; padding: 0; background: none; }
 }
+
+/* Who wrote what was sent */
+.cshell .tag.wrote { margin-top: .35rem; }
+.cshell .tag.wrote.agent, .cshell .tag.wrote.auto { background: #E3F1EB; color: var(--brand); }
+.cshell .tag.wrote.agent_edited { background: #FBEADB; color: #8A3D0B; }
+.cshell .tag.wrote.human { background: #E8ECE9; color: var(--ink); }
+.cshell .tl-body .tag.wrote { display: inline-block; margin-right: .5rem; }
+.cdiff { margin-top: .5rem; padding: .75rem 1rem; background: var(--soft); border-radius: 10px; line-height: 1.7; font-size: .95rem; }
+.cdiff del { color: #8A3D0B; text-decoration: line-through; margin-right: .25rem; }
+.cdiff ins { background: #D6EFE3; color: var(--ink); text-decoration: none; border-radius: 3px; padding: 0 .15rem; margin-right: .25rem; }
+
+/* Goals */
+.goal-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 1rem; }
+.goal-top h2 { margin: .15rem 0 0; }
+.goal-figure { margin: .75rem 0 .5rem; } .goal-figure strong { font-size: 1.75rem; letter-spacing: -0.02em; color: var(--ink); }
+.goal-bar { height: 8px; border-radius: 99px; background: var(--soft); overflow: hidden; margin-bottom: .5rem; }
+.goal-bar span { display: block; height: 100%; background: var(--brand); border-radius: 99px; }
+.goals form.inline { display: inline-flex; gap: .5rem; } .goals form.inline input { width: 11rem; margin: 0; }
+.goals .m0 { margin: 0; }
+.goals > .ccard { margin-bottom: 1rem; } .goals > button.primary { margin-top: .25rem; }

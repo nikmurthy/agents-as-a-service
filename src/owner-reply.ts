@@ -73,8 +73,8 @@ export async function sendOwnerReply(tenantId: string, actor: Actor, convId: str
     // Whatever was waiting for approval is replaced by what the owner wrote: nobody gets two replies.
     await dropPendingDrafts(db, "d.conversation_id = $1", convId);
     const d = await one<{ id: string }>(db,
-      `insert into drafts (tenant_id, conversation_id, reply_route, body, original_body, status, decided_by, decided_at)
-       values (app_current_tenant(), $1, $2, $3, $3, 'approved', $4, now()) returning id`, [convId, p.route, body, actor.memberId]);
+      `insert into drafts (tenant_id, conversation_id, reply_route, body, original_body, status, decided_by, decided_at, written_by)
+       values (app_current_tenant(), $1, $2, $3, $3, 'approved', $4, now(), 'human') returning id`, [convId, p.route, body, actor.memberId]);
     await audit(db, { tenantId, actor: actor.audit, action: "reply.owner_written", entity: "draft", entityId: d!.id, detail: { route: p.route, replaced: p.replaces } });
     return { ok: true as const, plan: p, draftId: d!.id };
   });

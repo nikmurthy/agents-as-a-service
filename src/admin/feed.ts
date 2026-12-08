@@ -15,6 +15,11 @@ export interface FeedItem {
   conversationId?: string;
   /** Set when this was an automatic send of a kind that is still automatic: the owner can switch it back to asking. */
   automatic?: Category;
+  /** For something sent: who wrote it (WorkBot as written, edited by a person, a person, or WorkBot automatically). */
+  authorship?: "agent" | "agent_edited" | "human" | "auto";
+  /** For an edited reply: roughly how much was changed, and the draft to compare against. */
+  editedPct?: number;
+  draftId?: string;
   /** In a job's audit trail: the agent that did this step, and its version. */
   agent?: { id: string; version?: string | null };
 }
@@ -38,7 +43,7 @@ export async function feed(db: Db, tz: string, opts: { limit?: number; before?: 
   const rows = await many<any>(db,
     `select a.id, a.at, a.actor, a.action, a.entity, a.entity_id, a.detail,
        coalesce(m.name, case when a.actor like 'admin:%' then 'The HeyWorkBot team' end) as actor_name,
-       d.kind as draft_kind, d.category, d.reply_route, d.auto_sent, d.conversation_id as draft_conv,
+       d.kind as draft_kind, d.category, d.reply_route, d.auto_sent, d.conversation_id as draft_conv, dm.name as decided_name,
        coalesce(dc.name, hc.name, mc.name, cc.name, rc.name) as customer,
        h.start_at, h.expires_at, h.service, h.conversation_id as hold_conv, h.status as hold_status, h.booking_connection_id is not null as in_system,
        msg.channel as msg_channel, msg.conversation_id as msg_conv, rm.conversation_id as run_conv,
@@ -48,6 +53,7 @@ export async function feed(db: Db, tz: string, opts: { limit?: number; before?: 
      from audit_log a
      left join tenant_members m on a.actor = 'member:' || m.id::text
      left join drafts d on a.entity = 'draft' and d.id::text = a.entity_id
+     left join tenant_members dm on dm.id = d.decided_by
      left join conversations dv on dv.id = d.conversation_id left join contacts dc on dc.id = dv.contact_id
      left join holds h on a.entity = 'hold' and h.id::text = a.entity_id
      left join contacts hc on hc.id = h.contact_id
@@ -141,9 +147,18 @@ export function describe(r: any, tz: string): FeedItem | undefined {
         const still = r.auto_state === "on";
         return item("assistant", `Sent the ${kind} to ${name} automatically by ${by}.`,
           `You said yes to sending "${label(r.category)}" replies automatically${r.auto_since && still ? ` on ${shortWhen(r.auto_since, tz, false)}` : ""}.`,
-          still ? { automatic: r.category } : {});
+          { authorship: "auto" as const, draftId: r.entity_id, ...(still ? { automatic: r.category } : {}) });
       }
-      return item("assistant", `Sent the ${kind} to ${name} by ${by}.`);
+      // Who wrote what was sent (recorded from December 2026; older lines just say it was sent).
+      const approver = r.decided_name ? first(r.decided_name) : "you";
+      const tag = { authorship: r.detail?.authorship, draftId: r.entity_id };
+      switch (r.detail?.authorship) {
+        case "agent": return item("assistant", `Sent the ${kind} to ${name} by ${by}, as WorkBot wrote it.`, `Approved unchanged by ${approver}.`, tag);
+        case "agent_edited": return item("you", `Sent the ${kind} to ${name} by ${by}, after ${approver} changed WorkBot's draft.`,
+          `About ${r.detail?.editedPct ?? 1}% of the wording was changed.`, { ...tag, editedPct: r.detail?.editedPct });
+        case "human": return item("you", `Sent ${approver}'s own ${kind} to ${name} by ${by}.`, undefined, tag);
+        default: return item("assistant", `Sent the ${kind} to ${name} by ${by}.`);
+      }
     }
     case "reply.owner_written":
       return item("you", `${you} wrote to ${name} by ${by}.`, r.detail?.replaced ? "The reply that was waiting for you was dropped, so they only get yours." : undefined);
