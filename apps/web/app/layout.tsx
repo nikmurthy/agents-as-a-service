@@ -13,10 +13,10 @@ const description =
 
 export const metadata: Metadata = {
   metadataBase: new URL("https://heyworkbot.com"),
-  title: { default: "HeyWorkBot — AI agents for one-to-three person businesses", template: "%s · HeyWorkBot" },
+  title: { default: "HeyWorkBot — the AI front office for sole traders and small teams", template: "%s · HeyWorkBot" },
   description,
-  openGraph: { type: "website", siteName: "HeyWorkBot", url: "/", locale: "en_GB", title: "HeyWorkBot — join the waitlist", description },
-  twitter: { card: "summary_large_image", title: "HeyWorkBot — join the waitlist", description },
+  openGraph: { type: "website", siteName: "HeyWorkBot", url: "/", locale: "en_GB", title: "HeyWorkBot — your first 5 enquiries free", description },
+  twitter: { card: "summary_large_image", title: "HeyWorkBot — your first 5 enquiries free", description },
   alternates: { canonical: "/" },
 };
 

@@ -4,6 +4,8 @@ import { POSTS } from "@/lib/posts";
 export default function sitemap(): MetadataRoute.Sitemap {
   return [
     { url: "https://heyworkbot.com/" },
+    { url: "https://heyworkbot.com/our-story" },
+    { url: "https://heyworkbot.com/pricing" },
     { url: "https://heyworkbot.com/faq" },
     { url: "https://heyworkbot.com/blog" },
     ...POSTS.map((p) => ({ url: `https://heyworkbot.com/blog/${p.slug}`, lastModified: p.published })),

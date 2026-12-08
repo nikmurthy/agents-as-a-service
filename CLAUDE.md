@@ -22,10 +22,10 @@ Multi-tenant platform: each business is a tenant. Keep to these rules in every c
 - External APIs (Google, WhatsApp) go through `clients` in `src/integrations/index.ts` so tests can use fakes.
 
 ## Brand: HeyWorkBot
-The platform is being rebranded HeyWorkBot. The approved look is `design/landing.html`; match it (layout, copy, colours, fonts, spacing) unless the owner asks for a change.
+The platform is being rebranded HeyWorkBot. The approved look is `design/landing.html` (colours, fonts, spacing); match it unless the owner asks for a change. In December 2026 the owner changed the landing page copy and flow (problem-first hero, example conversation, outcomes list, data reassurance, pricing): `apps/web` is now the reference for copy and section order. Say "sole traders and small teams", not "one to three people".
 - Name HeyWorkBot. The wordmark is "HeyWork" in ink (#0F2A24) and "Bot" in green (#1F7A5C), bold, letter-spacing -0.03em.
 - Domain always lowercase: heyworkbot.com. Wake word: "Hey WorkBot"; the assistant on its own is "WorkBot".
 - Tone: warm, plain UK English, no jargon.
 - Fonts: Inter for everything; IBM Plex Mono for timestamps, job numbers and step numbers.
 - Colours: ink #0F2A24, green #1F7A5C, mint #8FD6B4 (on dark panels), background #F4F6F3, cards #FFFFFF. Body text #3E4C48, muted #5A6662, nav #23332F; on dark: #E4EEEA, muted #C9D8D2. Borders #DDE3DF (section rules), #E1E6E2 (cards), #C9D2CD (inputs), #D5DBD7 (secondary buttons).
-- Prices are set by the owner: Starter £49 (40 jobs), Busy £99 (100 jobs), £1 per extra job, plus VAT, first five jobs free. Change them only when the owner asks. No invented stats, testimonials or logos. Ask before adding pages or paid tools.
+- Prices are set by the owner: Starter £49 (40 enquiries), Busy £99 (100 enquiries), £1 per extra enquiry, plus VAT, first 5 enquiries free. An enquiry is one whole conversation with a customer (earlier copy said "job"). Prices live on /pricing (footer link), not on the home page, which leads with "Get 5 free enquiries". Change them only when the owner asks. No invented stats, testimonials or logos. Ask before adding pages or paid tools.

@@ -25,7 +25,7 @@ export default function FaqPage() {
       <main id="main" className={`max-w-[720px] pt-6 pb-16 ${proseClass}`}>
         <span className="text-[13px] font-semibold uppercase tracking-[0.08em] text-green">Questions and answers</span>
         <h1 className="mt-3 mb-0 text-[40px] font-bold leading-[1.1] tracking-[-0.03em] text-ink">Everything people ask about HeyWorkBot</h1>
-        <p className="text-[19px]">HeyWorkBot is an AI front office for businesses of one to three people. It answers enquiries in your voice, books times and follows up, and checks in with you on anything tricky.</p>
+        <p className="text-[19px]">HeyWorkBot is an AI front office for sole traders and small teams. It answers enquiries in your voice, books times and follows up, and checks in with you on anything tricky.</p>
         <nav aria-label="Topics" className="flex flex-wrap gap-2 text-[14px]">
           {FAQ.map((g) => <a key={g.title} href={`#${slug(g.title)}`} className="rounded-2xl border border-card-line bg-white px-3 py-1.5 text-body no-underline">{g.title}</a>)}
         </nav>
