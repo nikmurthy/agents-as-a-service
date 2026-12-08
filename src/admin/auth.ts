@@ -16,6 +16,8 @@ export interface Access {
   isAdmin: boolean;
   /** A platform admin who hasn't completed two-factor sign-in yet: gets no admin powers until they do. */
   adminPendingMfa: boolean;
+  /** Signed in without the second step: nothing about any business is shown until they add it. */
+  needsTwoFactor: boolean;
   memberships: Membership[];
 }
 
@@ -44,9 +46,27 @@ async function loadAccess(userId: string, email: string, aal: string | undefined
     const memberships = await many<Membership>(db,
       `select m.id as "memberId", m.tenant_id as "tenantId", m.role, m.name, t.slug, t.status
        from tenant_members m join tenants t on t.id = m.tenant_id where m.user_id = $1 order by t.name`, [userId]);
-    // Platform admins must have signed in with a second factor.
-    return { userId, email, isAdmin: !!admin && aal === "aal2", adminPendingMfa: !!admin && aal !== "aal2", memberships };
+    // Everyone signs in with two steps (password, then a code from an authenticator app): the HeyWorkBot team
+    // always, and business owners and staff unless REQUIRE_TWO_STEP=off. Without it, no business is reachable.
+    const twoStep = aal === "aal2";
+    const membersNeedIt = env.requireTwoStep && memberships.length > 0 && !twoStep;
+    return {
+      userId, email, isAdmin: !!admin && twoStep, adminPendingMfa: !!admin && !twoStep,
+      needsTwoFactor: (!!admin && !twoStep) || membersNeedIt,
+      memberships: membersNeedIt ? [] : memberships,
+    };
   });
+}
+
+const recent = new Map<string, number[]>();
+/** At most 600 requests in 5 minutes per sign-in: far more than a person clicking, far fewer than a scraper. */
+export function tooManyRequests(user: string, now = Date.now()): boolean {
+  const since = now - 5 * 60_000;
+  const list = (recent.get(user) ?? []).filter((t) => t > since);
+  list.push(now);
+  recent.set(user, list);
+  if (recent.size > 10_000) for (const [k, v] of recent) if (!v.some((t) => t > since)) recent.delete(k);
+  return list.length > 600;
 }
 
 export const requireUser: MiddlewareHandler<{ Variables: { access: Access } }> = async (c, next) => {
@@ -60,6 +80,8 @@ export const requireUser: MiddlewareHandler<{ Variables: { access: Access } }> =
     throw new HTTPException(401, { message: "Your session has expired. Please sign in again." });
   }
   if (!payload.sub) throw new HTTPException(401, { message: "Sign in required" });
+  // A signed-in person making requests faster than any person could is stopped (a stolen session, or a script).
+  if (tooManyRequests(String(payload.sub))) throw new HTTPException(429, { message: "Too many requests. Wait a minute and try again." });
   c.set("access", await loadAccess(payload.sub, String(payload.email ?? ""), payload.aal));
   await next();
 };

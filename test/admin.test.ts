@@ -47,11 +47,11 @@ const USERS = {
   admin: { sub: "00000000-0000-4000-8000-0000000000c1", email: "nik@platform.example" },
   stranger: { sub: "00000000-0000-4000-8000-0000000000d1", email: "nobody@example.com" },
 };
-async function token(u: { sub: string; email: string }, aal = "aal1", expiresIn = "1h") {
+async function token(u: { sub: string; email: string }, aal = "aal2", expiresIn = "1h") {
   return new SignJWT({ email: u.email, aal }).setProtectedHeader({ alg: "HS256" }).setSubject(u.sub)
     .setAudience("authenticated").setIssuedAt().setExpirationTime(expiresIn).sign(key);
 }
-async function api(who: keyof typeof USERS | null, method: string, path: string, body?: unknown, aal = "aal1") {
+async function api(who: keyof typeof USERS | null, method: string, path: string, body?: unknown, aal = "aal2") {
   const headers: Record<string, string> = { "content-type": "application/json" };
   if (who) headers.authorization = `Bearer ${await token(USERS[who], aal)}`;
   const res = await app.request(`/api${path}`, { method, headers, body: body === undefined ? undefined : JSON.stringify(body) });
@@ -427,6 +427,17 @@ test("goals and who-wrote-what: owners set goals, staff can only look, another b
   assert.equal((await api("ownerA", "PUT", `${path}/${made.json.id}`, { status: "archived" })).status, 200);
   assert.equal((await api("ownerB", "PUT", `/businesses/${B}/goals/${made.json.id}`, { status: "active" })).status, 404, "B can't reach A's goal");
   assert.equal((await api("ownerA", "GET", `/businesses/${A}/authorship?days=7`)).json.days, 7);
+});
+
+test("two-step sign-in: owners and staff see no business until they've used their authenticator code", async () => {
+  const me = (await api("ownerA", "GET", "/me", undefined, "aal1")).json;
+  assert.equal(me.needsTwoFactor, true);
+  assert.deepEqual(me.businesses, []);
+  assert.equal((await api("ownerA", "GET", `/businesses/${A}`, undefined, "aal1")).status, 404);
+  assert.equal((await api("staffA", "GET", `/businesses/${A}/goals`, undefined, "aal1")).status, 404);
+  const ok = (await api("ownerA", "GET", "/me")).json;
+  assert.equal(ok.needsTwoFactor, false);
+  assert.ok(ok.businesses.some((b: any) => b.id === A));
 });
 
 test("flows: owners set each step's choices and automation; staff can look; other businesses can't", async () => {

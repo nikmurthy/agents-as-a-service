@@ -4,7 +4,7 @@ import { useBiz } from "../ctx";
 import { Card, ErrorNote, Field, Loading, Page, useAction, useLoad } from "../ui";
 
 const KNOWN = ["tone", "signOff", "timezone", "services", "priceGuide", "replyGuidance", "replyVia", "workingHours", "serviceArea", "escalationName",
-  "spotCheckEvery", "reviewerPassScore", "checkatradeSenders", "retentionDays"];
+  "spotCheckEvery", "reviewerPassScore", "checkatradeSenders", "retentionDays", "sensitiveRetentionDays"];
 const CHANNELS: [string, string][] = [["email", "Email enquiries"], ["whatsapp", "WhatsApp enquiries"], ["web_form", "Website form"], ["checkatrade", "Checkatrade"], ["sms", "Text messages"], ["facebook", "Facebook Messenger"], ["instagram", "Instagram messages"]];
 const ROUTES: [string, string][] = [["whatsapp", "WhatsApp"], ["email", "Email"], ["checkatrade_message", "Checkatrade message"], ["sms", "Text"], ["phone", "Phone call"], ["facebook", "Messenger (within 24 hours)"], ["instagram", "Instagram (within 24 hours)"]];
 const DAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
@@ -112,6 +112,8 @@ function Form({ id, initial, canEdit }: { id: string; initial: any; canEdit: boo
               <input type="number" min={1} max={5} step={0.1} value={s.reviewerPassScore ?? ""} onChange={(e) => set("reviewerPassScore", num(e.target.value))} /></Field>
             <Field label="Keep customer messages for (days)" hint="After this, message text is removed.">
               <input type="number" min={7} value={s.retentionDays ?? ""} onChange={(e) => set("retentionDays", e.target.value === "" ? undefined : num(e.target.value))} /></Field>
+            <Field label="Keep health details and anything about a child for (days)" hint="Messages about someone's health, or about a child, are removed sooner: after 90 days unless you change it.">
+              <input type="number" min={1} value={s.sensitiveRetentionDays ?? ""} onChange={(e) => set("sensitiveRetentionDays", e.target.value === "" ? undefined : num(e.target.value))} /></Field>
             <Field label="Checkatrade sender addresses" hint="One per line. Emails from checkatrade.com are already read as leads; add any other address that forwards them (for example your own forwarding rule).">
               <textarea rows={3} value={(s.checkatradeSenders ?? []).join("\n")} onChange={(e) => set("checkatradeSenders", e.target.value.split("\n").map((x) => x.trim()).filter(Boolean))} /></Field>
           </Card>

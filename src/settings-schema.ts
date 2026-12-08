@@ -37,6 +37,8 @@ export const tenantSettingsSchema = z.object({
   reviewerPassScore: z.number().min(1).max(5),
   checkatradeSenders: z.array(z.string().trim().toLowerCase().email("Not a valid email address")).max(20).optional(),
   retentionDays: z.number().int().min(7, "At least 7 days").max(3650).optional(),
+  /** Message text tagged as health or about a child is deleted sooner than the rest. Default 90 days. */
+  sensitiveRetentionDays: z.number().int().min(1, "At least 1 day").max(3650).optional(),
 }).strict();
 
 export type SettingsInput = z.infer<typeof tenantSettingsSchema>;

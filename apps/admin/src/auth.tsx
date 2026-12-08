@@ -49,6 +49,18 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return () => unsubscribe();
   }, []);
 
+  // Signed out after 30 minutes with no clicks or typing, so a phone or laptop left open doesn't stay signed in.
+  useEffect(() => {
+    if (!signedIn) return;
+    let timer: ReturnType<typeof setTimeout>;
+    const IDLE = 30 * 60_000;
+    const reset = () => { clearTimeout(timer); timer = setTimeout(async () => { try { await (await getClient()).auth.signOut(); } catch { /* already out */ } }, IDLE); };
+    const events = ["pointerdown", "keydown", "scroll", "touchstart"] as const;
+    events.forEach((e) => window.addEventListener(e, reset, { passive: true }));
+    reset();
+    return () => { clearTimeout(timer); events.forEach((e) => window.removeEventListener(e, reset)); };
+  }, [signedIn]);
+
   const value: AuthState = {
     ready, signedIn, error,
     async signIn(email, password) {

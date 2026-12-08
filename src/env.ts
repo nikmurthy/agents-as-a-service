@@ -39,6 +39,9 @@ export const env = {
   get microsoftClientSecret() { return req("MICROSOFT_CLIENT_SECRET"); },
   get microsoftReady() { return !!opt("MICROSOFT_CLIENT_ID") && !!opt("MICROSOFT_CLIENT_SECRET"); },
 
+  /** Business owners and staff must sign in with two steps (an authenticator code). On unless set to "off". */
+  get requireTwoStep() { return opt("REQUIRE_TWO_STEP", "on") !== "off"; },
+
   // Jobber (optional): a developer app at developer.getjobber.com. Owners then sign in to Jobber through a connect link.
   get jobberClientId() { return req("JOBBER_CLIENT_ID"); },
   get jobberClientSecret() { return req("JOBBER_CLIENT_SECRET"); },

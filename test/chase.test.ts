@@ -40,7 +40,7 @@ const key = new TextEncoder().encode(process.env.SUPABASE_JWT_SECRET);
 const OWNER_A = { sub: "00000000-0000-4000-8000-0000000000a1", email: "mark@a.example" };
 const OWNER_B = { sub: "00000000-0000-4000-8000-0000000000b1", email: "olu@b.example" };
 async function api(u: typeof OWNER_A, method: string, path: string, body?: unknown) {
-  const jwt = await new SignJWT({ email: u.email, aal: "aal1" }).setProtectedHeader({ alg: "HS256" }).setSubject(u.sub)
+  const jwt = await new SignJWT({ email: u.email, aal: "aal2" }).setProtectedHeader({ alg: "HS256" }).setSubject(u.sub)
     .setAudience("authenticated").setIssuedAt().setExpirationTime("1h").sign(key);
   const res = await app.request(`/api${path}`, { method, headers: { "content-type": "application/json", authorization: `Bearer ${jwt}` }, body: body === undefined ? undefined : JSON.stringify(body) });
   const text = await res.text();
