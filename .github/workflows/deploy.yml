@@ -15,7 +15,14 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  # Database first: migrations only add, so the code that's still running keeps working, and the new code finds
+  # its tables and columns waiting. If this fails, nothing is deployed.
+  migrate:
+    uses: ./.github/workflows/migrate.yml
+    secrets: inherit
+
   deploy:
+    needs: migrate
     runs-on: ubuntu-latest
     environment: production
     env:
