@@ -6,6 +6,7 @@ import { JsonLd, ORG } from "@/components/JsonLd";
 import { Blocks, JoinPanel, proseClass } from "@/components/Prose";
 import { POSTS, postBySlug } from "@/lib/posts";
 import { longDate } from "@/lib/dates";
+import { INDUSTRIES } from "@/lib/industries";
 
 export const dynamicParams = false;
 export function generateStaticParams() {
@@ -46,6 +47,11 @@ export default async function PostPage({ params }: { params: Promise<{ slug: str
             <ul className="mb-0">{post.keyPoints.map((k) => <li key={k}>{k}</li>)}</ul>
           </section>
           <Blocks blocks={post.body} />
+          {(() => { const ind = INDUSTRIES.find((x) => x.guide === post.slug); return ind && (
+            <p className="rounded-2xl border border-card-line bg-white px-5 py-4 text-[16px]">
+              <strong>Worked example:</strong> <a href={`/for/${ind.slug}`}>see how HeyWorkBot would work for {ind.example.role}</a>.
+            </p>); })()}
+          <p className="text-[16px]">New to AI? <a href="/ai-cheat-sheet">Get the free one-page cheat sheet</a>.</p>
           <JoinPanel />
         </article>
         <nav aria-labelledby="more" className="mt-14 border-t border-rule pt-8">

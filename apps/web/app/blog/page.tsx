@@ -24,6 +24,10 @@ export default function Blog() {
         <span className="text-[13px] font-semibold uppercase tracking-[0.08em] text-green">Guides</span>
         <h1 className="mt-3 mb-3 max-w-[760px] text-[40px] font-bold leading-[1.1] tracking-[-0.03em] text-ink">Guides for people who&apos;d rather be doing the work</h1>
         <p className="m-0 max-w-[680px] text-[19px] text-body">Practical, plain-English help with enquiries, bookings and follow-ups for sole traders and small teams in the UK.</p>
+        <a href="/ai-cheat-sheet" className="mt-8 flex max-w-[760px] flex-wrap items-center justify-between gap-3 rounded-2xl bg-ink px-6 py-5 text-white no-underline hover:text-white">
+          <span><strong className="block text-[19px]">Free: how to use AI in your business, on one page</strong><span className="text-[15px] text-on-dark">What to hand over, what to keep, five prompts to copy.</span></span>
+          <span className="rounded-[10px] bg-mint px-4 py-2.5 font-semibold text-ink">Get the cheat sheet</span>
+        </a>
         <ul className="mt-10 grid list-none grid-cols-[repeat(auto-fit,minmax(min(340px,100%),1fr))] gap-4 p-0">
           {POSTS.map((p) => (
             <li key={p.slug}>
