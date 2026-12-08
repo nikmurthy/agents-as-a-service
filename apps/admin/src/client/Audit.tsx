@@ -4,7 +4,7 @@ import { get, put } from "../api";
 import { useBiz } from "../ctx";
 import { Icon } from "../icons";
 import { ErrorNote, Loading, useAction, useLoad } from "../ui";
-import { WHO, dayLabel, download, hhmm } from "./words";
+import { WHO, WROTE, WROTE_SHORT, dayLabel, download, hhmm } from "./words";
 
 // Everything that happened, in plain words, newest first: who did it (you, WorkBot, a customer) and why.
 // Search and filter it, open any job's trail, or export it.
@@ -22,6 +22,7 @@ export function Audit() {
   const [switched, setSwitched] = useState<Record<string, string>>({});
   const feed = useLoad(() => get(`/businesses/${id}/feed?limit=${PAGE}${before ? `&before=${before}` : ""}`), [id, before]);
   const summary = useLoad(() => get(`/businesses/${id}`), [id]);
+  const wrote = useLoad(() => get(`/businesses/${id}/authorship?days=30`), [id]);
   const a = useAction();
   const all: any[] = [...older, ...(feed.data?.items ?? [])];
   const words = q.trim().toLowerCase();
@@ -32,8 +33,8 @@ export function Audit() {
     setSwitched({ ...switched, [cat]: r.message }); feed.reload();
   });
   const exportCsv = () => download(`heyworkbot-audit-${new Date().toISOString().slice(0, 10)}.csv`, [
-    "when,who,what,why",
-    ...items.map((e) => [new Date(e.at).toISOString(), WHO[e.who] ?? e.who, e.text, e.why ?? ""].map((v) => `"${String(v).replace(/"/g, '""')}"`).join(",")),
+    "when,who,what,written by,why",
+    ...items.map((e) => [new Date(e.at).toISOString(), WHO[e.who] ?? e.who, e.text, e.authorship ? WROTE[e.authorship] : "", e.why ?? ""].map((v) => `"${String(v).replace(/"/g, '""')}"`).join(",")),
   ].join("\n"), "text/csv");
 
   return (
@@ -52,6 +53,17 @@ export function Audit() {
         </div>
       )}
       {week && <p className="muted small cstrip-note">The last 7 days.</p>}
+
+      {wrote.data && (wrote.data.agent + wrote.data.agentEdited + wrote.data.human + wrote.data.auto > 0) && (<>
+        <h2 className="clabel">Who wrote what was sent</h2>
+        <div className="cstrip" aria-label="Who wrote what was sent, the last 30 days">
+          <div><strong>{wrote.data.agent}</strong><span>WorkBot, approved as written</span></div>
+          <div><strong>{wrote.data.agentEdited}</strong><span>WorkBot's draft, edited{wrote.data.typicalEditPct != null ? ` (about ${wrote.data.typicalEditPct}% changed)` : ""}</span></div>
+          <div><strong>{wrote.data.human}</strong><span>Written by a person</span></div>
+          <div><strong>{wrote.data.auto}</strong><span>Sent automatically</span></div>
+        </div>
+        <p className="muted small cstrip-note">The last 30 days. Every message sent records who wrote it and who approved it, and that record stays when the wording is deleted under your data settings.</p>
+      </>)}
 
       <div className="cfilters">
         <label className="csearch"><Icon name="search" size={18} /><span className="sr-only">Search</span>
@@ -75,6 +87,7 @@ export function Audit() {
                   <span className="ctime">{hhmm(e.at)}</span>
                   <span className="ctext">{e.text}{e.why && <span className="muted small cwhy">Why: {e.why}</span>}</span>
                   <span className={`tag ${e.who}`}>{WHO[e.who] ?? e.who}</span>
+                  {e.authorship && <span className={`tag wrote ${e.authorship}`} title={WROTE[e.authorship]}>{WROTE_SHORT[e.authorship]}</span>}
                 </>
               );
               return (

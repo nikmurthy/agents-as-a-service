@@ -23,7 +23,7 @@ export function ClientShell({ me }: { me: Me }) {
   const waiting: number = biz.data?.numbers?.drafts_waiting ?? 0;
   const links: [string, string, IconName][] = [["", "Inbox", "inbox"], ["bookings", "Diary", "calendar"], ["audit", "Audit", "list"], ["setup", "Set-up", "gear"]];
   // Set-up covers the pages it links to, so it stays lit on them.
-  const setupPages = /\/(setup|settings|flows|connections|people|data)(\/|$)/.test(pathname);
+  const setupPages = /\/(setup|goals|settings|flows|connections|people|data)(\/|$)/.test(pathname);
   const lit = (to: string) => ({ isActive }: { isActive: boolean }) =>
     (to === "setup" ? isActive || setupPages : to === "" ? isActive || /\/inbox(\/|$)/.test(pathname) : isActive) ? "active" : "";
   return (

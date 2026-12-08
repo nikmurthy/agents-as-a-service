@@ -412,6 +412,23 @@ test("AI models: only the team chooses which provider runs each agent, for every
   assert.deepEqual((await api("admin", "GET", "/platform/agent-models", undefined, "aal2")).json.overrides, []);
 });
 
+test("goals and who-wrote-what: owners set goals, staff can only look, another business can't see them", async () => {
+  const path = `/businesses/${A}/goals`;
+  assert.equal((await api("staffA", "POST", path, { kind: "revenue", title: "More", target: 100 })).status, 403);
+  assert.equal((await api("ownerB", "GET", path)).status, 404);
+  assert.equal((await api("ownerA", "POST", path, { kind: "nope", title: "x", target: 1 })).status, 400);
+  const made = await api("ownerA", "POST", path, { kind: "fewer_tickets", title: "Fewer messages needing me", target: 10 });
+  assert.equal(made.status, 201);
+  const list = (await api("staffA", "GET", path)).json;
+  assert.ok(list.kinds.some((k: any) => k.id === "revenue"));
+  assert.equal(list.goals[0].title, "Fewer messages needing me");
+  assert.equal(list.goals[0].better, "down");
+  assert.ok("agentEdited" in list.authorship);
+  assert.equal((await api("ownerA", "PUT", `${path}/${made.json.id}`, { status: "archived" })).status, 200);
+  assert.equal((await api("ownerB", "PUT", `/businesses/${B}/goals/${made.json.id}`, { status: "active" })).status, 404, "B can't reach A's goal");
+  assert.equal((await api("ownerA", "GET", `/businesses/${A}/authorship?days=7`)).json.days, 7);
+});
+
 test("flows: owners set each step's choices and automation; staff can look; other businesses can't", async () => {
   const flows = (await api("staffA", "GET", `/businesses/${A}/flows`)).json;
   assert.equal(flows.canManage, false);

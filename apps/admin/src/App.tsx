@@ -25,6 +25,7 @@ import { Today } from "./client/Today";
 import { Trail } from "./client/Trail";
 import { Audit } from "./client/Audit";
 import { SetUp } from "./client/SetUp";
+import { Goals } from "./client/Goals";
 
 export interface Me {
   email: string;
@@ -151,6 +152,7 @@ function Signed() {
           {client && <>
             <Route path="audit" element={<Audit />} />
             <Route path="setup" element={<SetUp />} />
+            <Route path="goals" element={<Goals />} />
           </>}
           <Route path="settings" element={<Settings />} />
           <Route path="flows" element={<Flows />} />

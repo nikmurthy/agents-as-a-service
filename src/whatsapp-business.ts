@@ -76,8 +76,8 @@ export async function ownerReplied(tenantId: string, e: WaEcho): Promise<void> {
     if (await one(db, "select 1 from messages where channel = 'whatsapp' and channel_message_id = $1", [e.id])) return; // seen it, or we sent it
     if (await one(db, "select 1 from outbox where provider_message_id = $1", [e.id])) return;
     await db.query(
-      `insert into messages (tenant_id, conversation_id, direction, channel, channel_message_id, body, from_name, received_at)
-       values (app_current_tenant(), $1, 'out', 'whatsapp', $2, $3, 'owner', $4)`,
+      `insert into messages (tenant_id, conversation_id, direction, channel, channel_message_id, body, from_name, received_at, authorship)
+       values (app_current_tenant(), $1, 'out', 'whatsapp', $2, $3, 'owner', $4, 'human')`,
       [conv.id, e.id, e.type === "text" ? (e.text ?? "") : `[${e.type} sent from the WhatsApp Business app]`,
        new Date(Number(e.timestamp) * 1000 || Date.now()).toISOString()]);
     const dropped = await dropPendingDrafts(db, "d.conversation_id = $1", conv.id);

@@ -5,6 +5,9 @@ export const BY: Record<string, string> = { whatsapp: "WhatsApp", email: "email"
 export const KIND: Record<string, string> = {
   answer_question: "Enquiry", offer_times: "Offering times", confirm_booking: "Booking", quote_followup: "Quote follow-up", feedback_request: "Feedback",
 };
+/** Who wrote something that was sent. */
+export const WROTE: Record<string, string> = { agent: "Written by WorkBot", agent_edited: "WorkBot's draft, edited by a person", human: "Written by a person", auto: "Sent automatically by WorkBot" };
+export const WROTE_SHORT: Record<string, string> = { agent: "As written", agent_edited: "Edited", human: "Own words", auto: "Automatic" };
 export const WHO: Record<string, string> = { you: "You", assistant: "WorkBot", customer: "Customer", platform: "HeyWorkBot" };
 
 /** "07:42" in the business's own clock. */

@@ -1,6 +1,7 @@
 import { one, withTenantSession } from "./db.js";
 import { clients } from "./integrations/index.js";
 import { buildEmail } from "./integrations/google.js";
+import { authorshipOf } from "./authorship.js";
 import { dmSender, getConnection, googleToken, microsoftToken, tenantWaSender } from "./connections.js";
 import { audit } from "./audit.js";
 
@@ -36,10 +37,14 @@ export async function sendOutbox(tenantId: string, draftId: string, attempt = 1,
       await db.query("update outbox set status = $2, provider_message_id = $3, sent_at = now(), attempts = attempts + 1 where id = $1", [ob.id, status, providerId ?? null]);
       await db.query("update drafts set status = $2 where id = $1", [draftId, status]);
       // Only what actually went goes in the thread. Wording for the owner to send stays on its card.
+      // Who wrote it is recorded with what was sent (and in the audit trail), for full traceability.
+      const who = authorshipOf(d);
       if (status === "sent") await db.query(
-        "insert into messages (tenant_id, conversation_id, direction, channel, channel_message_id, body, received_at) values (app_current_tenant(), $1, 'out', $2, $3, $4, now())",
-        [d.conversation_id, d.reply_route, providerId ?? null, d.body]);
-      await audit(db, { tenantId, actor: "system", action: `reply.${status}`, entity: "draft", entityId: draftId, detail: { route: d.reply_route } });
+        `insert into messages (tenant_id, conversation_id, direction, channel, channel_message_id, body, received_at, authorship, draft_id, approved_by, edit_ratio)
+         values (app_current_tenant(), $1, 'out', $2, $3, $4, now(), $5, $6, $7, $8)`,
+        [d.conversation_id, d.reply_route, providerId ?? null, d.body, who.authorship, draftId, who.authorship === "auto" ? null : d.decided_by, who.editRatio]);
+      await audit(db, { tenantId, actor: "system", action: `reply.${status}`, entity: "draft", entityId: draftId,
+        detail: { route: d.reply_route, authorship: who.authorship, ...(who.editRatio ? { editedPct: Math.round(who.editRatio * 100) } : {}) } });
     };
 
     if (to && (await one(db, "select 1 from suppression where value = $1", [to]))) return fail("this person has opted out of messages");
