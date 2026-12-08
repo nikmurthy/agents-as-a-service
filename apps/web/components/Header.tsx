@@ -6,6 +6,7 @@ export function Header() {
     <header className="flex flex-wrap items-center justify-between gap-3 py-6">
       <Wordmark />
       <nav aria-label="Main" className="flex flex-wrap items-center gap-x-6 gap-y-3 text-[15px]">
+        <a href="/our-story" className="text-nav no-underline">Our story</a>
         <a href="/app/" className="text-nav no-underline">Sign in</a>
         <a href="/#join" className="rounded-[10px] bg-ink px-[18px] py-3 font-semibold text-white no-underline">
           Try 5 enquiries free
