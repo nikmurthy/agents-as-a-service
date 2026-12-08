@@ -1,9 +1,9 @@
 import { Header } from "@/components/Header";
 import { Hero } from "@/components/Hero";
 import { ChatDemo } from "@/components/ChatDemo";
-import { Outcomes } from "@/components/Outcomes";
-import { Trust } from "@/components/Trust";
-import { AuditTrail } from "@/components/AuditTrail";
+import { WhyNow } from "@/components/WhyNow";
+import { Worries } from "@/components/Worries";
+import { WorksWith } from "@/components/WorksWith";
 import { FinalCta } from "@/components/FinalCta";
 import { Footer } from "@/components/Footer";
 import { JsonLd, ORG } from "@/components/JsonLd";
@@ -32,10 +32,10 @@ export default function Home() {
       <Header />
       <main id="main">
         <Hero />
+        <WhyNow />
+        <Worries />
         <ChatDemo />
-        <Outcomes />
-        <AuditTrail />
-        <Trust />
+        <WorksWith />
         <FinalCta />
       </main>
       <Footer />

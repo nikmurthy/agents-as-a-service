@@ -9,7 +9,7 @@ export function Hero() {
         You do the work. So who&apos;s answering your messages?
       </h1>
       <p className="m-0 max-w-[620px] text-[19px] leading-normal text-body">
-        HeyWorkBot is the AI front office for your business. It answers enquiries, books visits and follows up, the way you would. And it checks with you before anything goes out.
+        HeyWorkBot answers your enquiries, books visits and follows up, the way you would. You check every reply before it goes.
       </p>
       <WaitlistForm tone="light" id="join" />
       <span className="text-[14px] text-muted">Your first 5 enquiries are on us. No card needed.</span>

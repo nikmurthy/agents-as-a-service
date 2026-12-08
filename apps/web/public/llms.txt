@@ -14,7 +14,7 @@ Key facts:
 
 ## Pages
 
-- [Home](https://heyworkbot.com/): what WorkBot does, an example morning, the audit trail, and sign-up for 5 free enquiries
+- [Home](https://heyworkbot.com/): why now, common worries about AI and how WorkBot handles them, an example morning, what it works with, and sign-up for 5 free enquiries
 - [Pricing](https://heyworkbot.com/pricing): two plans, first 5 enquiries free
 - [Questions and answers](https://heyworkbot.com/faq): what it is, channels, approvals, bookings, price, data and GDPR
 - [Privacy notice](https://heyworkbot.com/privacy)
