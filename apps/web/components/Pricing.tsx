@@ -10,7 +10,7 @@ export function Pricing() {
       <div className="flex flex-col gap-2">
         <h1 className="m-0 text-[36px] font-bold tracking-[-0.03em] md:text-[48px]">Pricing</h1>
         <p className="m-0 text-[17px] text-body">
-          You pay for enquiries: one whole conversation with a customer, start to finish, however many messages it takes. Your first 5 are free. Everything&apos;s included: the AI, your channels and the audit trail.
+          You pay for enquiries: one whole conversation with a customer, start to finish, however many messages it takes. Everything&apos;s included: the AI, your channels and the audit trail.
         </p>
       </div>
       <div className="grid grid-cols-[repeat(auto-fit,minmax(min(300px,100%),1fr))] gap-5">
@@ -26,6 +26,10 @@ export function Pricing() {
           </div>
         ))}
       </div>
+      <p className="m-0 rounded-xl border border-card-line bg-white px-5 py-4 text-[15px] text-body">
+        <strong className="text-ink">Try it free for 2 weeks.</strong> We set your business up with you first, and the 2 weeks start from then. No card needed.
+        <span className="mt-1 block text-[13px] text-muted">The trial covers up to 20 enquiries, and ends early if you reach 20. Afterwards, choose a plan to carry on; if you don&apos;t, WorkBot stops and nothing is charged.</span>
+      </p>
       <p className="m-0 text-[15px] text-body">Larger firm, or have your own AI account? <a href="/#join" className="text-green">Sign up</a> and we&apos;ll talk. Questions first? <a href="/faq" className="text-green">Read the answers</a>.</p>
     </section>
   );

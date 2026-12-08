@@ -39,7 +39,7 @@ export const FAQ: FaqGroup[] = [
       {
         q: "Can I use HeyWorkBot now?",
         a: [
-          "HeyWorkBot is opening to businesses in stages. Sign up at heyworkbot.com for 5 free enquiries and we'll get you started.",
+          "HeyWorkBot is opening to businesses in stages. Sign up at heyworkbot.com for a 2-week free trial. We set each business up personally, so we'll be in touch to get you started.",
         ],
       },
     ],
@@ -100,8 +100,15 @@ export const FAQ: FaqGroup[] = [
       {
         q: "How much does HeyWorkBot cost?",
         a: [
-          "Two plans, both plus VAT: Starter is £49 a month for up to 40 enquiries, and Busy is £99 a month for up to 100 enquiries. Extra enquiries are £1 each. Your first 5 enquiries are free, with no card needed.",
+          "Two plans, both plus VAT: Starter is £49 a month for up to 40 enquiries, and Busy is £99 a month for up to 100 enquiries. Extra enquiries are £1 each. There's a 2-week free trial first, up to 20 enquiries, with no card needed. The 2 weeks start once you're set up.",
           "Everything is included: the AI, your channels and the audit trail. You don't need your own AI account. See heyworkbot.com/pricing.",
+        ],
+      },
+      {
+        q: "How does the free trial work?",
+        a: [
+          "You get 2 weeks free, with no card needed. We set your business up with you first, so WorkBot knows your prices, hours and tone, and the 2 weeks start from then.",
+          "The trial covers up to 20 enquiries. If you reach 20 before the 2 weeks are up, the trial ends there. At the end you choose a plan to carry on. If you don't, WorkBot stops and you're not charged anything.",
         ],
       },
       {

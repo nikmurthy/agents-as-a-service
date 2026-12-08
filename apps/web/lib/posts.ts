@@ -53,7 +53,7 @@ export const POSTS: Post[] = [
       { h2: "6. Hand the routine replies to an assistant" },
       { p: "Once your answers, prices and rules are written down, routine replies don't need you to type them. A human or AI assistant can draft them in your style, and you check and send. The safe way to do this is to keep approval in your hands at first, and only let replies go automatically once you've seen enough of them to trust them." },
       { h2: "How HeyWorkBot helps" },
-      { p: "HeyWorkBot reads enquiries from email, WhatsApp, your website and lead sites, writes a reply in your tone from your prices and rules, and waits for your OK. It can offer real free times from your calendar and chase quotes that go quiet. Complaints and anything unusual come straight to you. Plans start at £49 a month plus VAT, and your first 5 enquiries are free." },
+      { p: "HeyWorkBot reads enquiries from email, WhatsApp, your website and lead sites, writes a reply in your tone from your prices and rules, and waits for your OK. It can offer real free times from your calendar and chase quotes that go quiet. Complaints and anything unusual come straight to you. Plans start at £49 a month plus VAT, and there's a 2-week free trial." },
     ],
   },
   {

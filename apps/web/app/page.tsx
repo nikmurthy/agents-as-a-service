@@ -20,8 +20,8 @@ const product = {
   audience: { "@type": "BusinessAudience", name: "Sole traders and small service businesses in the UK" },
   publisher: ORG,
   offers: [
-    { "@type": "Offer", name: "Starter", price: "49", priceCurrency: "GBP", description: "Up to 40 enquiries a month, plus VAT. Extra enquiries £1 each. First 5 enquiries free." },
-    { "@type": "Offer", name: "Busy", price: "99", priceCurrency: "GBP", description: "Up to 100 enquiries a month, plus VAT. Extra enquiries £1 each. First 5 enquiries free." },
+    { "@type": "Offer", name: "Starter", price: "49", priceCurrency: "GBP", description: "Up to 40 enquiries a month, plus VAT. Extra enquiries £1 each. 2-week free trial (up to 20 enquiries)." },
+    { "@type": "Offer", name: "Busy", price: "99", priceCurrency: "GBP", description: "Up to 100 enquiries a month, plus VAT. Extra enquiries £1 each. 2-week free trial (up to 20 enquiries)." },
   ],
 };
 
