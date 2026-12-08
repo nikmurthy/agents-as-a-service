@@ -71,7 +71,7 @@ const limitOf = (c: Context, def = 50, max = 200) => Math.min(Math.max(Number(c.
 admin.get("/me", (c) => {
   const a = c.get("access");
   return c.json({
-    email: a.email, isAdmin: a.isAdmin, adminNeedsTwoFactor: a.adminPendingMfa,
+    email: a.email, isAdmin: a.isAdmin, adminNeedsTwoFactor: a.needsTwoFactor, needsTwoFactor: a.needsTwoFactor,
     businesses: a.memberships.map((m) => ({ id: m.tenantId, name: m.name, slug: m.slug, status: m.status, role: m.role })),
   });
 });

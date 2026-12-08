@@ -51,14 +51,25 @@ export const taskList: TaskList = {
 
   /** Data retention: remove message text after each business's retention period (default 365 days). */
   retention: async () => {
-    const tenants = await withAdmin((db) => many<{ id: string; days: number }>(db, "select id, coalesce((settings->>'retentionDays')::int, 365) as days from tenants"));
+    const tenants = await withAdmin((db) => many<{ id: string; days: number; sensitive: number }>(db,
+      `select id, coalesce((settings->>'retentionDays')::int, 365) as days,
+              least(coalesce((settings->>'sensitiveRetentionDays')::int, 90), coalesce((settings->>'retentionDays')::int, 365)) as sensitive from tenants`));
+    const GONE = "[removed under retention policy]";
     for (const t of tenants) {
       await withTenant(t.id, async (db) => {
         const r = await db.query(
           "update messages set body = null, structured = null, attachments = null, subject = null where body is not null and received_at < now() - make_interval(days => $1)", [t.days]);
         const d = await db.query(
-          "update drafts set body = '[removed under retention policy]', original_body = '[removed under retention policy]' where created_at < now() - make_interval(days => $1) and body <> '[removed under retention policy]'", [t.days]);
-        if (r.rowCount || d.rowCount) await audit(db, { tenantId: t.id, actor: "system", action: "retention.applied", detail: { messages: r.rowCount, drafts: d.rowCount, days: t.days } });
+          "update drafts set body = $2, original_body = $2 where created_at < now() - make_interval(days => $1) and body <> $2", [t.days, GONE]);
+        // Health details and anything about a child go sooner, with the replies in those conversations.
+        const sr = await db.query(
+          `update messages set body = null, structured = null, attachments = null, subject = null
+           where body is not null and received_at < now() - make_interval(days => $1) and data_tags && array['health', 'child']`, [t.sensitive]);
+        const sd = await db.query(
+          `update drafts set body = $2, original_body = $2 where body <> $2 and created_at < now() - make_interval(days => $1)
+             and conversation_id in (select conversation_id from messages where data_tags && array['health', 'child'])`, [t.sensitive, GONE]);
+        if (r.rowCount || d.rowCount || sr.rowCount || sd.rowCount) await audit(db, { tenantId: t.id, actor: "system", action: "retention.applied",
+          detail: { messages: (r.rowCount ?? 0) + (sr.rowCount ?? 0), drafts: (d.rowCount ?? 0) + (sd.rowCount ?? 0), days: t.days, sensitiveDays: t.sensitive } });
       });
     }
   },

@@ -12,6 +12,7 @@ import { audit } from "../audit.js";
 import { isNewLead, recordLead, suggestForLead } from "../leads.js";
 import { approveOrAsk, categorise, queueNext } from "../automation.js";
 import { BookingSystemError } from "../integrations/booking.js";
+import { personalDataInReply } from "../privacy.js";
 import { leadPushFor, queueLeadPush } from "../lead-push.js";
 
 export interface BookingConfig { mode?: "owner" | "link"; system?: string; link?: string }
@@ -129,6 +130,7 @@ export async function answerEnquiry(tenantId: string, messageId: string, now = n
 
       const attention = mustEscalate ? `Needs you: ${triage.reason}`
         : booking?.problem ? `Needs you: the customer picked a time but the booking couldn't be made. ${booking.problem}`
+        : personalDataInReply(draft.replyText) ? `Check personal details: ${personalDataInReply(draft.replyText)}`
         : !passed ? `Check carefully: ${review.issues.join(" ") || "reviewer score low"}`
         : draft.needsHumanBeforeSending || triage.needsHuman ? "Agent asked you to check this one." : null;
 

@@ -270,7 +270,7 @@ function TwoFactor({ onDone }: { onDone: () => void }) {
         <div className="auth-head">
           <span className="mono">Step 2 of 2</span>
           <h1>Two-factor check</h1>
-          <p>{verified ? "Enter the 6-digit code from your authenticator app." : "Team accounts need a code from an authenticator app. Set one up once, then use it each time you sign in."}</p>
+          <p>{verified ? "Enter the 6-digit code from your authenticator app." : "To keep your customers' details safe, every account needs a code from an authenticator app (such as Google Authenticator or Microsoft Authenticator). Set one up once, then use it each time you sign in."}</p>
         </div>
         {!verified && !enrol && <button type="button" className="primary" onClick={() => run(async () => setEnrol(await auth.enrolFactor()))}>Set up authenticator</button>}
         {enrol && (<>

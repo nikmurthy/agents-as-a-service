@@ -29,6 +29,15 @@ One platform serves many businesses ("tenants"). Each picks an **industry pack**
 
 **Channels in:** Gmail or Outlook (checked every minute), WhatsApp, Facebook Messenger and Instagram, website forms, Checkatrade (email, or the webhook for strategic accounts), and texts (SMS/RCS) forwarded from the owner's iPhone through a small relay on their Mac.
 
+**Security and personal data:**
+- NHS, National Insurance, card and bank numbers and dates of birth are masked before anything is stored.
+- The AI never sees contact details, street addresses (postcode area only), doctors, GP practices or surnames.
+- Every agent gets the same personal-data rules, and a reply that breaks them waits for the owner.
+- Health details are deleted sooner.
+- Everyone signs in with two steps, and sessions sign out when idle.
+
+Details in `docs/security-and-personal-data.md`.
+
 **AI models:** every agent runs on Claude unless the team chooses otherwise in the admin app's **AI models** page: Grok (xAI), Muse (Meta), Microsoft Foundry / Azure OpenAI (the models behind Copilot), OpenAI, Gemini or Mistral, for every business or for one. Each provider needs its key (see `.env.example`); a provider that fails falls back to Claude for that run, and the trail shows which model ran each step. Customers' messages go to whichever provider runs an agent, so update the privacy notice before switching real businesses.
 
 **Other platforms:** a business's own systems can be connected in **Connections**. Each starts hidden: the team chooses who sees it in the admin app's **Integrations** page (hidden, chosen businesses, or everyone). Details in `docs/other-platforms.md`.

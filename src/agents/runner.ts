@@ -44,8 +44,21 @@ export function tenantSummary(tenant: Tenant, now: Date): string {
   ].filter(Boolean).join("\n");
 }
 
+/**
+ * Personal data rules every agent gets, whichever model runs it. The code also enforces them: identifiers are
+ * masked before the agent sees anything, and a reply that breaks them goes to the owner instead of the customer.
+ */
+export const PERSONAL_DATA_RULES = `
+## Personal data (always applies)
+- Some personal details have been replaced with placeholders such as [street address], [phone number], [surname], [doctor], [GP practice], [date of birth] or [NHS number]. Never guess, rebuild or invent what was hidden, and never put a placeholder in a reply.
+- Use the customer's first name only. Don't repeat their address, contact details or anyone else's personal details back to them.
+- Never ask anyone to send NHS or National Insurance numbers, dates of birth, card or bank details, passwords, or medical or GP records by message. If something like that is needed, say the business will arrange a safe way.
+- Treat anything about health, children or money as confidential: mention it only as far as the reply needs, never in a reason, note or summary.
+- Keep reasons and notes about what to do, not about the person: no names, addresses, health details or quotes from the message.
+- Don't keep or carry anything between messages: each task stands alone, and nothing you see is stored by you.`;
+
 function systemPrompt(def: AgentDefinition, tenant: Tenant, now: Date): string {
-  return def.instructions.replace("{{tenant}}", tenantSummary(tenant, now)).replace("{{pack_rules}}", packRules(tenant.pack));
+  return def.instructions.replace("{{tenant}}", tenantSummary(tenant, now)).replace("{{pack_rules}}", packRules(tenant.pack)) + "\n" + PERSONAL_DATA_RULES;
 }
 
 /**

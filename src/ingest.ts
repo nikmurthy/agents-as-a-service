@@ -1,7 +1,7 @@
 import type { Db } from "./db.js";
 import { one, withTenant } from "./db.js";
 import type { InboundMessage } from "./types.js";
-import { tagData } from "./privacy.js";
+import { maskIdentifiers, tagData } from "./privacy.js";
 import { audit } from "./audit.js";
 import { enqueue } from "./jobs/queue.js";
 
@@ -20,12 +20,18 @@ export async function ingest(tenantId: string, m: InboundMessage): Promise<strin
     if (await one(db, "select 1 from contacts where id = $1 and ignored_at is not null", [contactId])) return undefined;
     const conversationId = await openConversation(db, contactId, m);
     const tags = tagData(m, tenant!.pack);
+    // Identifiers nobody needs us to keep (NHS, National Insurance, card or bank numbers, dates of birth, record
+    // numbers) are masked before anything is stored, so they're never in the database, a backup or the AI.
+    const text = maskIdentifiers(m.text);
+    const subject = m.subject == null ? null : maskIdentifiers(m.subject);
+    const structured = m.structured ? Object.fromEntries(Object.entries(m.structured).map(([k, v]) => [k, maskIdentifiers(String(v))])) : null;
+    const masked = text !== m.text || subject !== (m.subject ?? null) || JSON.stringify(structured) !== JSON.stringify(m.structured ?? null);
     const row = await one<{ id: string }>(db,
       `insert into messages (tenant_id, conversation_id, direction, channel, channel_message_id, subject, body, structured, attachments, from_name, data_tags, received_at)
        values (app_current_tenant(), $1, 'in', $2, $3, $4, $5, $6, $7, $8, $9, $10) returning id`,
-      [conversationId, m.channel, m.channelMessageId, m.subject ?? null, m.text, m.structured ?? null,
+      [conversationId, m.channel, m.channelMessageId, subject, text, structured,
        m.attachments ? JSON.stringify(m.attachments) : null, m.from.name ?? null, tags, m.receivedAt]);
-    await audit(db, { tenantId, actor: "system", action: "message.received", entity: "message", entityId: row!.id, detail: { channel: m.channel, tags } });
+    await audit(db, { tenantId, actor: "system", action: "message.received", entity: "message", entityId: row!.id, detail: { channel: m.channel, tags, ...(masked ? { identifiersRemoved: true } : {}) } });
     return row!.id;
   });
   if (messageId) await enqueue("process_inbound", { tenantId, messageId }, { jobKey: `inbound:${messageId}` });
