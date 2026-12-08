@@ -9,7 +9,7 @@ export function Header() {
         <a href="/our-story" className="text-nav no-underline">Our story</a>
         <a href="/app/" className="text-nav no-underline">Sign in</a>
         <a href="/#join" className="rounded-[10px] bg-ink px-[18px] py-3 font-semibold text-white no-underline">
-          Try 5 enquiries free
+          Try free for 2 weeks
         </a>
       </nav>
     </header>

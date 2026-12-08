@@ -12,7 +12,7 @@ export function Hero() {
         HeyWorkBot answers your enquiries, books visits and follows up, the way you would. You check every reply before it goes.
       </p>
       <WaitlistForm tone="light" id="join" />
-      <span className="text-[14px] text-muted">Your first 5 enquiries are on us. No card needed.</span>
+      <span className="text-[13px] text-muted">2 weeks free, up to 20 enquiries. We&apos;ll help you set up. No card needed.</span>
     </section>
   );
 }

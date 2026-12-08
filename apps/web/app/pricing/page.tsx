@@ -7,7 +7,7 @@ import { FinalCta } from "@/components/FinalCta";
 // Prices live on their own page (linked from the footer and the FAQ), so the home page leads with the free start.
 export const metadata: Metadata = {
   title: "Pricing",
-  description: "HeyWorkBot pricing: Starter £49 a month for up to 40 enquiries, Busy £99 a month for up to 100, plus VAT. Your first 5 enquiries are free.",
+  description: "HeyWorkBot pricing: Starter £49 a month for up to 40 enquiries, Busy £99 a month for up to 100, plus VAT. Try it free for 2 weeks (up to 20 enquiries).",
   alternates: { canonical: "/pricing" },
 };
 
