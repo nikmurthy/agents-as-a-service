@@ -17,7 +17,7 @@ import { DataRequests } from "./pages/DataRequests";
 import { Agents } from "./pages/Agents";
 import { Platform } from "./pages/Platform";
 import { Integrations } from "./pages/Integrations";
-import { AiModels } from "./pages/AiModels";
+import { Signups } from "./pages/Signups";
 import { WorkforceMap } from "./pages/Map";
 import { panel, panelUrl } from "./panel";
 import { ClientShell } from "./client/ClientShell";
@@ -142,7 +142,8 @@ function Signed() {
           <Route path="agents" element={<Agents />} />
           <Route path="platform" element={<Platform />} />
           <Route path="integrations" element={<Integrations />} />
-          <Route path="ai-models" element={<AiModels />} />
+          <Route path="ai-models" element={<Navigate to="/agents" replace />} />
+          <Route path="signups" element={<Signups />} />
           <Route path="map" element={<WorkforceMap />} />
         </>}
         <Route path="b/:id" element={<BusinessFrame me={me} />}>
@@ -205,10 +206,10 @@ function Shell({ me }: { me: Me }) {
         {team && (
           <nav className="side-nav" aria-label="Team">
             <NavLink to="/" end><Icon name="briefcase" size={20} />Businesses</NavLink>
+            <NavLink to="/signups"><Icon name="people" size={20} />Sign-ups</NavLink>
             <NavLink to="/map"><Icon name="map" size={20} />Map</NavLink>
-            <NavLink to="/agents"><Icon name="bot" size={20} />Agents</NavLink>
+            <NavLink to="/agents"><Icon name="bot" size={20} />Agents and AI</NavLink>
             <NavLink to="/integrations"><Icon name="link" size={20} />Integrations</NavLink>
-            <NavLink to="/ai-models"><Icon name="flow" size={20} />AI models</NavLink>
             <NavLink to="/platform"><Icon name="key" size={20} />Keys</NavLink>
           </nav>
         )}
