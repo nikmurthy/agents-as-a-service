@@ -51,7 +51,7 @@ export function Today() {
         </div>
       )}
 
-      <div className="cgroup">
+      <div className="cgroup" data-tour="needs-ok">
         <h2 className="clabel">Needs your OK{waiting.length ? ` · ${waiting.length}` : ""}</h2>
         {note && <Offer note={note} canManage={canManage} setNote={setNote} />}
         <ErrorNote message={queue.error} />
@@ -60,7 +60,7 @@ export function Today() {
         {waiting.map((d) => <NeedsOk key={d.id} d={d} onDone={after} />)}
       </div>
 
-      <div className="cgroup">
+      <div className="cgroup" data-tour="done">
         <div className="clabel-row"><h2 className="clabel">Done for you</h2><Link to={`/b/${id}/audit`} className="small">See everything in Audit</Link></div>
         <ErrorNote message={feed.error} />
         {feed.data && !done.length && <p className="muted small">Nothing yet today. Each thing WorkBot does shows up here.</p>}
