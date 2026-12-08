@@ -163,7 +163,7 @@ The whole app uses the Atkinson Hyperlegible font (made for low-vision readers),
 
 Changes arrive as pull requests. To release one:
 1. Merge the pull request.
-2. Run **Migrate production** (Actions tab → Run workflow). It applies new database migrations and publishes new agent versions.
+2. **Deploy production** now runs **Migrate production** first (new database migrations and agent versions), so one run does both. Migrate production can still be run on its own.
 3. Run **Deploy production**. It copies secrets from Bitwarden into Fly, deploys, and checks `/health`.
 
 ## Release history
