@@ -36,8 +36,8 @@ export function JoinPanel() {
   return (
     <aside className="on-dark mt-12 flex flex-col items-start gap-3 rounded-3xl bg-ink px-6 py-8 text-white sm:px-8">
       <p className="m-0 text-[24px] font-bold leading-tight tracking-[-0.02em]">Let WorkBot answer. You stay in charge.</p>
-      <p className="m-0 text-[16px] text-on-dark">From £49 a month plus VAT. First five jobs free, no card needed.</p>
-      <a href="/#join" className="mt-2 rounded-[10px] bg-mint px-[18px] py-3 font-semibold text-ink no-underline hover:text-ink">Join the waitlist</a>
+      <p className="m-0 text-[16px] text-on-dark">Your first 5 enquiries are free. No card needed.</p>
+      <a href="/#join" className="mt-2 rounded-[10px] bg-mint px-[18px] py-3 font-semibold text-ink no-underline hover:text-ink">Get 5 free enquiries</a>
     </aside>
   );
 }

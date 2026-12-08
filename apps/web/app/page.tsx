@@ -4,7 +4,6 @@ import { ChatDemo } from "@/components/ChatDemo";
 import { Outcomes } from "@/components/Outcomes";
 import { Trust } from "@/components/Trust";
 import { AuditTrail } from "@/components/AuditTrail";
-import { Pricing } from "@/components/Pricing";
 import { FinalCta } from "@/components/FinalCta";
 import { Footer } from "@/components/Footer";
 import { JsonLd, ORG } from "@/components/JsonLd";
@@ -21,8 +20,8 @@ const product = {
   audience: { "@type": "BusinessAudience", name: "Sole traders and small service businesses in the UK" },
   publisher: ORG,
   offers: [
-    { "@type": "Offer", name: "Starter", price: "49", priceCurrency: "GBP", description: "Up to 40 jobs a month, plus VAT. Extra jobs £1 each. First five jobs free." },
-    { "@type": "Offer", name: "Busy", price: "99", priceCurrency: "GBP", description: "Up to 100 jobs a month, plus VAT. Extra jobs £1 each. First five jobs free." },
+    { "@type": "Offer", name: "Starter", price: "49", priceCurrency: "GBP", description: "Up to 40 enquiries a month, plus VAT. Extra enquiries £1 each. First 5 enquiries free." },
+    { "@type": "Offer", name: "Busy", price: "99", priceCurrency: "GBP", description: "Up to 100 enquiries a month, plus VAT. Extra enquiries £1 each. First 5 enquiries free." },
   ],
 };
 
@@ -37,7 +36,6 @@ export default function Home() {
         <Outcomes />
         <AuditTrail />
         <Trust />
-        <Pricing />
         <FinalCta />
       </main>
       <Footer />

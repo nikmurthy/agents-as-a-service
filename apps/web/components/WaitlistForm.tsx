@@ -11,7 +11,7 @@ const PROBLEMS = {
   error: "Sorry, that didn't go through. Please try again in a moment.",
 };
 
-const SHARE_TEXT = "Thought of you: HeyWorkBot answers customer enquiries the way you would, and checks in with you on anything tricky. There's a waitlist:";
+const SHARE_TEXT = "Thought of you: HeyWorkBot answers customer enquiries the way you would, and checks in with you on anything tricky. The first 5 enquiries are free:";
 
 /** heyworkbot.com, tagged so sign-ups from a shared link show up as "share" in the waitlist and visit counts. */
 function shareUrl(via: "whatsapp" | "link") {
@@ -47,7 +47,7 @@ function ShareLinks({ dark }: { dark: boolean }) {
 }
 
 /**
- * One of the two "Join the waitlist" forms. "light" sits on the page background, "dark" on the ink panel.
+ * One of the two sign-up forms ("Get 5 free enquiries"; still the waitlist underneath). "light" sits on the page background, "dark" on the ink panel.
  * After joining, a thank-you replaces the form (and gets focus, so screen readers announce it).
  */
 export function WaitlistForm({ tone, id }: { tone: "light" | "dark"; id?: string }) {
@@ -80,9 +80,9 @@ export function WaitlistForm({ tone, id }: { tone: "light" | "dark"; id?: string
     return (
       <div id={id} ref={thanks} tabIndex={-1} role="status"
         className={`flex max-w-[540px] flex-col gap-1.5 rounded-[10px] px-5 py-4 ${dark ? "bg-white/10 text-white" : "border border-card-line bg-white text-ink"}`}>
-        <p className="m-0 text-[18px] font-semibold">Thanks, you&apos;re on the list.</p>
+        <p className="m-0 text-[18px] font-semibold">You&apos;re signed up for 5 free enquiries.</p>
         <p className={`m-0 text-[15px] leading-normal ${dark ? "text-on-dark" : "text-body"}`}>
-          We&apos;ll email you when HeyWorkBot is ready for you. If you&apos;d already signed up, you&apos;re still on it, so there&apos;s nothing else to do.
+          We&apos;re setting businesses up one at a time, so we&apos;ll email you to get started. If you&apos;d already signed up, you&apos;re still on the list: there&apos;s nothing else to do.
         </p>
         <ShareLinks dark={dark} />
       </div>
@@ -104,7 +104,7 @@ export function WaitlistForm({ tone, id }: { tone: "light" | "dark"; id?: string
         <input name="company" tabIndex={-1} autoComplete="off" aria-hidden="true" className="absolute -left-[9999px] h-px w-px opacity-0" />
         <button type="submit" disabled={sending}
           className={`h-[52px] cursor-pointer rounded-[10px] border-0 px-[22px] text-[16px] disabled:cursor-wait disabled:opacity-80 ${dark ? "bg-mint font-bold text-ink" : "bg-green font-semibold text-white"}`}>
-          {sending ? "Joining…" : "Join the waitlist"}
+          {sending ? "Signing you up…" : "Get 5 free enquiries"}
         </button>
       </form>
       <div id={noteId} className="flex flex-col gap-2">

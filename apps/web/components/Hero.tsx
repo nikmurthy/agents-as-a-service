@@ -12,7 +12,7 @@ export function Hero() {
         HeyWorkBot is the AI front office for your business. It answers enquiries, books visits and follows up, the way you would. And it checks with you before anything goes out.
       </p>
       <WaitlistForm tone="light" id="join" />
-      <span className="text-[14px] text-muted">First five jobs free. No card needed.</span>
+      <span className="text-[14px] text-muted">Your first 5 enquiries are on us. No card needed.</span>
     </section>
   );
 }

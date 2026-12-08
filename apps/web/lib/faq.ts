@@ -39,7 +39,7 @@ export const FAQ: FaqGroup[] = [
       {
         q: "Can I use HeyWorkBot now?",
         a: [
-          "HeyWorkBot is opening to businesses in stages. Join the waitlist at heyworkbot.com and you'll hear when there's a place. Your first five jobs are free.",
+          "HeyWorkBot is opening to businesses in stages. Sign up at heyworkbot.com for 5 free enquiries and we'll get you started.",
         ],
       },
     ],
@@ -100,14 +100,14 @@ export const FAQ: FaqGroup[] = [
       {
         q: "How much does HeyWorkBot cost?",
         a: [
-          "Two plans, both plus VAT: Starter is £49 a month for up to 40 jobs, and Busy is £99 a month for up to 100 jobs. Extra jobs are £1 each. Your first five jobs are free, with no card needed.",
-          "Everything is included: the AI, your channels and the audit trail. You don't need your own AI account.",
+          "Two plans, both plus VAT: Starter is £49 a month for up to 40 enquiries, and Busy is £99 a month for up to 100 enquiries. Extra enquiries are £1 each. Your first 5 enquiries are free, with no card needed.",
+          "Everything is included: the AI, your channels and the audit trail. You don't need your own AI account. See heyworkbot.com/pricing.",
         ],
       },
       {
-        q: "What counts as a job?",
+        q: "What counts as an enquiry?",
         a: [
-          "One whole enquiry conversation, from the first message to the end, however many messages go back and forth.",
+          "One whole conversation with a customer, from their first message to the end, however many messages go back and forth. A follow-up on the same conversation doesn't count as a new enquiry.",
         ],
       },
       {

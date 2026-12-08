@@ -9,12 +9,13 @@ Key facts:
 - Control: replies wait for the owner's OK by default. Once the owner has approved several replies of one kind without changes, HeyWorkBot may offer to send that kind automatically, with spot checks. Complaints, emergencies, health questions and new directory leads always go to the owner.
 - Bookings: offers up to three real free times from Google Calendar and books the one the customer picks, or sends the owner's own booking link (e.g. Cliniko, Halaxy, Fresha, Calendly).
 - Data: stored in London. Message text is processed by Anthropic's Claude to write replies (possibly in the US, under UK GDPR transfer safeguards; not used for training). Email addresses and phone numbers are removed before anything reaches the AI. Export or erase one person's data on request.
-- Price: Starter £49/month for up to 40 jobs; Busy £99/month for up to 100 jobs; £1 per extra job; plus VAT. A job is one whole enquiry conversation. First five jobs free, no card needed. No AI account needed.
-- Status: opening to businesses in stages; join the waitlist at https://heyworkbot.com/#join
+- Price: Starter £49/month for up to 40 enquiries; Busy £99/month for up to 100 enquiries; £1 per extra enquiry; plus VAT. An enquiry is one whole conversation with a customer. First 5 enquiries free, no card needed. No AI account needed. Details: https://heyworkbot.com/pricing
+- Status: opening to businesses in stages; sign up for 5 free enquiries at https://heyworkbot.com/#join
 
 ## Pages
 
-- [Home](https://heyworkbot.com/): what WorkBot does, the audit trail, the four promises and prices
+- [Home](https://heyworkbot.com/): what WorkBot does, an example morning, the audit trail, and sign-up for 5 free enquiries
+- [Pricing](https://heyworkbot.com/pricing): two plans, first 5 enquiries free
 - [Questions and answers](https://heyworkbot.com/faq): what it is, channels, approvals, bookings, price, data and GDPR
 - [Privacy notice](https://heyworkbot.com/privacy)
 
