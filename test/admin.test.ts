@@ -487,7 +487,7 @@ test("flows: owners set each step's choices and automation; staff can look; othe
   const flows = (await api("staffA", "GET", `/businesses/${A}/flows`)).json;
   assert.equal(flows.canManage, false);
   assert.equal(flows.learnAfter, 5, "default: offer after 5 unchanged approvals");
-  assert.deepEqual(flows.kinds.map((k: any) => k.key), ["answer_question", "offer_times", "confirm_booking", "quote_followup", "feedback_request"]);
+  assert.deepEqual(flows.kinds.map((k: any) => k.key), ["answer_question", "offer_times", "confirm_booking", "quote_followup", "feedback_request", "rebooking_reminder", "win_back"]);
   assert.equal((await api("staffA", "PUT", `/businesses/${A}/flows/ask_feedback`, { enabled: true })).status, 403);
 
   const fb = await api("ownerA", "PUT", `/businesses/${A}/flows/ask_feedback`, { enabled: true, config: { afterDays: 2, reviewLink: "https://g.page/r/abc/review" } });
