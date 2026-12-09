@@ -93,7 +93,8 @@ function heldWhy(r: any, name: string, tz: string): string | undefined {
   }
 }
 
-const COS_NAME: Record<string, string> = { morning_brief: "the morning brief", competitor_watch: "competitor watch", research: "a research question", reviews: "reviews and mentions" };
+const COS_NAME: Record<string, string> = { morning_brief: "your morning heads-up", competitor_watch: "your competitor check", research: "the answer to your question", reviews: "your reviews check" };
+const COS_KIND_ADDED: Record<string, string> = { morning_brief: "a morning heads-up", competitor_watch: "keep tabs on competitors", research: "look something up", reviews: "check my reviews" };
 const SYSTEM: Record<string, string> = { cliniko: "Cliniko", halaxy: "Halaxy", calendly: "Calendly", jobber: "Jobber", workable: "Workable" };
 
 /** One audit row as a sentence. Unknown actions are left out rather than shown as jargon. */
@@ -121,12 +122,12 @@ export function describe(r: any, tz: string): FeedItem | undefined {
     case "run.ignored":
       return item("assistant", "A message was set aside as spam or a personal chat. Nothing was sent.");
     case "cos.report_ready":
-      return item("assistant", `Your chief of staff finished: ${COS_NAME[r.detail?.kind] ?? "a report"}.`, r.detail?.searches ? `It ran ${r.detail.searches} web searches.` : undefined);
+      return item("assistant", `Heads-up: ${COS_NAME[r.detail?.kind] ?? "a report"} is ready.`, r.detail?.searches ? `It ran ${r.detail.searches} web searches.` : undefined);
     case "cos.failed":
-      return item("assistant", `Your chief of staff couldn't finish: ${COS_NAME[r.detail?.kind] ?? "a report"}. It'll try again next time.`);
-    case "cos.enabled": return item("platform", "The HeyWorkBot team switched on your chief of staff.");
-    case "cos.disabled": return item("platform", "The HeyWorkBot team switched off your chief of staff.");
-    case "cos.job_added": return item("you", `${you} set up a chief of staff job: ${COS_NAME[r.detail?.kind] ?? "a job"}.`);
+      return item("assistant", `Heads-up: WorkBot couldn't finish ${COS_NAME[r.detail?.kind] ?? "a report"}. It'll try again next time.`);
+    case "cos.enabled": return item("platform", "The HeyWorkBot team switched on Heads-up.");
+    case "cos.disabled": return item("platform", "The HeyWorkBot team switched off Heads-up.");
+    case "cos.job_added": return item("you", `${you} added to Heads-up: ${COS_KIND_ADDED[r.detail?.kind] ?? "a new check"}.`);
     case "run.observed":
       return item("assistant", "Watch mode: worked out what I'd have done with a message, and why. Nothing was sent or held.");
     case "run.skipped":

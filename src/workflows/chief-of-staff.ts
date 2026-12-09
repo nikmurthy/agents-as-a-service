@@ -21,10 +21,10 @@ import { addDaysLocal, isoWeekday, localToUtc, utcToLocal } from "../time.js";
 
 export type CosKind = "morning_brief" | "competitor_watch" | "research" | "reviews";
 export const COS_KINDS: Record<CosKind, { name: string; line: string; usesSearch: boolean; schedule: "daily" | "weekly" | "once" }> = {
-  morning_brief: { name: "Morning brief", line: "Each morning: what came in, what's waiting for you, today's diary, your goals, and what the team found.", usesSearch: false, schedule: "daily" },
-  competitor_watch: { name: "Competitor watch", line: "Each week: your competitors' prices, offers and reviews, and what's changed.", usesSearch: true, schedule: "weekly" },
-  research: { name: "Research question", line: "A one-off question about your market, answered with sources.", usesSearch: true, schedule: "once" },
-  reviews: { name: "Reviews and mentions", line: "Each week: new reviews and mentions of your business, with replies you could post.", usesSearch: true, schedule: "weekly" },
+  morning_brief: { name: "Morning heads-up", line: "Every morning at 6: what came in overnight, what needs you today, your diary and your goals.", usesSearch: false, schedule: "daily" },
+  competitor_watch: { name: "Keep tabs on competitors", line: "Every Monday: what your competitors charge, any offers, their reviews, and what's changed.", usesSearch: true, schedule: "weekly" },
+  research: { name: "Look something up for me", line: "A one-off question, answered with links to where it found things.", usesSearch: true, schedule: "once" },
+  reviews: { name: "Check my reviews", line: "Every Monday: new reviews and mentions of your business, with a reply you could post.", usesSearch: true, schedule: "weekly" },
 };
 
 export const DEFAULT_MONTHLY_SEARCHES = 200;
@@ -71,13 +71,13 @@ export async function runCosJob(tenantId: string, jobId: string, now = new Date(
     };
 
     if (!(await useCaseEnabled(db, "chief_of_staff"))) {
-      await finish({ status: "skipped", error: "The chief of staff is switched off for this business." }, "cos.skipped");
+      await finish({ status: "skipped", error: "Heads-up is switched off for this business." }, "cos.skipped");
       return reportId;
     }
     const { used, cap } = await searchBudget(db);
     const maxSearches = COS_KINDS[kind].usesSearch ? Math.min(8, cap - used) : 0;
     if (COS_KINDS[kind].usesSearch && maxSearches <= 0) {
-      await finish({ status: "skipped", error: `This month's ${cap} web searches are used up. It'll run again next month, or the team can raise the limit.` }, "cos.skipped");
+      await finish({ status: "skipped", error: `This month's ${cap} web searches are used up, so online checks pause until next month. The HeyWorkBot team can raise the limit.` }, "cos.skipped");
       return reportId;
     }
 

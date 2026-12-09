@@ -252,7 +252,7 @@ admin.post("/businesses/:id/cos/jobs", async (c) => {
   if (b.kind === "research" && !b.brief.question) throw new HTTPException(400, { message: "Write the question you'd like answered" });
   const schedule = b.schedule ?? COS_KINDS[b.kind].schedule;
   const job = await withTenant(tenantId, async (db) => {
-    if (!(await one(db, "select 1 from tenant_use_cases where use_case = 'chief_of_staff' and enabled"))) throw new HTTPException(403, { message: "The chief of staff isn't switched on for this business yet" });
+    if (!(await one(db, "select 1 from tenant_use_cases where use_case = 'chief_of_staff' and enabled"))) throw new HTTPException(403, { message: "Heads-up isn't switched on for this business yet" });
     const tz = (await loadTenant(db, tenantId)).settings.timezone;
     const j = await one<{ id: string }>(db,
       `insert into cos_jobs (tenant_id, kind, title, brief, schedule, next_run_at, created_by) values (app_current_tenant(), $1, $2, $3, $4, $5, $6) returning id`,

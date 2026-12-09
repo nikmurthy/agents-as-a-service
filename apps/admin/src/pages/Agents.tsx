@@ -35,13 +35,13 @@ const ABOUT: Record<string, { name: string; job: string; does: string[]; never: 
     never: ["Sees live enquiries", "Writes or sends anything"],
   },
   chief_of_staff: {
-    name: "Chief of staff",
+    name: "Chief of staff (Heads-up)",
     job: "Writes the owner's morning brief from what the other agents did and what's coming up.",
     does: ["Lists what's waiting for the owner, today's diary and how the goals are going", "Pulls in what the research jobs found"],
     never: ["Contacts customers", "Sees message text, email addresses or phone numbers (it gets counts and short facts)"],
   },
   researcher: {
-    name: "Researcher",
+    name: "Researcher (Heads-up)",
     job: "Looks into competitors, prices, reviews and mentions on the web for the owner.",
     does: ["Searches the web (capped each month per business)", "Gives a source for every finding (findings without one are dropped)", "Suggests review replies for the owner to post themselves"],
     never: ["Contacts customers or posts anything", "Invents reviews or claims nobody else does something without searching"],
