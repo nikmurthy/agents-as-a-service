@@ -15,7 +15,7 @@ Test a change to an agent on real enquiries before publishing it (edit config/ag
   npm run prod:learning -- test --all --by "Charlotte"                   every active business
   options: --version 1.4.0          test a published version instead of the file
            --model claude-sonnet-5-5 [--provider anthropic]   try a different model
-           --limit 50               how many recent decided replies (default 50)
+           --limit 20               how many recent decided replies (default 10, at least 5 needed)
            --out report.json        save the full report (ids and scores; add --show to include the new replies)
 
 Export judged replies as training data (JSON lines, personal details masked):

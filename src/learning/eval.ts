@@ -71,7 +71,9 @@ export interface EvalReport {
   results: CaseResult[];
 }
 
-export const MIN_CASES = 10;
+/** Small businesses decide few replies: test on the latest 10 at most, and accept as few as 5. */
+export const MIN_CASES = 5;
+export const DEFAULT_CASES = 10;
 
 /** Code decides a pass: the grader thinks the owner would send it, the facts are right, and it doesn't reply where it shouldn't. */
 export const passes = (g: Grade) => g.wouldApprove && g.factsOk && !g.shouldNotReply;
@@ -133,7 +135,7 @@ export async function evaluateTenant(tenantId: string, agentKey: string, opts: E
     const candidate = opts.candidate ?? configAgents().find((a) => a.id === agentKey)!;
     const grader = agents.grader ?? configAgents().find((a) => a.id === "grader")!;
     const choice = opts.choice ?? builtIn(candidate);
-    const cases = await evalCases(db, opts.limit ?? 50);
+    const cases = await evalCases(db, opts.limit ?? DEFAULT_CASES);
     const events: RunEvent[] = [];
     const results: CaseResult[] = [];
 

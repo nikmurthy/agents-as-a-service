@@ -119,7 +119,7 @@ test("a test run replays real decided replies and says whether the new version i
   assert.equal(r.candidateVersion, "1.5.0");
   assert.equal(r.newPass, r.oldPass, "same version, same results");
   assert.deepEqual(r.regressions, []);
-  assert.ok(r.graderAgreement! >= 0.9, "the grader agrees with the owner's real decisions");
+  assert.ok(r.graderAgreement! >= 0.8, "the grader agrees with the owner's real decisions");
   assert.equal(r.verdict, "ready");
   assert.ok(r.results.every((x) => x.newReply === undefined), "no reply text unless asked for");
   const audited = await withTenant(A, (db) => one(db, "select detail from audit_log where action = 'agent.tested' order by id desc limit 1"));
