@@ -18,6 +18,9 @@ import { Agents } from "./pages/Agents";
 import { Platform } from "./pages/Platform";
 import { Integrations } from "./pages/Integrations";
 import { Signups } from "./pages/Signups";
+import { TeamReports } from "./pages/TeamReports";
+import { Reports } from "./client/Reports";
+import { Canvas } from "./client/Canvas";
 import { WorkforceMap } from "./pages/Map";
 import { panel, panelUrl } from "./panel";
 import { ClientShell } from "./client/ClientShell";
@@ -144,6 +147,7 @@ function Signed() {
           <Route path="integrations" element={<Integrations />} />
           <Route path="ai-models" element={<Navigate to="/agents" replace />} />
           <Route path="signups" element={<Signups />} />
+          <Route path="reports" element={<TeamReports />} />
           <Route path="map" element={<WorkforceMap />} />
         </>}
         <Route path="b/:id" element={<BusinessFrame me={me} />}>
@@ -154,9 +158,11 @@ function Signed() {
             <Route path="audit" element={<Audit />} />
             <Route path="setup" element={<SetUp />} />
             <Route path="goals" element={<Goals />} />
+            <Route path="reports" element={<Reports />} />
           </>}
           <Route path="settings" element={<Settings />} />
           <Route path="flows" element={<Flows />} />
+          <Route path="canvas" element={<Canvas />} />
           <Route path="use-cases" element={<Navigate to="../flows" replace />} />
           <Route path="connections" element={<Connections />} />
           <Route path="people" element={<People />} />
@@ -207,6 +213,7 @@ function Shell({ me }: { me: Me }) {
           <nav className="side-nav" aria-label="Team">
             <NavLink to="/" end><Icon name="briefcase" size={20} />Businesses</NavLink>
             <NavLink to="/signups"><Icon name="people" size={20} />Sign-ups</NavLink>
+            <NavLink to="/reports"><Icon name="sort" size={20} />Reports</NavLink>
             <NavLink to="/map"><Icon name="map" size={20} />Map</NavLink>
             <NavLink to="/agents"><Icon name="bot" size={20} />Agents and AI</NavLink>
             <NavLink to="/integrations"><Icon name="link" size={20} />Integrations</NavLink>

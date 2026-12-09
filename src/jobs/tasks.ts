@@ -68,6 +68,8 @@ export const taskList: TaskList = {
         const sd = await db.query(
           `update drafts set body = $2, original_body = $2 where body <> $2 and created_at < now() - make_interval(days => $1)
              and conversation_id in (select conversation_id from messages where data_tags && array['health', 'child'])`, [t.sensitive, GONE]);
+        // Watch-mode previews are only for building trust: kept 30 days at most (sooner if the retention period is shorter).
+        await db.query("delete from observations where created_at < now() - make_interval(days => least($1::int, 30))", [t.sensitive]);
         if (r.rowCount || d.rowCount || sr.rowCount || sd.rowCount) await audit(db, { tenantId: t.id, actor: "system", action: "retention.applied",
           detail: { messages: (r.rowCount ?? 0) + (sr.rowCount ?? 0), drafts: (d.rowCount ?? 0) + (sd.rowCount ?? 0), days: t.days, sensitiveDays: t.sensitive } });
       });

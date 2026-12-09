@@ -1,5 +1,6 @@
 import type { Db } from "../db.js";
-import { one, withTenantSession } from "../db.js";
+import { one, withTenant, withTenantSession } from "../db.js";
+import { simulate } from "./try-enquiry.js";
 import type { BookingResult, DraftResult, ReplyRoute, ReviewResult, RunEvent, Tenant, TriageResult } from "../types.js";
 import { loadTenant, useCaseEnabled } from "../tenants.js";
 import { loadAgents } from "../agents/registry.js";
@@ -34,11 +35,26 @@ const ESCALATE_INTENTS = new Set(["emergency", "complaint", "clinical_question"]
  */
 export async function answerEnquiry(tenantId: string, messageId: string, now = new Date()): Promise<void> {
   const pushes: { connId: string; conversationId: string }[] = [];
+  let watch: { conversationId: string; known: boolean; view: ReturnType<typeof modelView>; route: string } | undefined;
   await withTenantSession(tenantId, async (db) => {
     if (!(await useCaseEnabled(db, "answer_enquiries"))) return;
     if (await one(db, "select 1 from runs where message_id = $1 and status = 'done'", [messageId])) return; // already handled
 
     const tenant = await loadTenant(db, tenantId);
+    if (tenant.status === "watching") {
+      // Watch mode: nothing is drafted for sending, held or sent. After this transaction, a dry run shows what
+      // WorkBot would have done and why (observe, below).
+      const m = await one(db,
+        `select m.channel, m.received_at, m.from_name, m.subject, m.body, m.structured, m.attachments, m.conversation_id, ct.name as contact_name,
+                exists (select 1 from messages p where p.conversation_id = m.conversation_id and p.id <> m.id) as known
+         from messages m join conversations c on c.id = m.conversation_id join contacts ct on ct.id = c.contact_id where m.id = $1`, [messageId]);
+      await db.query("insert into runs (tenant_id, message_id, use_case, status, outcome, outcome_reason, finished_at) values (app_current_tenant(), $1, 'answer_enquiries', 'done', 'skipped', 'Watch mode', now())",
+        [messageId]);
+      if (m) watch = { conversationId: m.conversation_id, known: m.known,
+        view: modelView({ channel: m.channel, receivedAt: m.received_at.toISOString(), fromName: m.from_name ?? m.contact_name, subject: m.subject, text: m.body ?? "", structured: m.structured, attachments: m.attachments }),
+        route: m.channel === "whatsapp" ? "whatsapp" : ["facebook", "instagram", "messenger"].includes(m.channel) ? m.channel : "email" };
+      return;
+    }
     if (tenant.status !== "active") {
       // Onboarding or paused: keep the message, don't act on it.
       await db.query("insert into runs (tenant_id, message_id, use_case, status, outcome, outcome_reason, finished_at) values (app_current_tenant(), $1, 'answer_enquiries', 'done', 'skipped', $2, now())",
@@ -149,6 +165,19 @@ export async function answerEnquiry(tenantId: string, messageId: string, now = n
     }
   });
   for (const p of pushes) await queueLeadPush(tenantId, p.connId, p.conversationId);
+  if (watch) await observe(tenantId, messageId, watch, now);
+}
+
+/** Watch mode: work out what WorkBot would have done with a real message, and keep it for the owner to read. */
+async function observe(tenantId: string, messageId: string, w: { conversationId: string; known: boolean; view: ReturnType<typeof modelView>; route: string }, now: Date) {
+  const r = await simulate(tenantId, { view: w.view, route: w.route, knownCustomer: w.known }, now);
+  await withTenant(tenantId, async (db) => {
+    const saved = await one<{ id: string }>(db,
+      `insert into observations (tenant_id, message_id, conversation_id, steps, reply, route, review) values (app_current_tenant(), $1, $2, $3, $4, $5, $6)
+       on conflict (message_id) do nothing returning id`,
+      [messageId, w.conversationId, JSON.stringify(r.steps), r.reply ?? null, r.route, r.review ? JSON.stringify(r.review) : null]);
+    if (saved) await audit(db, { tenantId, actor: "system", action: "run.observed", entity: "observation", entityId: saved.id });
+  });
 }
 
 /** Turns the booking agent's decision into diary changes, after checking it against the real diary. */

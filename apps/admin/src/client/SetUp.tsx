@@ -1,18 +1,16 @@
 import { Link } from "react-router-dom";
-import { put } from "../api";
 import { useBiz } from "../ctx";
 import { Icon, type IconName } from "../icons";
-import { ErrorNote, useAction } from "../ui";
 import { SetupChecklist } from "../pages/Setup";
+import { ModeCard } from "./Mode";
 
 // Everything you set once, in one place: how WorkBot replies, your details, connections, people, data.
 export function SetUp() {
-  const { id, business, canManage, isAdmin } = useBiz();
-  const pause = useAction();
-  const paused = business.status === "paused";
+  const { id, canManage } = useBiz();
   const places: [string, string, string, IconName, boolean?][] = [
     ["goals", "Goals", "What you want WorkBot to help with, and how this month is going.", "star"],
     ["flows", "How WorkBot works", "What it does with each message, what you approve, and Try it.", "flow"],
+    ["canvas", "Canvas", "See the steps as boxes, drag them around, and add or remove the extra ones.", "map"],
     ["settings", "Your business", "Name, sign-off, services and prices, hours, area, how you sound.", "pen"],
     ["connections", "Connections", "Email, calendar, WhatsApp, your website form, Checkatrade and other systems you use.", "link"],
     ["people", "People", "Who can approve replies, and their WhatsApp numbers.", "people"],
@@ -32,26 +30,7 @@ export function SetUp() {
         ))}
       </div>
 
-      {business.status === "onboarding" && (
-        <div className="ccard">
-          <h2>Switch on</h2>
-          <p className="muted">Nothing is written for customers until this business is switched on.</p>
-          <ErrorNote message={pause.error} />
-          {isAdmin
-            ? <button className="primary" disabled={pause.busy} onClick={() => pause.run(async () => { await put(`/businesses/${id}/status`, { status: "active" }); location.reload(); })}>Switch on</button>
-            : <p className="note">The HeyWorkBot team switches new businesses on once the list above is done.</p>}
-        </div>
-      )}
-      {canManage && (business.status === "active" || paused) && (
-        <div className="ccard">
-          <h2>{paused ? "WorkBot is paused" : "Pause WorkBot"}</h2>
-          <p className="muted">{paused ? "Messages are being kept, but no replies are written. Nothing is lost." : "Stops writing replies, for a holiday or a busy spell. Messages are kept and nothing is lost."}</p>
-          <ErrorNote message={pause.error} />
-          <button className={paused ? "primary" : ""} disabled={pause.busy} onClick={() => pause.run(async () => { await put(`/businesses/${id}/status`, { status: paused ? "active" : "paused" }); location.reload(); })}>
-            {paused ? "Resume" : "Pause"}
-          </button>
-        </div>
-      )}
+      <ModeCard />
     </section>
   );
 }

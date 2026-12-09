@@ -72,6 +72,6 @@ export async function addWebhook(tenantId: string, kind: HookKind, label?: strin
   return `${env.publicBaseUrl}/webhooks/${HOOK_PATH[kind]}/${token}`;
 }
 
-export async function setTenantStatus(tenantId: string, status: "active" | "paused") {
+export async function setTenantStatus(tenantId: string, status: "watching" | "active" | "paused") {
   await withAdmin((db) => db.query("update tenants set status = $2 where id = $1", [tenantId, status]));
 }

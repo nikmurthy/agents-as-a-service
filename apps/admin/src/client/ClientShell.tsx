@@ -12,7 +12,7 @@ import { startTour, tourSeen } from "./tour";
 // The client panel's frame (heyworkbot.com/app). Four places only: Inbox, Diary, Audit, Set-up.
 // On a computer they sit in a light sidebar; on a phone, in a bar at the bottom within thumb reach.
 
-const STATUS_WORDS: Record<string, string> = { active: "Answering customers", paused: "Paused", onboarding: "Setting up", closed: "Closed" };
+const STATUS_WORDS: Record<string, string> = { watching: "Watch only", active: "Answering customers", paused: "Paused", onboarding: "Setting up", closed: "Closed" };
 
 export function ClientShell({ me }: { me: Me }) {
   const auth = useAuth();
@@ -23,9 +23,9 @@ export function ClientShell({ me }: { me: Me }) {
   const mine = me.businesses.find((b) => b.id === id);
   const business = biz.data?.business ?? (mine ? { name: mine.name, status: mine.status } : undefined);
   const waiting: number = biz.data?.numbers?.drafts_waiting ?? 0;
-  const links: [string, string, IconName][] = [["", "Inbox", "inbox"], ["bookings", "Diary", "calendar"], ["audit", "Audit", "list"], ["setup", "Set-up", "gear"]];
+  const links: [string, string, IconName][] = [["", "Inbox", "inbox"], ["bookings", "Diary", "calendar"], ["reports", "Reports", "sort"], ["audit", "Audit", "list"], ["setup", "Set-up", "gear"]];
   // Set-up covers the pages it links to, so it stays lit on them.
-  const setupPages = /\/(setup|goals|settings|flows|connections|people|data)(\/|$)/.test(pathname);
+  const setupPages = /\/(setup|goals|settings|flows|canvas|connections|people|data)(\/|$)/.test(pathname);
   // First visit to a business's Inbox: show the tour once (after the page has drawn).
   const onHome = !!id && pathname.replace(/\/$/, "") === `/b/${id}`;
   useEffect(() => {

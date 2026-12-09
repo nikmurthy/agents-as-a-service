@@ -110,6 +110,8 @@ export function describe(r: any, tz: string): FeedItem | undefined {
       return item("assistant", "A reply is written, flagged for a closer look before it goes.");
     case "run.ignored":
       return item("assistant", "A message was set aside as spam or a personal chat. Nothing was sent.");
+    case "run.observed":
+      return item("assistant", "Watch mode: worked out what I'd have done with a message, and why. Nothing was sent or held.");
     case "run.skipped":
       return item("assistant", "A message was kept but not answered, because the business was paused or still being set up.");
     case "booking.held":
@@ -218,7 +220,7 @@ export function describe(r: any, tz: string): FeedItem | undefined {
       return item("you", `${you} stopped ignoring ${name}.`);
     case "connection.disabled": return item("you", `${you} switched off a connection.`);
     case "tenant.status_changed":
-      return item(r.actor === "system" ? "platform" : "you", `${you} ${r.detail?.to === "paused" ? "paused the business" : r.detail?.to === "active" ? "switched the business on" : "changed the business's status"}.`);
+      return item(r.actor === "system" ? "platform" : "you", `${you} ${r.detail?.to === "paused" ? "paused the business" : r.detail?.to === "active" ? "switched the business on" : r.detail?.to === "watching" ? "switched on watch mode" : "changed the business's status"}.`);
     case "tenant.created": return item("platform", "The business was set up.");
     case "data.exported": return item("you", `${you} exported a person's data.`);
     case "data.erased": return item("you", `${you} erased a person's data.`);
