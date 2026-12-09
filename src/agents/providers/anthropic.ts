@@ -3,7 +3,9 @@ import type { ModelProvider, Turn } from "./types.js";
 
 function toMessages(turns: Turn[]): Anthropic.MessageParam[] {
   return turns.map((t): Anthropic.MessageParam => {
-    if (t.role === "user") return { role: "user", content: t.text };
+    if (t.role === "user") return { role: "user", content: t.images?.length
+      ? [...t.images.map((i) => ({ type: "image" as const, source: { type: "base64" as const, media_type: i.mediaType, data: i.data } })), { type: "text" as const, text: t.text }]
+      : t.text };
     if (t.role === "tool_results") {
       return { role: "user", content: t.results.map((r) => ({ type: "tool_result" as const, tool_use_id: r.id, content: r.content, ...(r.isError ? { is_error: true } : {}) })) };
     }

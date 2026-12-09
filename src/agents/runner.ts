@@ -5,7 +5,7 @@ import { packRules } from "./registry.js";
 import { mockAgent } from "./mock.js";
 import { utcToLocal } from "../time.js";
 import { providers } from "./providers/index.js";
-import type { ToolSpec, Turn } from "./providers/types.js";
+import type { ToolSpec, Turn, TurnImage } from "./providers/types.js";
 import { builtIn, chooseModel, type ModelChoice } from "./model-choice.js";
 
 export { anthropic, setAnthropicClientForTests } from "./anthropic-client.js";
@@ -96,7 +96,10 @@ async function runWith<T>(choice: ModelChoice, def: AgentDefinition, input: unkn
     ...allowed.map((n) => { const d: any = tools[n].definition; return { name: d.name, description: d.description, schema: d.input_schema }; }),
     { name: def.output.name, description: def.output.description, schema: def.output.schema },
   ];
-  const turns: Turn[] = [{ role: "user", text: "Input as JSON:\n\n" + JSON.stringify(input, null, 2) }];
+  // Pictures (e.g. job photos) go to the model as images, not as JSON text.
+  const { attachedImages, ...rest } = (input ?? {}) as { attachedImages?: TurnImage[] };
+  const images = Array.isArray(attachedImages) ? attachedImages : undefined;
+  const turns: Turn[] = [{ role: "user", text: "Input as JSON:\n\n" + JSON.stringify(images ? rest : input, null, 2), ...(images ? { images } : {}) }];
   let inTok = 0, outTok = 0, searches = 0;
   // Web search runs at the provider (Claude), charged per search; maxSearches caps it for one run.
   const webSearch = def.serverTools?.includes("web_search")

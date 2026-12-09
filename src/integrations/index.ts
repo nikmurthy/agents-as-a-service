@@ -10,13 +10,14 @@ import { jobberApi, type JobberClient } from "./jobber.js";
 import { workableApi, type WorkableClient } from "./workable.js";
 import { microsoftGraph, type MicrosoftClient } from "./microsoft.js";
 import { metaDm, type MetaDmClient } from "./meta-dm.js";
+import { googleBusinessRest, type GoogleBusinessClient } from "./google-business.js";
 import { xero, freeagent, quickbooks, type AccountingClient, type AccountingKind } from "./accounting.js";
 
 // One place to swap real clients for fakes (tests) or alternatives (e.g. Microsoft Graph for Outlook later).
 export const clients: {
   google: GoogleClient; whatsapp: WhatsAppClient;
   booking: Record<BookingKind, BookingSystemClient>; jobber: JobberClient; workable: WorkableClient; microsoft: MicrosoftClient; metaDm: MetaDmClient;
-  accounting: Record<AccountingKind, AccountingClient>;
+  accounting: Record<AccountingKind, AccountingClient>; googleBusiness: GoogleBusinessClient;
 } = {
   google: googleRest,
   whatsapp: whatsAppCloud,
@@ -26,4 +27,5 @@ export const clients: {
   microsoft: microsoftGraph,
   metaDm,
   accounting: { xero, freeagent, quickbooks },
+  googleBusiness: googleBusinessRest,
 };

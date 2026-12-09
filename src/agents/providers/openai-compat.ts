@@ -17,7 +17,9 @@ export interface CompatConfig {
 function toMessages(system: string, turns: Turn[]): any[] {
   const out: any[] = [{ role: "system", content: system }];
   for (const t of turns) {
-    if (t.role === "user") out.push({ role: "user", content: t.text });
+    if (t.role === "user") out.push({ role: "user", content: t.images?.length
+      ? [...t.images.map((i) => ({ type: "image_url", image_url: { url: `data:${i.mediaType};base64,${i.data}` } })), { type: "text", text: t.text }]
+      : t.text });
     else if (t.role === "tool_results") for (const r of t.results) out.push({ role: "tool", tool_call_id: r.id, content: r.isError ? `Error: ${r.content}` : r.content });
     else out.push({
       role: "assistant", content: t.text ?? (t.toolUses.length ? null : ""),

@@ -4,8 +4,11 @@
 export interface ToolSpec { name: string; description: string; schema: Record<string, unknown> }
 export interface ToolUse { id: string; name: string; input: any }
 
+/** A picture sent with the first user turn (base64, JPEG/PNG/WebP). */
+export interface TurnImage { mediaType: "image/jpeg" | "image/png" | "image/webp"; data: string }
+
 export type Turn =
-  | { role: "user"; text: string }
+  | { role: "user"; text: string; images?: TurnImage[] }
   | { role: "assistant"; text?: string; toolUses: ToolUse[]; raw?: unknown }   // raw: the provider's own form, replayed as is
   | { role: "tool_results"; results: { id: string; content: string; isError?: boolean }[] };
 

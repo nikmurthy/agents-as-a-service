@@ -221,3 +221,7 @@ details.working dd { margin: 0; color: var(--ink, #0F2A24); }
 .cos-inline { display: flex; gap: .75rem; align-items: center; flex-wrap: wrap; }
 .cos-inline input[type=number] { width: 4.5rem; }
 .modes.two { grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); }
+.cos-photos { display: flex; gap: .75rem; flex-wrap: wrap; margin: .5rem 0; }
+.cos-photos figure { margin: 0; display: flex; flex-direction: column; align-items: flex-start; gap: .25rem; }
+.cos-photos img { width: 96px; height: 96px; object-fit: cover; border-radius: 8px; border: 1px solid #E1E6E2; }
+.cos .pre { white-space: pre-wrap; }

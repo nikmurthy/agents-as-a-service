@@ -15,6 +15,7 @@ export const INTEGRATIONS = [
   { id: "calendly", name: "Calendly", group: "Booking systems", for: "anyone who books calls or appointments" },
   { id: "jobber", name: "Jobber", group: "Job and candidate systems", for: "trades" },
   { id: "workable", name: "Workable", group: "Job and candidate systems", for: "recruitment" },
+  { id: "google_business", name: "Google Business Profile", group: "Reviews", for: "replying to Google reviews" },
   { id: "xero", name: "Xero", group: "Accounting", for: "payment reminders and a weekly money summary" },
   { id: "freeagent", name: "FreeAgent", group: "Accounting", for: "payment reminders and a weekly money summary" },
   { id: "quickbooks", name: "QuickBooks", group: "Accounting", for: "payment reminders and a weekly money summary" },

@@ -68,6 +68,7 @@ export function Connections() {
         </Card>}
         {data.integrations?.workable?.show && <Workable id={id} onDone={reload} hidden={data.integrations.workable.hiddenFromBusiness} />}
         {(["xero", "freeagent", "quickbooks"] as const).some((k) => data.integrations?.[k]?.show) && <Accounting id={id} data={data} />}
+        {data.integrations?.google_business?.show && <GoogleBusiness id={id} data={data} />}
         <Card title="Add a link for a website form, Checkatrade or texts">
           <div className="buttons">
             <button disabled={act.busy} onClick={() => act.run(async () => { await post(`/businesses/${id}/connections/webhook`, { kind: "web_form" }); reload(); })}>Website form</button>
@@ -301,6 +302,23 @@ function Accounting({ id, data }: { id: string; data: any }) {
         ))}
       </div>
       {link && <p>Open this to connect {names[link.kind]}: <code className="wrap">{link.url}</code> <button type="button" onClick={() => navigator.clipboard.writeText(link.url)}>Copy</button></p>}
+      <ErrorNote message={act.error} />
+    </Card>
+  );
+}
+
+/** Google Business Profile, for the marketing assistant: new reviews get a suggested reply. */
+function GoogleBusiness({ id, data }: { id: string; data: any }) {
+  const [url, setUrl] = useState<string>();
+  const act = useAction();
+  return (
+    <Card title="Google Business Profile (reviews)">
+      {data.integrations.google_business.hiddenFromBusiness && <HiddenNote />}
+      <p className="muted">Lets the marketing assistant on Your team see new Google reviews and suggest a reply. Replies are public, so each one waits for your OK unless you choose to let replies to 4 and 5 star reviews go automatically. The owner signs in with the Google account that manages the profile.</p>
+      {data.googleBusinessReady
+        ? <><button disabled={act.busy} onClick={() => act.run(async () => setUrl((await get(`/businesses/${id}/connections/google-business-link`)).url))}>Make a connect link</button>
+            {url && <p><code className="wrap">{url}</code> <button type="button" onClick={() => navigator.clipboard.writeText(url)}>Copy</button></p>}</>
+        : <p className="note">Waiting for Google to approve HeyWorkBot for Business Profile access.</p>}
       <ErrorNote message={act.error} />
     </Card>
   );

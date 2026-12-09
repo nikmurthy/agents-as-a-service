@@ -12,6 +12,7 @@ import { maskForModel } from "../privacy.js";
 import { queueNext, type NextStep } from "../automation.js";
 import { draftRebooking, draftWinback } from "./repeat-work.js";
 import { draftInvoiceReminders, moneySummary } from "../accounting.js";
+import { draftReviewReplies } from "../google-business.js";
 
 /**
  * Chief of staff: back-office jobs the owner sets up once, which run overnight (or when asked) and report back.
@@ -28,7 +29,7 @@ import { draftInvoiceReminders, moneySummary } from "../accounting.js";
 export type CosKind =
   | "morning_brief" | "competitor_watch" | "research" | "reviews"
   | "seasonal_ideas" | "find_work" | "price_check" | "buying" | "hiring" | "funding" | "quote_from_notes"
-  | "rebooking" | "win_back" | "invoice_chasing" | "money_summary";
+  | "rebooking" | "win_back" | "invoice_chasing" | "money_summary" | "google_reviews" | "social_posts";
 export type Member = "office" | "marketing" | "sales" | "bookkeeper" | "buyer" | "recruiter" | "funding";
 type Schedule = "daily" | "weekly" | "monthly" | "once";
 export const COS_KINDS: Record<CosKind, { name: string; line: string; usesSearch: boolean; schedule: Schedule; member: Member }> = {
@@ -43,6 +44,8 @@ export const COS_KINDS: Record<CosKind, { name: string; line: string; usesSearch
   hiring: { name: "Find help", line: "Describe who you need; it drafts the advert and suggests where to post it.", usesSearch: true, schedule: "once", member: "recruiter" },
   rebooking: { name: "Rebooking reminders", line: "Every Monday: customers due their next appointment get a reminder to book.", usesSearch: false, schedule: "weekly", member: "sales" },
   win_back: { name: "Win back quiet customers", line: "On the 1st of each month: a friendly hello to customers you haven't heard from in a while.", usesSearch: false, schedule: "monthly", member: "sales" },
+  google_reviews: { name: "Reply to Google reviews", line: "Every morning: new Google reviews get a suggested reply, waiting for your OK.", usesSearch: false, schedule: "daily", member: "marketing" },
+  social_posts: { name: "Posts from job photos", line: "Send photos of a finished job and get posts for Facebook, Instagram and Google.", usesSearch: false, schedule: "once", member: "marketing" },
   invoice_chasing: { name: "Chase unpaid invoices", line: "Every morning: invoices 7, 14 and 30 days overdue get a polite reminder.", usesSearch: false, schedule: "daily", member: "bookkeeper" },
   money_summary: { name: "Weekly money summary", line: "Every Monday: what came in, what's owed and overdue, and quotes that haven't turned into work.", usesSearch: false, schedule: "weekly", member: "bookkeeper" },
   quote_from_notes: { name: "Turn notes into a quote", line: "Paste your notes from a visit or call; get a draft quote from your price list to check and send.", usesSearch: false, schedule: "once", member: "office" },
@@ -175,6 +178,27 @@ export async function runCosJob(tenantId: string, jobId: string, now = new Date(
       if (kind === "morning_brief") {
         out = await runAgent<any>(agents.chief_of_staff, await briefFacts(db, tenant, now), ctx, events);
         summary = out.headline;
+      } else if (kind === "google_reviews") {
+        if (tenant.status !== "active") {
+          await finish({ status: "skipped", error: "Only runs while WorkBot is on (not in watch mode or paused)." }, "cos.skipped");
+          return reportId;
+        }
+        const r = await draftReviewReplies(db, tenant, agents.review_replier, now, events);
+        if (!r) { await finish({ status: "skipped", error: "Connect your Google Business Profile in Connections first." }, "cos.skipped"); return reportId; }
+        pending.push(...r.next);
+        const auto = r.next.filter((n) => n?.job === "send_outbox").length;
+        out = { made: r.made, forYou: r.forYou, automatic: auto };
+        summary = !r.made ? "No new Google reviews." : `${r.made} new Google review${r.made === 1 ? "" : "s"}: ` +
+          (auto ? `${auto} repl${auto === 1 ? "y" : "ies"} posted automatically, ${r.made - auto} waiting in your Inbox.` : `suggested replies are waiting in your Inbox.`) +
+          (r.forYou ? ` ${r.forYou} need${r.forYou === 1 ? "s" : ""} your eye.` : "");
+        title = "Google reviews";
+      } else if (kind === "social_posts") {
+        // Photos go to the model as images and are deleted straight after, like the notes for a quote.
+        const photos = (Array.isArray(job.brief?.photos) ? job.brief.photos : []).slice(0, 3);
+        out = await runAgent<any>(agents.social_writer, { note: maskForModel(String(job.brief?.note ?? "")), photoCount: photos.length, attachedImages: photos }, ctx, events);
+        summary = out.privacyChecks?.length ? `Ready to copy. Before posting: ${out.privacyChecks.join("; ")}.` : "Posts for Facebook, Instagram and Google, ready to copy.";
+        title = out.title || job.title;
+        await db.query("update cos_jobs set brief = '{}'::jsonb where id = $1", [job.id]);
       } else if (kind === "quote_from_notes") {
         // The notes may name the customer: mask contact details before the model sees them.
         out = await runAgent<any>(agents.quote_writer, { notes: maskForModel(String(job.brief?.notes ?? "")) }, ctx, events);
