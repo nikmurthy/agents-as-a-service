@@ -66,14 +66,15 @@ function systemPrompt(def: AgentDefinition, tenant: Tenant, now: Date): string {
  * The team chooses which provider and model runs each agent (AI models page); if that provider fails, the run
  * falls back once to the agent's own Claude model, so a customer still gets an answer.
  */
-export async function runAgent<T>(def: AgentDefinition, input: unknown, ctx: ToolContext, events: RunEvent[]): Promise<T> {
+export async function runAgent<T>(def: AgentDefinition, input: unknown, ctx: ToolContext, events: RunEvent[], opts: { choice?: ModelChoice } = {}): Promise<T> {
   const started = Date.now();
   if (env.agentMode === "mock") {
     const out = (await mockAgent(def.id, input, ctx)) as T;
     events.push({ step: "agent", agent: def.id, agentVersion: def.version, model: "mock", ms: Date.now() - started });
     return out;
   }
-  const { choice, skipped } = await chooseModel(def, ctx.tenant.id);
+  // A test run (src/learning) can name the model to try; otherwise the team's choice for this agent and business.
+  const { choice, skipped } = opts.choice ? { choice: opts.choice, skipped: undefined } : await chooseModel(def, ctx.tenant.id);
   if (skipped) events.push({ step: "guard", agent: def.id, detail: `model choice skipped: ${skipped}` });
   try {
     return await runWith<T>(choice, def, input, ctx, events, started);

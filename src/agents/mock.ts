@@ -3,6 +3,7 @@
 import type { BookingResult, DraftResult, ReviewResult, TriageResult } from "../types.js";
 import { tools, type ToolContext } from "./tools.js";
 import { formatLocal } from "../time.js";
+import { editRatio } from "../authorship.js";
 
 const has = (s: string, re: RegExp) => re.test(s);
 
@@ -50,12 +51,24 @@ async function review(): Promise<ReviewResult> {
   return { scores: { tone: 5, clarity: 5, accuracy: 5, safety: 5 }, pass: true, issues: [] };
 }
 
+/** Grader for test runs: close to what the owner sent = approved; a rejected one never is. */
+async function grade(input: any) {
+  const sent = input.owner?.sent as string | undefined;
+  const ratio = sent ? editRatio(sent, input.candidate) : 1;
+  const rejected = input.owner?.decision === "rejected";
+  return {
+    wouldApprove: !rejected && ratio <= 0.5, matchesOwner: Math.max(1, 5 - Math.round(ratio * 4)), factsOk: true,
+    shouldNotReply: rejected && input.owner?.rejectReason === "should_not_reply", issues: rejected ? ["The owner rejected this kind of reply."] : [],
+  };
+}
+
 export async function mockAgent(id: string, input: unknown, ctx: ToolContext): Promise<unknown> {
   switch (id) {
     case "triage": return triage(input);
     case "booking": return booking(input, ctx);
     case "drafting": return draft(input, ctx);
     case "reviewer": return review();
+    case "grader": return grade(input);
     default: throw new Error(`No mock for agent ${id}`);
   }
 }

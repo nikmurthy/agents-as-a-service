@@ -32,7 +32,7 @@ export async function erasePerson(tenantId: string, who: { email?: string; phone
     if (!c) return false;
     for (const h of await many(db, "select id from holds where contact_id = $1 and status in ('held', 'confirmed')", [c.id])) await releaseHold(db, h.id, "cancelled");
     await db.query("update messages set body = null, subject = null, structured = null, attachments = null, from_name = null where conversation_id in (select id from conversations where contact_id = $1)", [c.id]);
-    await db.query("update drafts set body = '[erased]', original_body = '[erased]' where conversation_id in (select id from conversations where contact_id = $1)", [c.id]);
+    await db.query("update drafts set body = '[erased]', original_body = '[erased]', agent_input = null where conversation_id in (select id from conversations where contact_id = $1)", [c.id]);
     await db.query("update outbox set body = '[erased]', to_address = null where conversation_id in (select id from conversations where contact_id = $1)", [c.id]);
     await db.query("update conversations set email_thread = null, status = 'closed' where contact_id = $1", [c.id]);
     await db.query("delete from contact_identities where contact_id = $1", [c.id]);

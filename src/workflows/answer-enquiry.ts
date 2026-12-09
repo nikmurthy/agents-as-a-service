@@ -111,14 +111,15 @@ export async function answerEnquiry(tenantId: string, messageId: string, now = n
       events.push({ step: "reply_route", detail: route });
 
       // 4. Draft and independent review
-      const draft = await runAgent<DraftResult>(agents.drafting, {
+      const draftInput = {
         message: view,
         channel: { kind: msg.channel, replyVia: route, replyStyle: ["whatsapp", "checkatrade_message", "sms", "facebook", "instagram"].includes(route) ? "short" : "email" },
         // If the booking system said no, the reply says the owner will confirm the time (and the owner is told why).
         triage, booking: booking && !booking.problem ? { action: booking.action, slots: booking.slots } : undefined, proposedSlots: booking?.slots ?? [],
         bookingPolicy: wantsBooking && (!booking || booking.problem) ? (bookingLink && !booking ? "booking_link" : "owner_arranges") : undefined,
         bookingLink: wantsBooking && !booking ? bookingLink : undefined,
-      }, ctx, events);
+      };
+      const draft = await runAgent<DraftResult>(agents.drafting, draftInput, ctx, events);
       // The link must be in the reply, whatever the agent wrote.
       if (wantsBooking && !booking && bookingLink && !draft.replyText.includes(bookingLink)) {
         draft.replyText = withBookingLink(draft.replyText, bookingLink);
@@ -137,9 +138,10 @@ export async function answerEnquiry(tenantId: string, messageId: string, now = n
       // A new Checkatrade lead needs the owner's decision in Checkatrade, so it is never automated.
       const category = lead ? undefined : categorise(triage, booking, mustEscalate);
       const d = await one<{ id: string }>(db,
-        `insert into drafts (tenant_id, run_id, conversation_id, reply_route, body, original_body, review, needs_attention, attention_reason, category)
-         values (app_current_tenant(), $1, $2, $3, $4, $4, $5, $6, $7, $8) returning id`,
-        [run!.id, msg.conv_id, route, draft.replyText, { ...review, internalNote: draft.internalNote }, !!attention, attention, category ?? null]);
+        `insert into drafts (tenant_id, run_id, conversation_id, reply_route, body, original_body, review, needs_attention, attention_reason, category, agent_input, agent_version)
+         values (app_current_tenant(), $1, $2, $3, $4, $4, $5, $6, $7, $8, $9, $10) returning id`,
+        [run!.id, msg.conv_id, route, draft.replyText, { ...review, internalNote: draft.internalNote }, !!attention, attention, category ?? null,
+         JSON.stringify(draftInput), agents.drafting.version]);  // kept so a new drafting version can be tested on real enquiries (src/learning)
       await finish(mustEscalate ? "escalated" : attention ? "needs_attention" : "ready_for_approval", attention ?? "Draft passed review.", { triage, booking });
       await queueNext(await approveOrAsk(db, tenant, d!.id)); // statements here commit as they run
     } catch (e: any) {

@@ -80,7 +80,7 @@ export function Conversation() {
       <Quote conv={data.conversation} bizId={id} onChange={reload} />
       <JobDone conv={data.conversation} bizId={id} onChange={reload} />
       <Personal conv={data.conversation} bizId={id} onChange={reload} />
-      {cards.map((d: any) => <Draft key={d.id} draft={d} bizId={id} onChange={reload} contact={data.contact} customer={data.conversation.name} leadPending={data.lead?.decision === "pending" && d.kind === "reply"} />)}
+      {cards.map((d: any) => <Draft key={d.id} draft={d} bizId={id} onChange={reload} contact={data.contact} customer={data.conversation.name} leadPending={data.lead?.decision === "pending" && d.kind === "reply"} isLead={!!data.lead} />)}
       {!data.conversation.ignored_at && <WriteReply convId={data.conversation.id} bizId={id} onChange={reload} />}
     </Page>
   );
@@ -232,7 +232,13 @@ function yourself(route: string, customer?: string, phone?: string) {
   return "Send this yourself.";
 }
 
-export function Draft({ draft, bizId, onChange, leadPending, contact, customer }: { draft: any; bizId: string; onChange: () => void; leadPending?: boolean; contact?: any; customer?: string }) {
+/** Why a reply was rejected: one tap, a fixed list (so no customer details), used to test new WorkBot versions. */
+const REJECT_REASONS: [string, string][] = [
+  ["wrong_facts", "Wrong details"], ["wrong_tone", "Doesn't sound like me"], ["too_long", "Too long"],
+  ["should_not_reply", "Shouldn't reply"], ["other", "Something else"],
+];
+
+export function Draft({ draft, bizId, onChange, leadPending, isLead, contact, customer }: { draft: any; bizId: string; onChange: () => void; leadPending?: boolean; isLead?: boolean; contact?: any; customer?: string }) {
   const [editing, setEditing] = useState(false);
   const [text, setText] = useState(draft.body);
   const { busy, error, run } = useAction();
@@ -268,6 +274,14 @@ export function Draft({ draft, bizId, onChange, leadPending, contact, customer }
         </div>
       )}
       {draft.status === "manual" && <p className="note">{yourself(draft.reply_route, customer, contact?.phone)}</p>}
+      {draft.status === "rejected" && draft.kind === "reply" && !isLead && (draft.reject_reason ? (
+        <p className="muted small">Not sent: {REJECT_REASONS.find(([k]) => k === draft.reject_reason)?.[1] ?? "something else"}.</p>
+      ) : (<>
+        <p className="muted small">What was wrong with it? One tap helps WorkBot get better (optional).</p>
+        <div className="buttons">
+          {REJECT_REASONS.map(([k, label]) => <button key={k} disabled={busy} onClick={() => act("reject-reason", { reason: k })}>{label}</button>)}
+        </div>
+      </>))}
       {automation && (<>
         <p className={`note ${automation.offer ? "" : "good"}`}>{automation.text}</p>
         {automation.offer && (canManage ? (

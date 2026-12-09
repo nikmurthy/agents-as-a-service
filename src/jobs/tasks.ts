@@ -60,13 +60,13 @@ export const taskList: TaskList = {
         const r = await db.query(
           "update messages set body = null, structured = null, attachments = null, subject = null where body is not null and received_at < now() - make_interval(days => $1)", [t.days]);
         const d = await db.query(
-          "update drafts set body = $2, original_body = $2 where created_at < now() - make_interval(days => $1) and body <> $2", [t.days, GONE]);
+          "update drafts set body = $2, original_body = $2, agent_input = null where created_at < now() - make_interval(days => $1) and body <> $2", [t.days, GONE]);
         // Health details and anything about a child go sooner, with the replies in those conversations.
         const sr = await db.query(
           `update messages set body = null, structured = null, attachments = null, subject = null
            where body is not null and received_at < now() - make_interval(days => $1) and data_tags && array['health', 'child']`, [t.sensitive]);
         const sd = await db.query(
-          `update drafts set body = $2, original_body = $2 where body <> $2 and created_at < now() - make_interval(days => $1)
+          `update drafts set body = $2, original_body = $2, agent_input = null where body <> $2 and created_at < now() - make_interval(days => $1)
              and conversation_id in (select conversation_id from messages where data_tags && array['health', 'child'])`, [t.sensitive, GONE]);
         if (r.rowCount || d.rowCount || sr.rowCount || sd.rowCount) await audit(db, { tenantId: t.id, actor: "system", action: "retention.applied",
           detail: { messages: (r.rowCount ?? 0) + (sr.rowCount ?? 0), drafts: (d.rowCount ?? 0) + (sd.rowCount ?? 0), days: t.days, sensitiveDays: t.sensitive } });

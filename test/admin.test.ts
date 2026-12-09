@@ -264,7 +264,7 @@ test("a platform admin sees every business, but only after two-factor", async ()
 test("the agents page explains every agent with its instructions and running cost", async () => {
   const r = await api("admin", "GET", "/agents", undefined, "aal2");
   const ids = r.json.agents.map((a: any) => a.id).sort();
-  assert.deepEqual(ids, ["booking", "drafting", "reviewer", "triage"]);
+  assert.deepEqual(ids, ["booking", "drafting", "grader", "reviewer", "triage"]);
   for (const a of r.json.agents) {
     assert.ok(a.instructions.length > 50 && a.model && a.version, a.id);
     assert.ok("perRunUsd" in a.usage);

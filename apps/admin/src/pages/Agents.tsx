@@ -28,8 +28,14 @@ const ABOUT: Record<string, { name: string; job: string; does: string[]; never: 
     does: ["Scores the draft for accuracy, tone and safety", "Blocks anything unsafe or wrong", "Flags drafts below your pass score so you look closely"],
     never: ["Rewrites the reply", "Sends anything"],
   },
+  grader: {
+    name: "Grader",
+    job: "Tests a new drafting version on past enquiries before it goes live (npm run learning).",
+    does: ["Compares old and new drafts with what the owner actually sent", "Uses the reasons owners give when they reject a reply"],
+    never: ["Sees live enquiries", "Writes or sends anything"],
+  },
 };
-const ORDER = ["triage", "booking", "drafting", "reviewer"];
+const ORDER = ["triage", "booking", "drafting", "reviewer", "grader"];
 
 const money = (n: number | null) => (n == null ? "–" : n < 0.01 ? "under 1¢" : `$${n.toFixed(n < 1 ? 3 : 2)}`);
 const modelName = (m: string) => m.replace(/^claude-/, "").replace(/-(\d+)-(\d+)$/, " $1.$2").replace(/^\w/, (x) => x.toUpperCase());
