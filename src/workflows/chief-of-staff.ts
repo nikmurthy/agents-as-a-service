@@ -8,6 +8,7 @@ import type { ToolContext } from "../agents/tools.js";
 import { audit } from "../audit.js";
 import { goalsWithProgress } from "../goals.js";
 import { addDaysLocal, isoWeekday, localToUtc, utcToLocal } from "../time.js";
+import { maskForModel } from "../privacy.js";
 
 /**
  * Chief of staff: back-office jobs the owner sets up once, which run overnight (or when asked) and report back.
@@ -23,7 +24,7 @@ import { addDaysLocal, isoWeekday, localToUtc, utcToLocal } from "../time.js";
 
 export type CosKind =
   | "morning_brief" | "competitor_watch" | "research" | "reviews"
-  | "seasonal_ideas" | "find_work" | "price_check" | "buying" | "hiring" | "funding";
+  | "seasonal_ideas" | "find_work" | "price_check" | "buying" | "hiring" | "funding" | "quote_from_notes";
 export type Member = "office" | "marketing" | "sales" | "buyer" | "recruiter" | "funding";
 type Schedule = "daily" | "weekly" | "monthly" | "once";
 export const COS_KINDS: Record<CosKind, { name: string; line: string; usesSearch: boolean; schedule: Schedule; member: Member }> = {
@@ -36,6 +37,7 @@ export const COS_KINDS: Record<CosKind, { name: string; line: string; usesSearch
   research: { name: "A question for your team", line: "A one-off question, answered with links to where it found things.", usesSearch: true, schedule: "once", member: "marketing" },
   buying: { name: "Find the best price on materials", line: "Give a list; it compares suppliers' prices and stock.", usesSearch: true, schedule: "once", member: "buyer" },
   hiring: { name: "Find help", line: "Describe who you need; it drafts the advert and suggests where to post it.", usesSearch: true, schedule: "once", member: "recruiter" },
+  quote_from_notes: { name: "Turn notes into a quote", line: "Paste your notes from a visit or call; get a draft quote from your price list to check and send.", usesSearch: false, schedule: "once", member: "office" },
   funding: { name: "Grants and funding", line: "On the 1st of each month: grants, schemes and support you might qualify for.", usesSearch: true, schedule: "monthly", member: "funding" },
 };
 
@@ -115,6 +117,14 @@ export async function runCosJob(tenantId: string, jobId: string, now = new Date(
       if (kind === "morning_brief") {
         out = await runAgent<any>(agents.chief_of_staff, await briefFacts(db, tenant, now), ctx, events);
         summary = out.headline;
+      } else if (kind === "quote_from_notes") {
+        // The notes may name the customer: mask contact details before the model sees them.
+        out = await runAgent<any>(agents.quote_writer, { notes: maskForModel(String(job.brief?.notes ?? "")) }, ctx, events);
+        const priced = (out.lines ?? []).filter((l: any) => typeof l.price === "number");
+        out.total = priced.length === (out.lines ?? []).length ? Math.round(priced.reduce((t: number, l: any) => t + l.price, 0) * 100) / 100 : null;  // code adds up, not the model
+        summary = out.summary; title = out.title || job.title;
+        // The notes have done their job: don't keep them.
+        await db.query("update cos_jobs set brief = '{}'::jsonb where id = $1", [job.id]);
       } else {
         const previous = await one<any>(db,
           "select summary, body from cos_reports where job_id = $1 and status = 'done' and id <> $2 order by created_at desc limit 1", [job.id, reportId]);
@@ -156,9 +166,10 @@ export async function briefFacts(db: Db, tenant: Tenant, now = new Date()) {
        (select count(*)::int from runs where outcome = 'escalated' and finished_at > $1) as passed_to_you,
        (select count(*)::int from audit_log where action = 'booking.confirmed' and at > $1) as booked`, [since]);
   const todayLocal = utcToLocal(now, tz).slice(0, 10);
-  const bookings = await many<{ start_at: Date; service: string | null }>(db,
-    "select start_at, service from holds where status = 'confirmed' and start_at >= $1 and start_at < $2 order by start_at",
-    [localToUtc(`${todayLocal}T00:00`, tz), localToUtc(`${addDaysLocal(todayLocal, 1)}T00:00`, tz)]);
+  const plan = await dayPlan(db, tz, todayLocal, 7);
+  const renewals = (await many<{ name: string; due_on: string; days: number }>(db,
+    "select name, to_char(due_on, 'YYYY-MM-DD') as due_on, (due_on - current_date)::int as days from cos_renewals where due_on <= current_date + 30 order by due_on"))
+    .map((r) => ({ name: r.name, due: r.due_on, ...(r.days < 0 ? { overdueByDays: -r.days } : { inDays: r.days }) }));
   const goals = (await goalsWithProgress(db, tz)).filter((g) => g.status === "active")
     .map((g) => ({ goal: g.title, thisMonth: g.progress.value, target: g.target, unit: g.unit, onTrack: g.progress.onTrack }));
   const reports = (await many<{ title: string; summary: string; kind: string; role: string | null }>(db,
@@ -166,7 +177,9 @@ export async function briefFacts(db: Db, tenant: Tenant, now = new Date()) {
      where r.status = 'done' and r.kind <> 'morning_brief' and r.created_at > $1 order by r.created_at`, [since]))
     .map((r) => ({ who: MEMBER_NAMES[r.kind === "research" ? (r.role === "sales" ? "sales" : "marketing") : COS_KINDS[r.kind as CosKind]?.member ?? "marketing"], title: r.title, summary: r.summary }));
   return {
-    today: { date: todayLocal, bookings: bookings.map((b) => ({ time: utcToLocal(b.start_at, tz).slice(11), service: b.service })) },
+    today: { date: todayLocal, bookings: plan.days[0]?.visits ?? [], warnings: plan.days[0]?.warnings ?? [] },
+    comingDays: plan.days.slice(1).filter((d) => d.warnings.length).map((d) => ({ date: d.date, warnings: d.warnings })),
+    renewals,
     sinceLastBrief: { from: utcToLocal(since, tz), messagesIn: c.messages_in, newEnquiries: c.new_enquiries, repliesSent: c.replies_sent,
       sentAutomatically: c.sent_automatically, passedToYou: c.passed_to_you, booked: c.booked },
     waiting: { repliesToApprove: c.replies_to_approve },
@@ -186,4 +199,42 @@ export async function dueCosJobs(now = new Date()): Promise<{ tenantId: string; 
     await withTenant(j.tenant_id, (db) => db.query("update cos_jobs set next_run_at = $2 where id = $1", [j.id, nextRunAt(j.schedule, j.tz, now)]));
   }
   return due.map((j) => ({ tenantId: j.tenant_id, jobId: j.id }));
+}
+
+/**
+ * The diary in a sensible order: each day's confirmed visits with their area (postcode district only), and plain
+ * warnings when a day zig-zags between areas, has back-to-back visits in different areas, or runs past working hours.
+ * Times are fixed by the customer, so this flags rather than moves anything.
+ */
+export async function dayPlan(db: Db, tz: string, fromLocal: string, days: number) {
+  const rows = await many<{ start_at: Date; end_at: Date; service: string | null; postcode: string | null }>(db,
+    `select h.start_at, h.end_at, h.service,
+            (select r.triage->>'postcode' from runs r join messages m on m.id = r.message_id
+              where m.conversation_id = h.conversation_id and r.triage->>'postcode' is not null order by r.created_at desc limit 1) as postcode
+     from holds h where h.status = 'confirmed' and h.start_at >= $1 and h.start_at < $2 order by h.start_at`,
+    [localToUtc(`${fromLocal}T00:00`, tz), localToUtc(`${addDaysLocal(fromLocal, days)}T00:00`, tz)]);
+  const settings = await one<{ settings: any }>(db, "select settings from tenants where id = app_current_tenant()");
+  const hours = settings?.settings?.workingHours ?? {};
+  const out: { date: string; visits: { time: string; until: string; service: string | null; area: string | null }[]; warnings: string[] }[] = [];
+  for (let i = 0; i < days; i++) {
+    const date = addDaysLocal(fromLocal, i);
+    const visits = rows.filter((r) => utcToLocal(r.start_at, tz).startsWith(date)).map((r) => ({
+      time: utcToLocal(r.start_at, tz).slice(11), until: utcToLocal(r.end_at, tz).slice(11), service: r.service,
+      area: r.postcode ? String(r.postcode).trim().toUpperCase().split(/\s+/)[0].replace(/^([A-Z]{1,2}\d[A-Z\d]?)\d[A-Z]{2}$/, "$1") : null,
+    }));
+    const warnings: string[] = [];
+    const areas = visits.map((v) => v.area).filter(Boolean) as string[];
+    const seen: string[] = [];
+    for (const a of areas) { if (seen.length && seen.at(-1) !== a && seen.includes(a)) { warnings.push(`Back and forth between areas (${areas.join(" → ")}): worth asking a customer to swap if they can.`); break; } seen.push(a); }
+    for (let k = 1; k < visits.length; k++) {
+      const gap = (Date.parse(`${date}T${visits[k].time}`) - Date.parse(`${date}T${visits[k - 1].until}`)) / 60000;
+      if (gap < 20 && visits[k].area && visits[k - 1].area && visits[k].area !== visits[k - 1].area)
+        warnings.push(`Only ${Math.max(gap, 0)} minutes between ${visits[k - 1].area} and ${visits[k].area} at ${visits[k].time}.`);
+    }
+    // Working hours: { days: [1..7], start: "08:00", end: "17:00" }.
+    if (visits.length && hours.end && visits.at(-1)!.until > hours.end) warnings.push(`Runs past your usual finish (${hours.end}).`);
+    if (visits.length && Array.isArray(hours.days) && !hours.days.includes(isoWeekday(date))) warnings.push("Booked on a day you don't usually work.");
+    out.push({ date, visits, warnings });
+  }
+  return { days: out };
 }

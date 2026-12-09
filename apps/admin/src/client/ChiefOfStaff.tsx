@@ -12,11 +12,12 @@ const STATUS: Record<string, string> = { running: "Working on it…", done: "", 
 // and the others are the researcher agent, each asked as that role. Scheduled jobs ("duties") run on their own;
 // "asks" are one-off requests the owner types in.
 type Duty = { kind: string; label: string; addLabel: string };
-type AskDef = { kind: string; field: "question" | "items" | "need"; role?: string; title: string; example: string; placeholder: string };
+type AskDef = { kind: string; field: "question" | "items" | "need" | "notes"; role?: string; title: string; example: string; placeholder: string; after?: string };
 type MemberDef = { key: string; name: string; line: string; duties: Duty[]; asks: AskDef[] };
 const TEAM: MemberDef[] = [
   { key: "office", name: "Office manager", line: "Gives you a morning update: what came in overnight, what needs you today, your diary in a sensible order and anything due for renewal.",
-    duties: [{ kind: "morning_brief", label: "Morning update, every day at 6am", addLabel: "Start my morning updates" }], asks: [] },
+    duties: [{ kind: "morning_brief", label: "Morning update, every day at 6am", addLabel: "Start my morning updates" }],
+    asks: [{ kind: "quote_from_notes", field: "notes", title: "Turn notes into a quote", example: "Paste or type your notes from a visit or call, e.g. “Kitchen floor approx 4x3m, lift old vinyl, LVT, client wants oak look, needs doing before 20th”.", placeholder: "Your notes", after: "You get a draft quote from your price list to check and send yourself. Your notes are deleted once it's written." }] },
   { key: "marketing", name: "Marketing assistant", line: "Keeps tabs on your competitors and your reviews, brings ideas for the month ahead, and answers your marketing questions.",
     duties: [
       { kind: "competitor_watch", label: "Keeps tabs on your competitors, every Monday", addLabel: "Keep tabs on my competitors" },
@@ -62,6 +63,7 @@ export function ChiefOfStaff() {
           <article key={m.key} className="ccard member">
             <header><h2>{m.name}</h2><p className="small muted">{m.line}</p></header>
             {m.key === "office" && (brief ? <BriefCard id={id} r={brief} /> : <p className="small muted">No morning update yet.</p>)}
+            {m.key === "office" && <Renewals id={id} can={can} />}
             {m.duties.map((x) => x.kind === "competitor_watch"
               ? <Competitors key={x.kind} id={id} j={job(x.kind)} can={can} onDone={d.reload} />
               : <DutyRow key={x.kind} id={id} j={job(x.kind)} can={can} label={x.label} add={{ kind: x.kind }} addLabel={x.addLabel} onDone={d.reload} />)}
@@ -120,6 +122,7 @@ function BriefCard({ id, r }: { id: string; r: any }) {
     <div className="ccard cos-brief">
       <span className="mono">Morning update · {when(r.created_at)}</span>
       <h2>{r.summary}</h2>
+      {b?.today?.length > 0 && (<><h3 className="small">Your day</h3><ul className="cos-day">{b.today.map((x: string, i: number) => <li key={i} className="small">{x}</li>)}</ul></>)}
       {b?.priorities?.length > 0 && (
         <ol>{b.priorities.map((p: any, i: number) => <li key={i}><strong>{p.text}</strong>{p.why && <span className="muted small"> {p.why}</span>}</li>)}</ol>
       )}
@@ -136,8 +139,8 @@ function Ask({ id, def, onDone }: { id: string; def: AskDef; onDone: () => void 
   return (
     <div className="cos-ask">
       <h3>{def.title}</h3>
-      <p className="small muted">{def.example} The answer comes back with links to where it was found, usually within a few minutes.</p>
-      <textarea rows={def.field === "items" ? 4 : 2} value={q} onChange={(e) => { setQ(e.target.value); setSent(false); }} placeholder={def.placeholder} aria-label={def.title} />
+      <p className="small muted">{def.example} {def.after ?? "The answer comes back with links to where it was found, usually within a few minutes."}</p>
+      <textarea rows={def.field === "items" || def.field === "notes" ? 4 : 2} value={q} onChange={(e) => { setQ(e.target.value); setSent(false); }} placeholder={def.placeholder} aria-label={def.title} />
       <button className="primary" disabled={a.busy || q.trim().length < 3} onClick={() => a.run(async () => {
         await post(`/businesses/${id}/cos/jobs`, { kind: def.kind, brief: { [def.field]: q.trim(), ...(def.role ? { role: def.role } : {}) } }); setQ(""); setSent(true); onDone();
       })}>{a.busy ? "Sending…" : "Ask"}</button>
@@ -218,7 +221,7 @@ export function CosReport() {
     <section className="cos">
       <p><Link to={`/b/${id}/staff`}>← Your team</Link></p>
       <header className="chead"><span className="mono">From your {memberOf(r.kind, r.role).name.toLowerCase()} · {when(r.created_at)}</span><h1>{r.title}</h1></header>
-      {r.status !== "done" ? <p className="note">{STATUS[r.status]}{r.error ? `: ${r.error}` : ""}</p> : r.kind === "morning_brief" ? <BriefCard id={id} r={r} /> : (<>
+      {r.status !== "done" ? <p className="note">{STATUS[r.status]}{r.error ? `: ${r.error}` : ""}</p> : r.kind === "morning_brief" ? <BriefCard id={id} r={r} /> : r.kind === "quote_from_notes" ? <Quote b={b} /> : (<>
         <p className="lead-small">{r.summary}</p>
         {(b.findings ?? []).map((f: any, i: number) => (
           <article key={i} className="ccard cos-finding">
@@ -245,3 +248,56 @@ export function CosReport() {
 }
 
 const host = (u: string) => { try { return new URL(u).hostname.replace(/^www\./, ""); } catch { return u; } };
+
+const money = (n: number | null | undefined) => (typeof n === "number" ? `£${n.toFixed(2)}` : "To price");
+
+/** A draft quote: lines, total (added up by code), assumptions, and what the owner needs to check. */
+function Quote({ b }: { b: any }) {
+  const [copied, setCopied] = useState(false);
+  const text = [...(b.lines ?? []).map((l: any) => `${l.item}${l.quantity ? ` (${l.quantity})` : ""}: ${money(l.price)}`), b.total != null ? `Total: ${money(b.total)}` : ""].filter(Boolean).join("\n");
+  return (<>
+    <p className="lead-small">{b.summary}</p>
+    <div className="ccard">
+      <table className="table"><tbody>
+        {(b.lines ?? []).map((l: any, i: number) => <tr key={i}><td>{l.item}</td><td className="muted">{l.quantity}</td><td>{money(l.price)}</td></tr>)}
+        <tr><td><strong>Total</strong></td><td /><td><strong>{b.total != null ? money(b.total) : "Fill in the missing prices"}</strong></td></tr>
+      </tbody></table>
+      <button className="link" onClick={async () => { await navigator.clipboard.writeText(text); setCopied(true); }}>{copied ? "Copied" : "Copy the lines"}</button>
+    </div>
+    {!!b.questions?.length && (<><h2 className="clabel">Check before you send</h2><ul>{b.questions.map((q: string, i: number) => <li key={i}>{q}</li>)}</ul></>)}
+    {!!b.assumptions?.length && (<><h2 className="clabel">Assumed</h2><ul className="small">{b.assumptions.map((q: string, i: number) => <li key={i}>{q}</li>)}</ul></>)}
+    {b.customerText && <div className="ccard"><p className="small muted">A message you could send with it</p><p>{b.customerText}</p></div>}
+    <p className="muted small">Nothing has been sent. Check the prices, add the customer's details, and send it from your usual quoting tool or email.</p>
+  </>);
+}
+
+/** Renewals and paperwork: things with a due date the office manager reminds you about. */
+function Renewals({ id, can }: { id: string; can: boolean }) {
+  const d = useLoad(() => get(`/businesses/${id}/cos/renewals`), [id]);
+  const [name, setName] = useState(""), [due, setDue] = useState("");
+  const a = useAction();
+  const list: any[] = d.data?.renewals ?? [];
+  const soon = (iso: string) => (Date.parse(iso) - Date.now()) / 864e5 <= 30;
+  return (
+    <div className="cos-ask">
+      <h3>Renewals and paperwork</h3>
+      <p className="small muted">Insurance, registrations, certificates, van MOT: add the date once and you'll be reminded in your morning update a month before.</p>
+      {list.length > 0 && (
+        <ul className="cos-renewals">
+          {list.map((r) => (
+            <li key={r.id}><span>{r.name}</span><span className={soon(r.due_on) ? "tag warn" : "muted small"}>{new Date(r.due_on + "T12:00").toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" })}</span>
+              {can && <button className="link" disabled={a.busy} onClick={() => a.run(async () => { await del(`/businesses/${id}/cos/renewals/${r.id}`); d.reload(); })}>Remove</button>}</li>
+          ))}
+        </ul>
+      )}
+      {can && (
+        <div className="cos-comp">
+          <input aria-label="What needs renewing" placeholder="e.g. Public liability insurance" value={name} onChange={(e) => setName(e.target.value)} />
+          <input aria-label="Due date" type="date" value={due} onChange={(e) => setDue(e.target.value)} />
+        </div>
+      )}
+      {can && <button disabled={a.busy || name.trim().length < 2 || !due} onClick={() => a.run(async () => { await post(`/businesses/${id}/cos/renewals`, { name: name.trim(), dueOn: due }); setName(""); setDue(""); d.reload(); })}>Add</button>}
+      <ErrorNote message={a.error} />
+    </div>
+  );
+}

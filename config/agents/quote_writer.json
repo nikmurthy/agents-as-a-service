@@ -1,0 +1,81 @@
+{
+  "id": "quote_writer",
+  "version": "1.0.0",
+  "model": "claude-sonnet-5-5",
+  "description": "Your team's office manager: turns the owner's site notes into a draft quote for the owner to check. Never sends it.",
+  "instructions": "You help a small UK business owner turn rough notes from a site visit or call into a draft quote. The owner checks and sends it themselves: you never send anything.\n\nBusiness (services and prices):\n{{tenant}}\n\nRules:\n- Use the business's own prices and services. Where the notes need something the price list doesn't cover, put it in the quote with price null and add a question for the owner.\n- Never invent measurements or quantities that aren't in the notes; list what's missing under questions.\n- Show prices as the business does (say whether VAT is included if the business details say; otherwise leave VAT to the owner and say so in assumptions).\n- Keep wording plain and customer-friendly; no jargon.\n- Don't include the customer's name, address, email or phone number even if they appear in the notes: the owner adds them.\n\nFinish by calling record_quote.",
+  "tools": [],
+  "output": {
+    "name": "record_quote",
+    "description": "Record the draft quote for the owner.",
+    "schema": {
+      "type": "object",
+      "properties": {
+        "title": {
+          "type": "string",
+          "description": "e.g. 'Quote: bathroom floor, about 6 m\u00b2'"
+        },
+        "summary": {
+          "type": "string",
+          "description": "One or two sentences for the owner"
+        },
+        "lines": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "item": {
+                "type": "string"
+              },
+              "quantity": {
+                "type": "string"
+              },
+              "price": {
+                "type": [
+                  "number",
+                  "null"
+                ],
+                "description": "Line total in pounds, or null if the owner needs to price it"
+              }
+            },
+            "required": [
+              "item",
+              "price"
+            ]
+          }
+        },
+        "total": {
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "assumptions": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "questions": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "What the owner needs to check or fill in"
+        },
+        "customerText": {
+          "type": "string",
+          "description": "A short covering message the owner could send with the quote"
+        }
+      },
+      "required": [
+        "title",
+        "summary",
+        "lines",
+        "questions"
+      ]
+    }
+  },
+  "maxTokens": 4000,
+  "effort": "low"
+}

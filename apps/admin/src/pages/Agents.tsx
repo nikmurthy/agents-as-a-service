@@ -46,8 +46,14 @@ const ABOUT: Record<string, { name: string; job: string; does: string[]; never: 
     does: ["Searches the web (capped each month per business)", "Gives a source for every finding (findings without one are dropped)", "Suggests review replies for the owner to post themselves"],
     never: ["Contacts customers or posts anything", "Invents reviews or claims nobody else does something without searching"],
   },
+  quote_writer: {
+    name: "Quote writer (Your team: office manager)",
+    job: "Turns the owner's notes from a visit or call into a draft quote from their price list.",
+    does: ["Uses the business's own prices; leaves anything unpriced for the owner", "Lists what's missing as questions"],
+    never: ["Sends the quote", "Invents measurements", "Keeps the notes (they're deleted once the quote is written)"],
+  },
 };
-const ORDER = ["triage", "booking", "drafting", "reviewer", "grader", "chief_of_staff", "researcher"];
+const ORDER = ["triage", "booking", "drafting", "reviewer", "grader", "chief_of_staff", "researcher", "quote_writer"];
 
 const money = (n: number | null) => (n == null ? "–" : n < 0.01 ? "under 1¢" : `$${n.toFixed(n < 1 ? 3 : 2)}`);
 const modelName = (m: string) => m.replace(/^claude-/, "").replace(/-(\d+)-(\d+)$/, " $1.$2").replace(/^\w/, (x) => x.toUpperCase());

@@ -203,6 +203,7 @@ const cosJob = z.object({
   schedule: z.enum(["daily", "weekly", "monthly", "once"]).optional(),
   brief: z.object({
     items: z.string().trim().min(3).max(2000).optional(),     // buyer: the shopping list
+    notes: z.string().trim().min(10).max(6000).optional(),    // quote from notes: deleted once the quote is written
     need: z.string().trim().min(5).max(600).optional(),       // recruiter: who's needed
     competitors: z.array(z.object({ name: z.string().trim().min(1).max(120), website: z.string().trim().url().max(300).optional().or(z.literal("")) })).max(10).optional(),
     question: z.string().trim().min(5).max(600).optional(),
@@ -255,6 +256,7 @@ admin.post("/businesses/:id/cos/jobs", async (c) => {
   const b = await parse(c, cosJob);
   if (b.kind === "competitor_watch" && !b.brief.competitors?.length) throw new HTTPException(400, { message: "Add at least one competitor" });
   if (b.kind === "research" && !b.brief.question) throw new HTTPException(400, { message: "Write the question you'd like answered" });
+  if (b.kind === "quote_from_notes" && !b.brief.notes) throw new HTTPException(400, { message: "Paste your notes from the visit or call" });
   if (b.kind === "buying" && !b.brief.items) throw new HTTPException(400, { message: "List the materials you need" });
   if (b.kind === "hiring" && !b.brief.need) throw new HTTPException(400, { message: "Say who you need, e.g. a labourer for Saturdays" });
   const schedule = b.schedule ?? COS_KINDS[b.kind].schedule;
@@ -263,7 +265,7 @@ admin.post("/businesses/:id/cos/jobs", async (c) => {
     const tz = (await loadTenant(db, tenantId)).settings.timezone;
     const j = await one<{ id: string }>(db,
       `insert into cos_jobs (tenant_id, kind, title, brief, schedule, next_run_at, created_by) values (app_current_tenant(), $1, $2, $3, $4, $5, $6) returning id`,
-      [b.kind, b.title ?? (b.kind === "research" ? b.brief.question!.slice(0, 100) : b.kind === "hiring" ? `Find help: ${b.brief.need!.slice(0, 80)}` : COS_KINDS[b.kind].name), JSON.stringify(b.brief), schedule, nextRunAt(schedule, tz), actor.memberId]);
+      [b.kind, b.title ?? (b.kind === "research" ? b.brief.question!.slice(0, 100) : b.kind === "quote_from_notes" ? "Quote from your notes" : b.kind === "hiring" ? `Find help: ${b.brief.need!.slice(0, 80)}` : COS_KINDS[b.kind].name), JSON.stringify(b.brief), schedule, nextRunAt(schedule, tz), actor.memberId]);
     await audit(db, { tenantId, actor: actor.audit, action: "cos.job_added", entity: "cos_job", entityId: j!.id, detail: { kind: b.kind, schedule } });
     return j!;
   });
@@ -296,6 +298,34 @@ admin.delete("/businesses/:id/cos/jobs/:jobId", async (c) => {
     const r = await db.query("delete from cos_jobs where id = $1", [jobId]);
     if (!r.rowCount) throw new HTTPException(404, { message: "Not found" });
     await audit(db, { tenantId, actor: actor.audit, action: "cos.job_removed", entity: "cos_job", entityId: jobId });
+  });
+  return c.json({ ok: true });
+});
+
+// Renewals and paperwork: the office manager reminds the owner in the morning update.
+admin.get("/businesses/:id/cos/renewals", async (c) => {
+  const { tenantId } = tenantAccess(c, c.req.param("id"));
+  return c.json({ renewals: await withTenant(tenantId, (db) => many(db, "select id, name, to_char(due_on, 'YYYY-MM-DD') as due_on, notes from cos_renewals order by due_on")) });
+});
+
+admin.post("/businesses/:id/cos/renewals", async (c) => {
+  const { tenantId, actor } = tenantAccess(c, c.req.param("id"), "manage");
+  const b = await parse(c, z.object({ name: z.string().trim().min(2).max(120), dueOn: z.string().regex(/^\d{4}-\d{2}-\d{2}$/), notes: z.string().trim().max(300).optional() }));
+  const r = await withTenant(tenantId, async (db) => {
+    const row = await one<{ id: string }>(db, "insert into cos_renewals (tenant_id, name, due_on, notes) values (app_current_tenant(), $1, $2, $3) returning id", [b.name, b.dueOn, b.notes || null]);
+    await audit(db, { tenantId, actor: actor.audit, action: "cos.renewal_added", entity: "cos_renewal", entityId: row!.id });
+    return row!;
+  });
+  return c.json(r);
+});
+
+admin.delete("/businesses/:id/cos/renewals/:rid", async (c) => {
+  const { tenantId, actor } = tenantAccess(c, c.req.param("id"), "manage");
+  const rid = z.string().uuid().parse(c.req.param("rid"));
+  await withTenant(tenantId, async (db) => {
+    const r = await db.query("delete from cos_renewals where id = $1", [rid]);
+    if (!r.rowCount) throw new HTTPException(404, { message: "Not found" });
+    await audit(db, { tenantId, actor: actor.audit, action: "cos.renewal_removed", entity: "cos_renewal", entityId: rid });
   });
   return c.json({ ok: true });
 });
