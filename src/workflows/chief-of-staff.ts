@@ -11,6 +11,8 @@ import { addDaysLocal, isoWeekday, localToUtc, utcToLocal } from "../time.js";
 
 /**
  * Chief of staff: back-office jobs the owner sets up once, which run overnight (or when asked) and report back.
+ * Owners see it as "Your team": an office manager (morning update), a marketing assistant (competitors, reviews,
+ * marketing questions) and a salesperson (pricing questions).
  *  - morning_brief: what happened, what's waiting, today's diary, goals, and what the other jobs found
  *  - competitor_watch: named competitors' prices, offers and reviews, and what changed since last time
  *  - research: a one-off question, e.g. what physios in Bristol charge
@@ -21,9 +23,9 @@ import { addDaysLocal, isoWeekday, localToUtc, utcToLocal } from "../time.js";
 
 export type CosKind = "morning_brief" | "competitor_watch" | "research" | "reviews";
 export const COS_KINDS: Record<CosKind, { name: string; line: string; usesSearch: boolean; schedule: "daily" | "weekly" | "once" }> = {
-  morning_brief: { name: "Morning heads-up", line: "Every morning at 6: what came in overnight, what needs you today, your diary and your goals.", usesSearch: false, schedule: "daily" },
+  morning_brief: { name: "Morning update", line: "Every morning at 6: what came in overnight, what needs you today, your diary and your goals.", usesSearch: false, schedule: "daily" },
   competitor_watch: { name: "Keep tabs on competitors", line: "Every Monday: what your competitors charge, any offers, their reviews, and what's changed.", usesSearch: true, schedule: "weekly" },
-  research: { name: "Look something up for me", line: "A one-off question, answered with links to where it found things.", usesSearch: true, schedule: "once" },
+  research: { name: "A question for your team", line: "A one-off question, answered with links to where it found things.", usesSearch: true, schedule: "once" },
   reviews: { name: "Check my reviews", line: "Every Monday: new reviews and mentions of your business, with a reply you could post.", usesSearch: true, schedule: "weekly" },
 };
 
@@ -71,7 +73,7 @@ export async function runCosJob(tenantId: string, jobId: string, now = new Date(
     };
 
     if (!(await useCaseEnabled(db, "chief_of_staff"))) {
-      await finish({ status: "skipped", error: "Heads-up is switched off for this business." }, "cos.skipped");
+      await finish({ status: "skipped", error: "Your team is switched off for this business." }, "cos.skipped");
       return reportId;
     }
     const { used, cap } = await searchBudget(db);
@@ -94,7 +96,7 @@ export async function runCosJob(tenantId: string, jobId: string, now = new Date(
           "select summary, body from cos_reports where job_id = $1 and status = 'done' and id <> $2 order by created_at desc limit 1", [job.id, reportId]);
         const def = { ...agents.researcher, maxSearches };
         out = await runAgent<any>(def, {
-          task: kind, brief: job.brief, today: utcToLocal(now, tenant.settings.timezone).slice(0, 10),
+          task: kind, role: job.brief?.role === "sales" ? "sales" : "marketing", brief: job.brief, today: utcToLocal(now, tenant.settings.timezone).slice(0, 10),
           previous: previous ? { summary: previous.summary, findings: (previous.body?.findings ?? []).map((f: any) => ({ about: f.about, headline: f.headline })) } : null,
         }, ctx, events);
         // Code checks the agent's work: a finding without a source is dropped.
@@ -135,8 +137,10 @@ export async function briefFacts(db: Db, tenant: Tenant, now = new Date()) {
     [localToUtc(`${todayLocal}T00:00`, tz), localToUtc(`${addDaysLocal(todayLocal, 1)}T00:00`, tz)]);
   const goals = (await goalsWithProgress(db, tz)).filter((g) => g.status === "active")
     .map((g) => ({ goal: g.title, thisMonth: g.progress.value, target: g.target, unit: g.unit, onTrack: g.progress.onTrack }));
-  const reports = await many<{ title: string; summary: string }>(db,
-    "select title, summary from cos_reports where status = 'done' and kind <> 'morning_brief' and created_at > $1 order by created_at", [since]);
+  const reports = (await many<{ title: string; summary: string; kind: string; role: string | null }>(db,
+    `select r.title, r.summary, r.kind, j.brief->>'role' as role from cos_reports r left join cos_jobs j on j.id = r.job_id
+     where r.status = 'done' and r.kind <> 'morning_brief' and r.created_at > $1 order by r.created_at`, [since]))
+    .map((r) => ({ who: r.kind === "research" && r.role === "sales" ? "Salesperson" : "Marketing assistant", title: r.title, summary: r.summary }));
   return {
     today: { date: todayLocal, bookings: bookings.map((b) => ({ time: utcToLocal(b.start_at, tz).slice(11), service: b.service })) },
     sinceLastBrief: { from: utcToLocal(since, tz), messagesIn: c.messages_in, newEnquiries: c.new_enquiries, repliesSent: c.replies_sent,

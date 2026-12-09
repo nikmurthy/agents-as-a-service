@@ -204,6 +204,7 @@ const cosJob = z.object({
   brief: z.object({
     competitors: z.array(z.object({ name: z.string().trim().min(1).max(120), website: z.string().trim().url().max(300).optional().or(z.literal("")) })).max(10).optional(),
     question: z.string().trim().min(5).max(600).optional(),
+    role: z.enum(["marketing", "sales"]).optional(),          // which team member is asked
     area: z.string().trim().max(120).optional(),
   }).default({}),
 });
@@ -215,7 +216,8 @@ admin.get("/businesses/:id/cos", async (c) => {
     return {
       enabled: !!uc?.enabled, kinds: COS_KINDS, budget: await searchBudget(db),
       jobs: await many(db, "select id, kind, title, brief, schedule, enabled, next_run_at, created_at from cos_jobs order by created_at"),
-      reports: await many(db, "select id, job_id, kind, title, status, summary, error, searches, read_at, created_at from cos_reports order by created_at desc limit 40"),
+      reports: await many(db, `select r.id, r.job_id, r.kind, r.title, r.status, r.summary, r.error, r.searches, r.read_at, r.created_at, j.brief->>'role' as role
+        from cos_reports r left join cos_jobs j on j.id = r.job_id order by r.created_at desc limit 40`),
     };
   }));
 });
@@ -225,7 +227,8 @@ admin.get("/businesses/:id/cos/reports/:rid", async (c) => {
   const rid = z.string().uuid().parse(c.req.param("rid"));
   const r = await withTenant(tenantId, async (db) => {
     await db.query("update cos_reports set read_at = coalesce(read_at, now()) where id = $1", [rid]);
-    return one(db, "select id, job_id, kind, title, status, summary, body, error, searches, model, created_at, finished_at from cos_reports where id = $1", [rid]);
+    return one(db, `select r.id, r.job_id, r.kind, r.title, r.status, r.summary, r.body, r.error, r.searches, r.model, r.created_at, r.finished_at, j.brief->>'role' as role
+      from cos_reports r left join cos_jobs j on j.id = r.job_id where r.id = $1`, [rid]);
   });
   if (!r) throw new HTTPException(404, { message: "Not found" });
   return c.json(r);
@@ -252,7 +255,7 @@ admin.post("/businesses/:id/cos/jobs", async (c) => {
   if (b.kind === "research" && !b.brief.question) throw new HTTPException(400, { message: "Write the question you'd like answered" });
   const schedule = b.schedule ?? COS_KINDS[b.kind].schedule;
   const job = await withTenant(tenantId, async (db) => {
-    if (!(await one(db, "select 1 from tenant_use_cases where use_case = 'chief_of_staff' and enabled"))) throw new HTTPException(403, { message: "Heads-up isn't switched on for this business yet" });
+    if (!(await one(db, "select 1 from tenant_use_cases where use_case = 'chief_of_staff' and enabled"))) throw new HTTPException(403, { message: "Your team isn't switched on for this business yet" });
     const tz = (await loadTenant(db, tenantId)).settings.timezone;
     const j = await one<{ id: string }>(db,
       `insert into cos_jobs (tenant_id, kind, title, brief, schedule, next_run_at, created_by) values (app_current_tenant(), $1, $2, $3, $4, $5, $6) returning id`,

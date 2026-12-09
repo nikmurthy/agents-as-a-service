@@ -24,7 +24,7 @@ export function ClientShell({ me }: { me: Me }) {
   const business = biz.data?.business ?? (mine ? { name: mine.name, status: mine.status } : undefined);
   const waiting: number = biz.data?.numbers?.drafts_waiting ?? 0;
   const links: [string, string, IconName][] = [["", "Inbox", "inbox"], ["bookings", "Diary", "calendar"],
-    ...(biz.data?.cos ? [["staff", "Heads-up", "briefcase"] as [string, string, IconName]] : []),
+    ...(biz.data?.cos ? [["staff", "Your team", "people"] as [string, string, IconName]] : []),
     ["reports", "Reports", "sort"], ["audit", "Audit", "list"], ["setup", "Set-up", "gear"]];
   // Set-up covers the pages it links to, so it stays lit on them.
   const setupPages = /\/(setup|goals|settings|flows|canvas|connections|people|data)(\/|$)/.test(pathname);

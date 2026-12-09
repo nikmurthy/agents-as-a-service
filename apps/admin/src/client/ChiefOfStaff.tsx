@@ -4,56 +4,95 @@ import { del, get, post, put } from "../api";
 import { useBiz } from "../ctx";
 import { ErrorNote, Loading, useAction, useLoad, when } from "../ui";
 
-// Heads-up (internally "chief of staff"): jobs WorkBot does in the background and reports to the owner only.
-// The morning summary sits at the top; below are the other jobs (competitors, questions, reviews) and their reports.
+// "Your team" (internally the chief of staff): helpers who work in the background and report to the owner only.
 
-const SCHEDULE: Record<string, string> = { daily: "Every morning", weekly: "Every Monday morning", once: "Once" };
 const STATUS: Record<string, string> = { running: "Working on it…", done: "", failed: "Couldn't finish", skipped: "Skipped" };
+
+// Who on "Your team" does each job. The roles are a way to explain it: underneath, the office manager is the
+// chief_of_staff agent and the other two are the researcher agent, asked as marketing or sales.
+const MEMBERS = {
+  office: { name: "Office manager", line: "Gives you a morning update: what came in overnight, what needs you today, your diary and your goals." },
+  marketing: { name: "Marketing assistant", line: "Keeps tabs on your competitors and your reviews, and answers your marketing questions." },
+  sales: { name: "Salesperson", line: "Answers your questions about pricing: what others charge, what's included, and how you compare." },
+} as const;
+export const memberOf = (kind: string, role?: string | null) =>
+  kind === "morning_brief" ? MEMBERS.office : kind === "research" && role === "sales" ? MEMBERS.sales : MEMBERS.marketing;
 
 export function ChiefOfStaff() {
   const { id, canManage } = useBiz();
   const d = useLoad(() => get(`/businesses/${id}/cos`), [id]);
   if (d.error) return <ErrorNote message={d.error} />;
   if (!d.data) return <Loading />;
-  const { enabled, kinds, jobs, reports, budget } = d.data;
+  const { enabled, jobs, reports, budget } = d.data;
   const brief = reports.find((r: any) => r.kind === "morning_brief" && r.status === "done");
-  const hasBrief = jobs.some((j: any) => j.kind === "morning_brief");
+  const job = (k: string) => jobs.find((j: any) => j.kind === k);
+  const asks = (role: string) => reports.filter((r: any) => r.kind === "research" && (r.role ?? "marketing") === role).slice(0, 3);
+  const can = enabled && canManage;
   return (
     <section className="cos">
-      <header className="chead"><span className="mono">For you, not your customers</span><h1>Heads-up</h1></header>
-      <p className="lead-small">The jobs a family member might help with. WorkBot keeps tabs on things while you work: what your competitors are up to, what people say in your reviews, and anything you ask it to look up. Each morning it gives you a heads-up on what needs you today. It only ever tells you: it never contacts customers or posts anything.</p>
-      {!enabled && <p className="note">The HeyWorkBot team switches Heads-up on for your business.</p>}
+      <header className="chead"><span className="mono">Works for you, not your customers</span><h1>Your team</h1></header>
+      <p className="lead-small">Three helpers who work in the background while you get on with the job. They only ever report to you: they never contact customers or post anything.</p>
+      {!enabled && <p className="note">The HeyWorkBot team switches your team on for your business.</p>}
 
-      {brief ? <BriefCard id={id} r={brief} /> : enabled && !hasBrief && canManage && (
-        <div className="ccard"><h2>Start with a morning heads-up</h2><p className="small">{kinds.morning_brief.line}</p>
-          <AddButton id={id} body={{ kind: "morning_brief" }} label="Give me a heads-up each morning" onDone={d.reload} /></div>
-      )}
+      <article className="ccard member">
+        <header><h2>{MEMBERS.office.name}</h2><p className="small muted">{MEMBERS.office.line}</p></header>
+        {brief ? <BriefCard id={id} r={brief} /> : <p className="small muted">No morning update yet.</p>}
+        <Duty id={id} j={job("morning_brief")} can={can} label="Morning update, every day at 6am" add={{ kind: "morning_brief" }} addLabel="Start my morning updates" onDone={d.reload} />
+      </article>
 
-      {enabled && canManage && <Ask id={id} onDone={d.reload} />}
+      <article className="ccard member">
+        <header><h2>{MEMBERS.marketing.name}</h2><p className="small muted">{MEMBERS.marketing.line}</p></header>
+        <Competitors id={id} j={job("competitor_watch")} can={can} onDone={d.reload} />
+        <Duty id={id} j={job("reviews")} can={can} label="Checks your reviews, every Monday" add={{ kind: "reviews" }} addLabel="Check my reviews each week" onDone={d.reload} />
+        {can && <Ask id={id} role="marketing" title="Ask your marketing assistant" example="For example: “What are other salons in Bristol offering for Christmas?”" onDone={d.reload} />}
+        <Recent id={id} list={asks("marketing")} />
+      </article>
 
-      <h2 className="clabel">What WorkBot keeps tabs on</h2>
-      {!jobs.length && <p className="muted">Nothing yet.</p>}
-      <div className="cos-jobs">
-        {jobs.map((j: any) => <JobRow key={j.id} id={id} j={j} kinds={kinds} canManage={canManage} onDone={d.reload} />)}
-      </div>
-      {enabled && canManage && <AddJob id={id} kinds={kinds} have={jobs} onDone={d.reload} />}
+      <article className="ccard member">
+        <header><h2>{MEMBERS.sales.name}</h2><p className="small muted">{MEMBERS.sales.line}</p></header>
+        {can && <Ask id={id} role="sales" title="Ask your salesperson about pricing" example="For example: “What do plumbers in BS7 charge for a boiler service?”" onDone={d.reload} />}
+        <Recent id={id} list={asks("sales")} />
+      </article>
 
-      <h2 className="clabel">Your reports</h2>
-      {!reports.length ? <p className="muted">Reports appear here each time WorkBot finishes one.</p> : (
+      <h2 className="clabel">Everything your team has sent you</h2>
+      {!reports.length ? <p className="muted">Reports appear here each time someone on your team finishes one.</p> : (
         <ul className="crows cos-reports">
           {reports.map((r: any) => (
             <li key={r.id}>
               <Link to={`/b/${id}/staff/${r.id}`}>
                 <span className="ctime">{when(r.created_at)}</span>
-                <span className="ctext"><strong>{r.title}</strong>{r.status === "done" ? <span className="muted small cwhy">{r.summary}</span> : <span className="muted small cwhy">{STATUS[r.status]}{r.error ? `: ${r.error}` : ""}</span>}</span>
+                <span className="ctext"><span className="muted small">{memberOf(r.kind, r.role).name}</span><strong>{r.title}</strong>
+                  <span className="muted small cwhy">{r.status === "done" ? r.summary : `${STATUS[r.status]}${r.error ? `: ${r.error}` : ""}`}</span></span>
                 {!r.read_at && r.status === "done" && <span className="tag assistant">New</span>}
               </Link>
             </li>
           ))}
         </ul>
       )}
-      <p className="muted small">Looking things up online uses web searches: {budget.used} of {budget.cap} used this month. When they run out, the online checks pause until next month; your morning heads-up carries on.</p>
+      <p className="muted small">Looking things up online uses web searches: {budget.used} of {budget.cap} used this month. When they run out, online checks pause until next month; the morning update carries on.</p>
     </section>
+  );
+}
+
+/** A regular job one team member does: shows when it next runs, with Run now / Pause, or a button to start it. */
+function Duty({ id, j, can, label, add, addLabel, onDone }: { id: string; j?: any; can: boolean; label: string; add: any; addLabel: string; onDone: () => void }) {
+  if (!j) return can ? <AddButton id={id} body={add} label={addLabel} onDone={onDone} /> : null;
+  return <JobRow id={id} j={j} label={label} canManage={can} onDone={onDone} />;
+}
+
+function Competitors({ id, j, can, onDone }: { id: string; j?: any; can: boolean; onDone: () => void }) {
+  const [open, setOpen] = useState(false);
+  if (j) return <JobRow id={id} j={j} label="Keeps tabs on your competitors, every Monday" canManage={can} onDone={onDone} />;
+  if (!can) return null;
+  return open ? <AddCompetitors id={id} onDone={() => { setOpen(false); onDone(); }} /> : <button onClick={() => setOpen(true)}>Keep tabs on my competitors</button>;
+}
+
+function Recent({ id, list }: { id: string; list: any[] }) {
+  if (!list.length) return null;
+  return (
+    <ul className="cos-recent small">
+      {list.map((r) => <li key={r.id}><Link to={`/b/${id}/staff/${r.id}`}>{r.title}</Link>{r.status !== "done" && <span className="muted"> · {STATUS[r.status]}</span>}</li>)}
+    </ul>
   );
 }
 
@@ -62,30 +101,30 @@ function BriefCard({ id, r }: { id: string; r: any }) {
   const b = full.data?.body;
   return (
     <div className="ccard cos-brief">
-      <span className="mono">Morning heads-up · {when(r.created_at)}</span>
+      <span className="mono">Morning update · {when(r.created_at)}</span>
       <h2>{r.summary}</h2>
       {b?.priorities?.length > 0 && (
         <ol>{b.priorities.map((p: any, i: number) => <li key={i}><strong>{p.text}</strong>{p.why && <span className="muted small"> {p.why}</span>}</li>)}</ol>
       )}
-      {b?.fromTheTeam?.length > 0 && (<><h3 className="small">What WorkBot found</h3><ul>{b.fromTheTeam.map((x: string, i: number) => <li key={i} className="small">{x}</li>)}</ul></>)}
+      {b?.fromTheTeam?.length > 0 && (<><h3 className="small">From the rest of your team</h3><ul>{b.fromTheTeam.map((x: string, i: number) => <li key={i} className="small">{x}</li>)}</ul></>)}
       {b?.goals?.length > 0 && (<><h3 className="small">Goals</h3><ul>{b.goals.map((x: string, i: number) => <li key={i} className="small">{x}</li>)}</ul></>)}
     </div>
   );
 }
 
-function Ask({ id, onDone }: { id: string; onDone: () => void }) {
+function Ask({ id, role, title, example, onDone }: { id: string; role: "marketing" | "sales"; title: string; example: string; onDone: () => void }) {
   const [q, setQ] = useState("");
   const a = useAction();
   const [sent, setSent] = useState(false);
   return (
-    <div className="ccard">
-      <h2>Look something up for me</h2>
-      <p className="small muted">For example: "What do physios in Bristol charge for a first appointment?" It searches online and answers with links to where it found things, usually within a few minutes.</p>
-      <textarea rows={2} value={q} onChange={(e) => { setQ(e.target.value); setSent(false); }} placeholder="Your question" />
+    <div className="cos-ask">
+      <h3>{title}</h3>
+      <p className="small muted">{example} They look it up online and answer with links to where they found things, usually within a few minutes.</p>
+      <textarea rows={2} value={q} onChange={(e) => { setQ(e.target.value); setSent(false); }} placeholder="Your question" aria-label={title} />
       <button className="primary" disabled={a.busy || q.trim().length < 5} onClick={() => a.run(async () => {
-        await post(`/businesses/${id}/cos/jobs`, { kind: "research", brief: { question: q.trim() } }); setQ(""); setSent(true); onDone();
+        await post(`/businesses/${id}/cos/jobs`, { kind: "research", brief: { question: q.trim(), role } }); setQ(""); setSent(true); onDone();
       })}>{a.busy ? "Asking…" : "Ask"}</button>
-      {sent && <p className="note good small" role="status">On it. The answer will appear under Your reports.</p>}
+      {sent && <p className="note good small" role="status">On it. The answer will appear here in a few minutes.</p>}
       <ErrorNote message={a.error} />
     </div>
   );
@@ -99,55 +138,41 @@ function AddButton({ id, body, label, onDone }: { id: string; body: any; label: 
   </>);
 }
 
-function AddJob({ id, kinds, have, onDone }: { id: string; kinds: any; have: any[]; onDone: () => void }) {
-  const [kind, setKind] = useState("");
+function AddCompetitors({ id, onDone }: { id: string; onDone: () => void }) {
   const [rows, setRows] = useState([{ name: "", website: "" }]);
   const a = useAction();
-  const can = (k: string) => k !== "research" && !(k !== "competitor_watch" && have.some((j) => j.kind === k));
   const save = () => a.run(async () => {
     const competitors = rows.filter((r) => r.name.trim()).map((r) => ({ name: r.name.trim(), website: r.website.trim() || undefined }));
-    await post(`/businesses/${id}/cos/jobs`, { kind, brief: kind === "competitor_watch" ? { competitors } : {} });
-    setKind(""); setRows([{ name: "", website: "" }]); onDone();
+    await post(`/businesses/${id}/cos/jobs`, { kind: "competitor_watch", brief: { competitors } });
+    onDone();
   });
   return (
-    <div className="ccard">
-      <h2>Add something to keep tabs on</h2>
-      <div className="modes">
-        {Object.entries(kinds).filter(([k]) => can(k)).map(([k, v]: any) => (
-          <button key={k} className={`mode ${kind === k ? "current" : ""}`} aria-pressed={kind === k} onClick={() => setKind(k)}>
-            <strong>{v.name}</strong><span>{v.line}</span>
-          </button>
-        ))}
-      </div>
-      {kind === "competitor_watch" && (
-        <div className="cos-comps">
-          <p className="small">Which competitors? Up to 10. Adding their website helps WorkBot find the right business.</p>
-          {rows.map((r, i) => (
-            <div key={i} className="cos-comp">
-              <input aria-label="Competitor name" placeholder="Name" value={r.name} onChange={(e) => setRows(rows.map((x, j) => (j === i ? { ...x, name: e.target.value } : x)))} />
-              <input aria-label="Website" placeholder="https://… (optional)" value={r.website} onChange={(e) => setRows(rows.map((x, j) => (j === i ? { ...x, website: e.target.value } : x)))} />
-            </div>
-          ))}
-          {rows.length < 10 && <button className="link" onClick={() => setRows([...rows, { name: "", website: "" }])}>Add another</button>}
+    <div className="cos-comps">
+      <p className="small">Which competitors? Up to 10. Adding their website helps your marketing assistant find the right business.</p>
+      {rows.map((r, i) => (
+        <div key={i} className="cos-comp">
+          <input aria-label="Competitor name" placeholder="Name" value={r.name} onChange={(e) => setRows(rows.map((x, j) => (j === i ? { ...x, name: e.target.value } : x)))} />
+          <input aria-label="Website" placeholder="https://… (optional)" value={r.website} onChange={(e) => setRows(rows.map((x, j) => (j === i ? { ...x, website: e.target.value } : x)))} />
         </div>
-      )}
-      {kind && <button className="primary" disabled={a.busy || (kind === "competitor_watch" && !rows.some((r) => r.name.trim()))} onClick={save}>{a.busy ? "Adding…" : "Add it"}</button>}
+      ))}
+      {rows.length < 10 && <button className="link" onClick={() => setRows([...rows, { name: "", website: "" }])}>Add another</button>}
+      <div><button className="primary" disabled={a.busy || !rows.some((r) => r.name.trim())} onClick={save}>{a.busy ? "Adding…" : "Start keeping tabs"}</button></div>
       <ErrorNote message={a.error} />
     </div>
   );
 }
 
-function JobRow({ id, j, kinds, canManage, onDone }: { id: string; j: any; kinds: any; canManage: boolean; onDone: () => void }) {
+function JobRow({ id, j, label, canManage, onDone }: { id: string; j: any; label: string; canManage: boolean; onDone: () => void }) {
   const a = useAction();
   const [msg, setMsg] = useState("");
-  const who = j.kind === "competitor_watch" ? (j.brief.competitors ?? []).map((c: any) => c.name).join(", ") : j.kind === "research" ? j.brief.question : "";
+  const who = j.kind === "competitor_watch" ? (j.brief.competitors ?? []).map((c: any) => c.name).join(", ") : "";
   return (
     <div className="ccard cos-job">
       <div className="row-top">
         <div>
-          <strong>{kinds[j.kind]?.name ?? j.kind}</strong>{!j.enabled && <span className="muted small"> · {j.schedule === "once" ? "done" : "off"}</span>}
+          <strong>{label}</strong>{!j.enabled && <span className="muted small"> · paused</span>}
           {who && <div className="small">{who}</div>}
-          <div className="muted small">{SCHEDULE[j.schedule]}{j.enabled && j.next_run_at ? ` · next ${when(j.next_run_at)}` : ""}</div>
+          {j.enabled && j.next_run_at && <div className="muted small">Next: {when(j.next_run_at)}</div>}
         </div>
         {canManage && (
           <div className="cos-actions">
@@ -174,8 +199,8 @@ export function CosReport() {
   const r = d.data, b = r.body ?? {};
   return (
     <section className="cos">
-      <p><Link to={`/b/${id}/staff`}>← Heads-up</Link></p>
-      <header className="chead"><span className="mono">{when(r.created_at)}</span><h1>{r.title}</h1></header>
+      <p><Link to={`/b/${id}/staff`}>← Your team</Link></p>
+      <header className="chead"><span className="mono">From your {memberOf(r.kind, r.role).name.toLowerCase()} · {when(r.created_at)}</span><h1>{r.title}</h1></header>
       {r.status !== "done" ? <p className="note">{STATUS[r.status]}{r.error ? `: ${r.error}` : ""}</p> : r.kind === "morning_brief" ? <BriefCard id={id} r={r} /> : (<>
         <p className="lead-small">{r.summary}</p>
         {(b.findings ?? []).map((f: any, i: number) => (

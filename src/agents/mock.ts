@@ -82,7 +82,7 @@ async function brief(input: any) {
   const p = [];
   if (input.waiting?.repliesToApprove) p.push({ text: `Approve ${input.waiting.repliesToApprove} replies`, why: "Customers are waiting.", link: "inbox" });
   for (const b of input.today?.bookings ?? []) p.push({ text: `${b.time}: ${b.service ?? "appointment"}`, why: "In today's diary." });
-  return { headline: p.length ? `${p.length} things today.` : "Nothing needs you this morning.", priorities: p, fromTheTeam: (input.reports ?? []).map((r: any) => `${r.title}: ${r.summary}`), goals: [] };
+  return { headline: p.length ? `${p.length} things today.` : "Nothing needs you this morning.", priorities: p, fromTheTeam: (input.reports ?? []).map((r: any) => `Your ${String(r.who).toLowerCase()}: ${r.title}. ${r.summary}`), goals: [] };
 }
 
 export async function mockAgent(id: string, input: unknown, ctx: ToolContext): Promise<unknown> {
