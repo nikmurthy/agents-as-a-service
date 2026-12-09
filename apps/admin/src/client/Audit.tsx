@@ -110,7 +110,7 @@ function Job({ g, id, canManage, switched, busy, onBack }: { g: Group; id: strin
     <article className="ccard job">
       <header className="job-head">
         <div>
-          <strong>{g.conversationId ? (g.customer ?? "A customer") : "Your account"}</strong>
+          <strong>{g.conversationId ? (g.customer ? `Enquiry from ${g.customer}` : "Enquiry") : "Your account"}</strong>
           <span className="muted small"> · {hhmm(latest.at)}</span>
           <p className="job-latest">{latest.text}</p>
           {!open && latest.why && <p className="muted small job-why">{latest.why}</p>}
