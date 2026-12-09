@@ -17,12 +17,13 @@ export const CATEGORIES = {
   feedback_request: { label: "Feedback requests", example: "Asking the customer how it went, once the job is done" },
   rebooking_reminder: { label: "Rebooking reminders", example: "\"It's been about a year since your boiler service: shall we book the next one?\"" },
   win_back: { label: "Win-back check-ins", example: "A friendly hello to customers you haven't heard from in a while" },
+  review_reply: { label: "Replies to good Google reviews", example: "\"Thanks so much, Kit! Really glad the new boiler's keeping you warm.\" (4 and 5 stars only)" },
   invoice_reminder: { label: "Payment reminders", example: "\"Just a friendly reminder that invoice 1042 was due on 1 December\"" },
 } as const;
 export type Category = keyof typeof CATEGORIES;
 
 export const DEFAULT_LEARN_AFTER = 5;
-const AUTO_ROUTES = new Set(["email", "whatsapp", "facebook", "instagram"]);
+const AUTO_ROUTES = new Set(["email", "whatsapp", "facebook", "instagram", "google_review"]);
 const NEVER_INTENTS = new Set(["complaint", "emergency", "clinical_question", "spam", "other"]);
 
 /** The kind of reply a draft is. Undefined means it is never automated. */

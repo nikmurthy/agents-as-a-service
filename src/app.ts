@@ -11,6 +11,7 @@ import { ingest } from "./ingest.js";
 import { audit } from "./audit.js";
 import { googleConnectLink, googleRedirectUri, microsoftRedirectUri } from "./google-link.js";
 import { connectJobber, jobberRedirectUri } from "./lead-push.js";
+import { connectGoogleBusiness, googleBusinessRedirectUri } from "./google-business.js";
 import { accountingRedirectUri, connectAccounting, isAccountingKind } from "./accounting.js";
 import { ACCOUNTING_NAMES } from "./integrations/accounting.js";
 import { whatsappConnectLink } from "./whatsapp-link.js";
@@ -227,6 +228,28 @@ app.get("/oauth/jobber/callback", async (c) => {
   } catch (e: any) {
     console.error("jobber connect failed", state.t, String(e?.message ?? e).slice(0, 200));
     return c.html(page("Jobber didn't let us connect. Please try the link again."), 400);
+  }
+});
+
+// ---------------------------------------------------------------- Google Business Profile (reviews)
+app.get("/connect/google-business", (c) => {
+  const s = c.req.query("s") ?? "";
+  if (!verify<{ t: string; exp?: number }>(s)) return c.html(page("This link has expired. Ask for a new one."), 400);
+  if (!env.googleBusinessReady) return c.html(page("Connecting Google Business Profile isn't switched on yet."), 503);
+  return c.redirect(clients.googleBusiness.authUrl(s, googleBusinessRedirectUri()));
+});
+
+app.get("/oauth/google-business/callback", async (c) => {
+  const state = verify<{ t: string; exp?: number }>(c.req.query("state") ?? "");
+  const code = c.req.query("code");
+  if (!state || !code) return c.html(page("Something went wrong connecting Google Business Profile. Please try the link again."), 400);
+  try {
+    const tokens = await clients.googleBusiness.exchangeCode(code, googleBusinessRedirectUri());
+    const r = await connectGoogleBusiness(state.t, tokens, "owner");
+    return c.html(page(`Connected ✓<br>Your marketing assistant can now see new Google reviews for ${escapeHtml(r.title)} and suggest replies. Nothing is posted without your OK unless you choose otherwise.${r.others ? ` (You have ${r.others + 1} locations; we've connected the first. Ask us if you need another.)` : ""} You can close this page.`));
+  } catch (e: any) {
+    console.error("google business connect failed", state.t, String(e?.message ?? e).slice(0, 200));
+    return c.html(page(/No Business Profile/.test(String(e?.message)) ? "We couldn't find a Business Profile on that Google account. Try signing in with the account that manages it." : "Google didn't let us connect. Please try the link again."), 400);
   }
 });
 

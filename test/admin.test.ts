@@ -264,7 +264,7 @@ test("a platform admin sees every business, but only after two-factor", async ()
 test("the agents page explains every agent with its instructions and running cost", async () => {
   const r = await api("admin", "GET", "/agents", undefined, "aal2");
   const ids = r.json.agents.map((a: any) => a.id).sort();
-  assert.deepEqual(ids, ["booking", "chief_of_staff", "drafting", "grader", "quote_writer", "researcher", "reviewer", "triage"]);
+  assert.deepEqual(ids, ["booking", "chief_of_staff", "drafting", "grader", "quote_writer", "researcher", "review_replier", "reviewer", "social_writer", "triage"]);
   for (const a of r.json.agents) {
     assert.ok(a.instructions.length > 50 && a.model && a.version, a.id);
     assert.ok("perRunUsd" in a.usage);
@@ -487,7 +487,7 @@ test("flows: owners set each step's choices and automation; staff can look; othe
   const flows = (await api("staffA", "GET", `/businesses/${A}/flows`)).json;
   assert.equal(flows.canManage, false);
   assert.equal(flows.learnAfter, 5, "default: offer after 5 unchanged approvals");
-  assert.deepEqual(flows.kinds.map((k: any) => k.key), ["answer_question", "offer_times", "confirm_booking", "quote_followup", "feedback_request", "rebooking_reminder", "win_back", "invoice_reminder"]);
+  assert.deepEqual(flows.kinds.map((k: any) => k.key), ["answer_question", "offer_times", "confirm_booking", "quote_followup", "feedback_request", "rebooking_reminder", "win_back", "review_reply", "invoice_reminder"]);
   assert.equal((await api("staffA", "PUT", `/businesses/${A}/flows/ask_feedback`, { enabled: true })).status, 403);
 
   const fb = await api("ownerA", "PUT", `/businesses/${A}/flows/ask_feedback`, { enabled: true, config: { afterDays: 2, reviewLink: "https://g.page/r/abc/review" } });

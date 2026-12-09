@@ -4,6 +4,7 @@ import { buildEmail } from "./integrations/google.js";
 import { authorshipOf } from "./authorship.js";
 import { dmSender, getConnection, googleToken, microsoftToken, tenantWaSender } from "./connections.js";
 import { audit } from "./audit.js";
+import { postReviewReply } from "./google-business.js";
 
 /**
  * Sends an approved draft by its route. WhatsApp and email go automatically. Checkatrade, text and phone
@@ -91,6 +92,10 @@ export async function sendOutbox(tenantId: string, draftId: string, attempt = 1,
         const raw = buildEmail({ from: conn.external_id, to: d.email, subject, body: d.body, inReplyTo: thread.messageId });
         const r = await clients.google.gmailSend(await googleToken(db, conn), raw, thread.threadId);
         return done("sent", r.id);
+      }
+      if (d.reply_route === "google_review") {
+        // Public: posted as the business's reply under the customer's review on Google.
+        return done("sent", await postReviewReply(db, d.conversation_id, d.body));
       }
       // Checkatrade, text, phone: the Inbox shows the owner the final wording to paste, text or say.
       return done("manual");

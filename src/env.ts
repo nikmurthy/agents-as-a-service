@@ -56,6 +56,8 @@ export const env = {
   get freeagentClientSecret() { return req("FREEAGENT_CLIENT_SECRET"); },
   get quickbooksClientId() { return req("QUICKBOOKS_CLIENT_ID"); },
   get quickbooksClientSecret() { return req("QUICKBOOKS_CLIENT_SECRET"); },
+  /** Google has to approve the platform for the Business Profile APIs first; then set GOOGLE_BUSINESS_API=on. */
+  get googleBusinessReady() { return opt("GOOGLE_BUSINESS_API") === "on" && !!opt("GOOGLE_CLIENT_ID") && !!opt("GOOGLE_CLIENT_SECRET"); },
   accountingReady(kind: "xero" | "freeagent" | "quickbooks"): boolean {
     const k = kind.toUpperCase();
     return !!opt(`${k}_CLIENT_ID`) && !!opt(`${k}_CLIENT_SECRET`);

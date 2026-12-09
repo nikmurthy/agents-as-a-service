@@ -249,3 +249,62 @@ test("bookkeeper: payment reminders at 7, 14 and 30 days overdue, once each; mon
     clients.accounting.xero = original;
   }
 });
+
+test("Google reviews: a reply draft per new review; low ratings always come to the owner; approved replies post to Google; other businesses can't see them", async () => {
+  const { clients } = await import("../src/integrations/index.js");
+  const { connectGoogleBusiness } = await import("../src/google-business.js");
+  const { sendOutbox } = await import("../src/outbox.js");
+  const ago = (d: number) => new Date(Date.now() - d * 86_400_000).toISOString();
+  const posted: { name: string; comment: string }[] = [];
+  const original = clients.googleBusiness;
+  clients.googleBusiness = {
+    ...original,
+    locations: async () => [{ account: "accounts/1", location: "locations/9", title: "Cos A Plumbing" }],
+    reviews: async () => [
+      { name: "accounts/1/locations/9/reviews/r1", reviewer: "Kit Moss", stars: 5, comment: "Fixed our boiler fast, call 07700 900123 any time", createdAt: ago(1), replied: false },
+      { name: "accounts/1/locations/9/reviews/r2", reviewer: "Ana Diaz", stars: 2, comment: "Late and messy", createdAt: ago(2), replied: false },
+      { name: "accounts/1/locations/9/reviews/r3", reviewer: "Old One", stars: 5, comment: "Great", createdAt: ago(90), replied: false },
+      { name: "accounts/1/locations/9/reviews/r4", reviewer: "Done Already", stars: 4, comment: "Good", createdAt: ago(1), replied: true },
+    ],
+    reply: async (_t, name, comment) => { posted.push({ name, comment }); },
+  };
+  try {
+    const j = await addJob(A, "google_reviews", {}, "daily");
+    assert.match((await report(A, (await runCosJob(A, j))!)).error, /Connect your Google Business Profile/);
+    await connectGoogleBusiness(A, { access_token: "t", refresh_token: "r", expires_at: Date.now() + 3_600_000 }, "owner");
+    const r = await report(A, (await runCosJob(A, j))!);
+    assert.equal(r.status, "done", r.error);
+    assert.equal(r.body.made, 2, "old and already-answered reviews are left alone");
+    assert.equal(r.body.forYou, 1);
+    const drafts = await withTenant(A, (db) => many<any>(db,
+      "select d.*, g.stars from drafts d join google_reviews g on g.draft_id = d.id order by g.stars desc"));
+    assert.equal(drafts[0].category, "review_reply"); assert.equal(drafts[0].reply_route, "google_review"); assert.equal(drafts[0].status, "pending_approval");
+    assert.match(drafts[0].body, /Thanks so much, Kit!/);
+    assert.equal(drafts[1].category, null, "a 2-star review is never automated");
+    assert.equal(drafts[1].needs_attention, true);
+    const msg = await withTenant(A, (db) => one<any>(db, "select channel, body from messages where conversation_id = $1", [drafts[0].conversation_id]));
+    assert.equal(msg.channel, "google_review");
+    assert.equal((await report(A, (await runCosJob(A, j))!)).body.made, 0, "each review once");
+
+    await withTenant(A, (db) => db.query("update drafts set status = 'approved', decided_at = now() where id = $1", [drafts[0].id]));
+    await sendOutbox(A, drafts[0].id);
+    assert.deepEqual(posted, [{ name: "accounts/1/locations/9/reviews/r1", comment: drafts[0].body }]);
+    assert.equal((await withTenant(A, (db) => one<any>(db, "select status from drafts where id = $1", [drafts[0].id]))).status, "sent");
+
+    const audits = await withTenant(A, (db) => many<any>(db, "select detail from audit_log where action = 'review.drafted'"));
+    assert.ok(audits.every((a) => !JSON.stringify(a.detail).includes("boiler")), "no review text in the audit log");
+    assert.equal((await withTenant(B, (db) => many(db, "select * from google_reviews"))).length, 0);
+  } finally {
+    clients.googleBusiness = original;
+  }
+});
+
+test("posts from job photos: photos go to the model as pictures and are deleted afterwards", async () => {
+  const j = await addJob(A, "social_posts", { note: "New oak floor", photos: [{ mediaType: "image/jpeg", data: "aGVsbG8=" }] }, "once");
+  const r = await report(A, (await runCosJob(A, j))!);
+  assert.equal(r.status, "done", r.error);
+  assert.equal(r.body.facebook, "Mock Facebook post.");
+  assert.match(r.summary, /Blur the house number/);
+  const left = await withTenant(A, (db) => one<any>(db, "select brief from cos_jobs where id = $1", [j]));
+  assert.deepEqual(left.brief, {}, "photos aren't kept");
+});

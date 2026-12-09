@@ -12,7 +12,7 @@ const STATUS: Record<string, string> = { running: "Working on it…", done: "", 
 // and the others are the researcher agent, each asked as that role. Scheduled jobs ("duties") run on their own;
 // "asks" are one-off requests the owner types in.
 type Duty = { kind: string; label: string; addLabel: string };
-type AskDef = { kind: string; field: "question" | "items" | "need" | "notes"; role?: string; title: string; example: string; placeholder: string; after?: string };
+type AskDef = { kind: string; field: "question" | "items" | "need" | "notes" | "photos"; role?: string; title: string; example: string; placeholder: string; after?: string };
 type MemberDef = { key: string; name: string; line: string; duties: Duty[]; asks: AskDef[] };
 const TEAM: MemberDef[] = [
   { key: "office", name: "Office manager", line: "Gives you a morning update: what came in overnight, what needs you today, your diary in a sensible order and anything due for renewal.",
@@ -20,11 +20,13 @@ const TEAM: MemberDef[] = [
     asks: [{ kind: "quote_from_notes", field: "notes", title: "Turn notes into a quote", example: "Paste or type your notes from a visit or call, e.g. “Kitchen floor approx 4x3m, lift old vinyl, LVT, client wants oak look, needs doing before 20th”.", placeholder: "Your notes", after: "You get a draft quote from your price list to check and send yourself. Your notes are deleted once it's written." }] },
   { key: "marketing", name: "Marketing assistant", line: "Keeps tabs on your competitors and your reviews, brings ideas for the month ahead, and answers your marketing questions.",
     duties: [
+      { kind: "google_reviews", label: "Reply to Google reviews", addLabel: "" },
       { kind: "competitor_watch", label: "Keeps tabs on your competitors, every Monday", addLabel: "Keep tabs on my competitors" },
       { kind: "reviews", label: "Checks your reviews, every Monday", addLabel: "Check my reviews each week" },
       { kind: "seasonal_ideas", label: "Ideas for the month ahead, on the 1st", addLabel: "Send me ideas each month" },
     ],
-    asks: [{ kind: "research", field: "question", role: "marketing", title: "Ask your marketing assistant", example: "For example: “What are other salons in Bristol offering for Christmas?”", placeholder: "Your question" }] },
+    asks: [{ kind: "social_posts", field: "photos", title: "Posts from your job photos", example: "Add up to 3 photos of a finished job and a line about it.", placeholder: "A line about the job (optional), e.g. “New oak floor in a kitchen, done in two days”", after: "You get posts for Facebook, Instagram and Google to copy. Your photos are deleted once the posts are written." },
+      { kind: "research", field: "question", role: "marketing", title: "Ask your marketing assistant", example: "For example: “What are other salons in Bristol offering for Christmas?”", placeholder: "Your question" }] },
   { key: "sales", name: "Salesperson", line: "Brings back repeat work, finds new work nearby, checks how your prices compare, and answers your questions about pricing.",
     duties: [
       { kind: "rebooking", label: "Rebooking reminders", addLabel: "" },
@@ -76,11 +78,13 @@ export function ChiefOfStaff() {
               : <p className="note small">Connect Xero, FreeAgent or QuickBooks in <Link to={`/b/${id}/connections`}>Connections</Link> first.</p>)}
             {m.duties.map((x) => x.kind === "competitor_watch"
               ? <Competitors key={x.kind} id={id} j={job(x.kind)} can={can} onDone={d.reload} />
-              : x.kind === "rebooking" || x.kind === "win_back" || x.kind === "invoice_chasing"
-                ? <CustomerDuty key={x.kind} id={id} kind={x.kind} j={job(x.kind)} can={can && (x.kind !== "invoice_chasing" || !!d.data.accounting)}
-                    auto={d.data.automation?.[({ rebooking: "rebooking_reminder", win_back: "win_back", invoice_chasing: "invoice_reminder" } as Record<string, string>)[x.kind]]} status={d.data.status} onDone={d.reload} />
+              : x.kind in DUTY_CATEGORY
+                ? <CustomerDuty key={x.kind} id={id} kind={x.kind as CustomerKind} j={job(x.kind)}
+                    can={can && (x.kind !== "invoice_chasing" || !!d.data.accounting) && (x.kind !== "google_reviews" || !!d.data.googleBusiness)}
+                    auto={d.data.automation?.[DUTY_CATEGORY[x.kind]]} status={d.data.status} onDone={d.reload}
+                    connect={x.kind === "google_reviews" && !d.data.googleBusiness ? "Connect your Google Business Profile in Connections first." : undefined} />
               : <DutyRow key={x.kind} id={id} j={job(x.kind)} can={can} label={x.label} add={{ kind: x.kind }} addLabel={x.addLabel} onDone={d.reload} />)}
-            {can && m.asks.map((a) => <Ask key={a.title} id={id} def={a} onDone={d.reload} />)}
+            {can && m.asks.map((a) => a.field === "photos" ? <PhotoAsk key={a.title} id={id} def={a} onDone={d.reload} /> : <Ask key={a.title} id={id} def={a} onDone={d.reload} />)}
             <Recent id={id} list={recent} />
           </article>
         );
@@ -234,7 +238,7 @@ export function CosReport() {
     <section className="cos">
       <p><Link to={`/b/${id}/staff`}>← Your team</Link></p>
       <header className="chead"><span className="mono">From your {memberOf(r.kind, r.role).name.toLowerCase()} · {when(r.created_at)}</span><h1>{r.title}</h1></header>
-      {r.status !== "done" ? <p className="note">{STATUS[r.status]}{r.error ? `: ${r.error}` : ""}</p> : r.kind === "morning_brief" ? <BriefCard id={id} r={r} /> : r.kind === "quote_from_notes" ? <Quote b={b} /> : (<>
+      {r.status !== "done" ? <p className="note">{STATUS[r.status]}{r.error ? `: ${r.error}` : ""}</p> : r.kind === "morning_brief" ? <BriefCard id={id} r={r} /> : r.kind === "quote_from_notes" ? <Quote b={b} /> : r.kind === "social_posts" ? <Posts b={b} /> : (<>
         <p className="lead-small">{r.summary}</p>
         {(b.findings ?? []).map((f: any, i: number) => (
           <article key={i} className="ccard cos-finding">
@@ -319,30 +323,38 @@ function Renewals({ id, can }: { id: string; can: boolean }) {
  * Jobs that write to customers. The owner picks when (weeks after the last appointment, or months of quiet) and
  * whether each message waits for their OK or goes automatically (with spot checks), the same choice as everywhere else.
  */
-function CustomerDuty({ id, kind, j, can, auto, status, onDone }: { id: string; kind: "rebooking" | "win_back" | "invoice_chasing"; j?: any; can: boolean; auto?: string; status: string; onDone: () => void }) {
-  const rebook = kind === "rebooking", invoices = kind === "invoice_chasing";
+type CustomerKind = "rebooking" | "win_back" | "invoice_chasing" | "google_reviews";
+const DUTY_CATEGORY: Record<string, string> = { rebooking: "rebooking_reminder", win_back: "win_back", invoice_chasing: "invoice_reminder", google_reviews: "review_reply" };
+const DUTY_TEXT: Record<CustomerKind, { title: string; what: string; start?: string; running?: string; autoLine?: string }> = {
+  invoice_chasing: { title: "Chase unpaid invoices", what: "Invoices 7, 14 and 30 days overdue get a polite reminder by email, once at each stage. Customers who've opted out are left for you.", start: "Start chasing", running: "Checks every morning" },
+  google_reviews: { title: "Reply to Google reviews", what: "New Google reviews get a suggested reply. Replies are public. Reviews of 3 stars or fewer, and anything awkward, always come to you.", start: "Start replying", running: "Checks every morning",
+    autoLine: "Replies to 4 and 5 star reviews post without asking. Every so often one still comes to you as a spot check." },
+  rebooking: { title: "Rebooking reminders", what: "When a customer's last appointment was a while ago and nothing's booked since, they get a friendly reminder to book the next one." },
+  win_back: { title: "Win back quiet customers", what: "Customers you haven't heard from in a while get a friendly hello, once a year at most." },
+};
+
+function CustomerDuty({ id, kind, j, can, auto, status, onDone, connect }: { id: string; kind: CustomerKind; j?: any; can: boolean; auto?: string; status: string; onDone: () => void; connect?: string }) {
+  const rebook = kind === "rebooking";
   const [n, setN] = useState(rebook ? 52 : 12);
   const a = useAction();
-  const category = invoices ? "invoice_reminder" : rebook ? "rebooking_reminder" : "win_back";
-  const title = invoices ? "Chase unpaid invoices" : rebook ? "Rebooking reminders" : "Win back quiet customers";
-  const what = invoices ? "Invoices 7, 14 and 30 days overdue get a polite reminder by email, once at each stage. Customers who've opted out are left for you."
-    : rebook ? "When a customer's last appointment was a while ago and nothing's booked since, they get a friendly reminder to book the next one."
-    : "Customers you haven't heard from in a while get a friendly hello, once a year at most.";
+  const category = DUTY_CATEGORY[kind];
+  const { title, what, start, running, autoLine } = DUTY_TEXT[kind];
   return (
     <div className="cos-ask">
       <h3>{title}</h3>
       <p className="small muted">{what}</p>
-      {!j ? (can && (invoices ? (
-        <button disabled={a.busy} onClick={() => a.run(async () => { await post(`/businesses/${id}/cos/jobs`, { kind }); onDone(); })}>Start chasing</button>
+      {connect && !j && <p className="note small">{connect}</p>}
+      {!j ? (can && (start ? (
+        <button disabled={a.busy} onClick={() => a.run(async () => { await post(`/businesses/${id}/cos/jobs`, { kind }); onDone(); })}>{start}</button>
       ) : (
         <div className="cos-inline">
           <label className="small">{rebook ? "Remind them" : "After"} <input type="number" min={rebook ? 1 : 2} max={rebook ? 104 : 36} value={n} onChange={(e) => setN(Number(e.target.value))} /> {rebook ? "weeks after their last appointment" : "months of quiet"}</label>
           <button disabled={a.busy} onClick={() => a.run(async () => { await post(`/businesses/${id}/cos/jobs`, { kind, brief: rebook ? { afterWeeks: n } : { afterMonths: n } }); onDone(); })}>Start</button>
         </div>
       ))) : (<>
-        <JobRow id={id} j={j} label={invoices ? "Checks every morning" : rebook ? `Checks every Monday: ${j.brief.afterWeeks ?? 52} weeks after the last appointment` : `Checks on the 1st: after ${j.brief.afterMonths ?? 12} months of quiet`} canManage={can} onDone={onDone} />
+        <JobRow id={id} j={j} label={running ? running : rebook ? `Checks every Monday: ${j.brief.afterWeeks ?? 52} weeks after the last appointment` : `Checks on the 1st: after ${j.brief.afterMonths ?? 12} months of quiet`} canManage={can} onDone={onDone} />
         <div className="modes two" role="radiogroup" aria-label={`${title}: ask first or send automatically`}>
-          {[["ask", "Ask me first", "Each one waits in your Inbox for your OK."], ["on", "Send automatically", "They go without asking. Every so often one still comes to you as a spot check."]].map(([v, l, line]) => {
+          {[["ask", "Ask me first", "Each one waits in your Inbox for your OK."], ["on", "Send automatically", autoLine ?? "They go without asking. Every so often one still comes to you as a spot check."]].map(([v, l, line]) => {
             const current = (auto === "on") === (v === "on");
             return (
               <button key={v} role="radio" aria-checked={current} className={`mode ${current ? "current" : ""}`} disabled={!can || a.busy || current}
@@ -357,4 +369,66 @@ function CustomerDuty({ id, kind, j, can, auto, status, onDone }: { id: string; 
       <ErrorNote message={a.error} />
     </div>
   );
+}
+
+/** Photos of a finished job (shrunk in the browser first) and an optional line about it. */
+function PhotoAsk({ id, def, onDone }: { id: string; def: AskDef; onDone: () => void }) {
+  const [photos, setPhotos] = useState<{ mediaType: string; data: string; preview: string }[]>([]);
+  const [note, setNote] = useState("");
+  const [sent, setSent] = useState(false);
+  const a = useAction();
+  const add = (files: FileList | null) => a.run(async () => {
+    const next = [...photos];
+    for (const f of Array.from(files ?? []).slice(0, 3 - photos.length)) next.push(await shrink(f));
+    setPhotos(next); setSent(false);
+  });
+  return (
+    <div className="cos-ask">
+      <h3>{def.title}</h3>
+      <p className="small muted">{def.example} {def.after}</p>
+      <p className="small muted">Before you post, check the photos don't show a house number, a car registration or anyone's face. Your marketing assistant will point out anything it spots.</p>
+      <div className="cos-photos">
+        {photos.map((p, i) => (
+          <figure key={i}><img src={p.preview} alt={`Photo ${i + 1}`} /><button className="link small" onClick={() => setPhotos(photos.filter((_, k) => k !== i))}>Remove</button></figure>
+        ))}
+      </div>
+      {photos.length < 3 && <label className="small">Add photos <input type="file" accept="image/jpeg,image/png,image/webp" multiple onChange={(e) => { add(e.target.files); e.target.value = ""; }} /></label>}
+      <textarea rows={2} value={note} onChange={(e) => setNote(e.target.value)} placeholder={def.placeholder} aria-label="A line about the job" />
+      <button className="primary" disabled={a.busy || !photos.length} onClick={() => a.run(async () => {
+        await post(`/businesses/${id}/cos/jobs`, { kind: def.kind, brief: { photos: photos.map(({ mediaType, data }) => ({ mediaType, data })), ...(note.trim() ? { note: note.trim() } : {}) } });
+        setPhotos([]); setNote(""); setSent(true); onDone();
+      })}>{a.busy ? "Sending…" : "Write my posts"}</button>
+      {sent && <p className="note good small" role="status">On it. Your posts will appear here in a minute or two.</p>}
+      <ErrorNote message={a.error} />
+    </div>
+  );
+}
+
+/** Shrinks a photo to at most 1600px on the long side, as JPEG, so it uploads quickly. */
+async function shrink(file: File): Promise<{ mediaType: string; data: string; preview: string }> {
+  const img = await createImageBitmap(file);
+  const scale = Math.min(1, 1600 / Math.max(img.width, img.height));
+  const canvas = document.createElement("canvas");
+  canvas.width = Math.round(img.width * scale); canvas.height = Math.round(img.height * scale);
+  canvas.getContext("2d")!.drawImage(img, 0, 0, canvas.width, canvas.height);
+  const url = canvas.toDataURL("image/jpeg", 0.82);
+  return { mediaType: "image/jpeg", data: url.split(",")[1], preview: url };
+}
+
+/** Posts for each place, ready to copy. Nothing is posted for the owner. */
+function Posts({ b }: { b: any }) {
+  const [copied, setCopied] = useState<string>();
+  const places: [string, string][] = [["facebook", "Facebook"], ["instagram", "Instagram"], ["google", "Google Business Profile"]];
+  return (<>
+    {!!b.privacyChecks?.length && (<div className="note"><strong>Before you post</strong><ul>{b.privacyChecks.map((c: string, i: number) => <li key={i}>{c}</li>)}</ul></div>)}
+    {places.filter(([k]) => b[k]).map(([k, label]) => (
+      <div key={k} className="ccard">
+        <p className="small muted">{label}</p>
+        <p className="pre">{b[k]}</p>
+        <button className="link" onClick={async () => { await navigator.clipboard.writeText(b[k]); setCopied(k); }}>{copied === k ? "Copied" : "Copy"}</button>
+      </div>
+    ))}
+    {b.altText && <p className="small muted">Photo description for screen readers: {b.altText}</p>}
+    <p className="muted small">Nothing has been posted. Copy each one into the app and add your photos there.</p>
+  </>);
 }

@@ -64,3 +64,16 @@ test("every agent definition uses a current model and leaves room for thinking",
     assert.ok(a.maxTokens >= 2000, `${a.id} maxTokens`);
   }
 });
+
+test("job photos go to the model as image blocks, not as JSON text", async () => {
+  const writer = configAgents().find((a) => a.id === "social_writer")!;
+  const { client, requests } = fakeClient([{ stop_reason: "tool_use", usage, content: [{ type: "tool_use", id: "tu1", name: "record_posts",
+    input: { title: "t", facebook: "f", instagram: "i", google: "g", altText: "a", privacyChecks: [] } }] }]);
+  setAnthropicClientForTests(client);
+  await runAgent(writer, { note: "Oak floor", attachedImages: [{ mediaType: "image/jpeg", data: "aGVsbG8=" }] }, ctx, []);
+  const first = requests[0].messages[0].content;
+  assert.equal(first[0].type, "image");
+  assert.deepEqual(first[0].source, { type: "base64", media_type: "image/jpeg", data: "aGVsbG8=" });
+  assert.match(first[1].text, /Oak floor/);
+  assert.doesNotMatch(first[1].text, /aGVsbG8=/);
+});

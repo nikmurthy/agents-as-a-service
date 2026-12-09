@@ -30,6 +30,7 @@ import { feed, trail } from "./feed.js";
 import { weekNumbers } from "../workflows/weekly-summary.js";
 import { ownerReport, platformReport } from "../reports.js";
 import { accountingConnectLink } from "../accounting.js";
+import { googleBusinessConnectLink } from "../google-business.js";
 import { ACCOUNTING_NAMES, type AccountingKind } from "../integrations/accounting.js";
 import { COS_KINDS, DEFAULT_MONTHLY_SEARCHES, MEMBER_NAMES, nextRunAt, searchBudget, type CosKind } from "../workflows/chief-of-staff.js";
 import { enqueue } from "../jobs/queue.js";
@@ -207,7 +208,9 @@ const cosJob = z.object({
     items: z.string().trim().min(3).max(2000).optional(),     // buyer: the shopping list
     notes: z.string().trim().min(10).max(6000).optional(),
     afterWeeks: z.number().int().min(1).max(104).optional(),  // rebooking: weeks after the last appointment
-    afterMonths: z.number().int().min(2).max(36).optional(),  // win-back: months without hearing from them    // quote from notes: deleted once the quote is written
+    afterMonths: z.number().int().min(2).max(36).optional(),  // win-back: months without hearing from them
+    note: z.string().trim().max(600).optional(),               // social posts: a line about the job
+    photos: z.array(z.object({ mediaType: z.enum(["image/jpeg", "image/png", "image/webp"]), data: z.string().max(2_000_000).regex(/^[A-Za-z0-9+/=]+$/) })).max(3).optional(),
     need: z.string().trim().min(5).max(600).optional(),       // recruiter: who's needed
     competitors: z.array(z.object({ name: z.string().trim().min(1).max(120), website: z.string().trim().url().max(300).optional().or(z.literal("")) })).max(10).optional(),
     question: z.string().trim().min(5).max(600).optional(),
@@ -222,9 +225,10 @@ admin.get("/businesses/:id/cos", async (c) => {
     const uc = await one<{ enabled: boolean; config: any }>(db, "select enabled, config from tenant_use_cases where use_case = 'chief_of_staff'");
     return {
       enabled: !!uc?.enabled, kinds: COS_KINDS, members: MEMBER_NAMES, budget: await searchBudget(db), status: (await loadTenant(db, tenantId)).status,
-      automation: Object.fromEntries((await many<{ category: string; state: string }>(db, "select category, state from automations where category = any($1)", [["rebooking_reminder", "win_back", "invoice_reminder"]])).map((a) => [a.category, a.state])),
+      automation: Object.fromEntries((await many<{ category: string; state: string }>(db, "select category, state from automations where category = any($1)", [["rebooking_reminder", "win_back", "invoice_reminder", "review_reply"]])).map((a) => [a.category, a.state])),
       accounting: (await one<{ kind: string; label: string }>(db, "select kind, label from channel_connections where kind in ('xero', 'freeagent', 'quickbooks') and status = 'active' limit 1")) ?? null,
-      jobs: await many(db, "select id, kind, title, brief, schedule, enabled, next_run_at, created_at from cos_jobs order by created_at"),
+      googleBusiness: (await one<{ label: string }>(db, "select label from channel_connections where kind = 'google_business' and status = 'active' limit 1")) ?? null,
+      jobs: await many(db, "select id, kind, title, brief - 'photos' as brief, schedule, enabled, next_run_at, created_at from cos_jobs order by created_at"),
       reports: await many(db, `select r.id, r.job_id, r.kind, r.title, r.status, r.summary, r.error, r.searches, r.read_at, r.created_at, j.brief->>'role' as role
         from cos_reports r left join cos_jobs j on j.id = r.job_id order by r.created_at desc limit 40`),
     };
@@ -263,6 +267,7 @@ admin.post("/businesses/:id/cos/jobs", async (c) => {
   if (b.kind === "competitor_watch" && !b.brief.competitors?.length) throw new HTTPException(400, { message: "Add at least one competitor" });
   if (b.kind === "research" && !b.brief.question) throw new HTTPException(400, { message: "Write the question you'd like answered" });
   if (b.kind === "quote_from_notes" && !b.brief.notes) throw new HTTPException(400, { message: "Paste your notes from the visit or call" });
+  if (b.kind === "social_posts" && !b.brief.photos?.length) throw new HTTPException(400, { message: "Add at least one photo of the job" });
   if (b.kind === "buying" && !b.brief.items) throw new HTTPException(400, { message: "List the materials you need" });
   if (b.kind === "hiring" && !b.brief.need) throw new HTTPException(400, { message: "Say who you need, e.g. a labourer for Saturdays" });
   const schedule = b.schedule ?? COS_KINDS[b.kind].schedule;
@@ -271,7 +276,7 @@ admin.post("/businesses/:id/cos/jobs", async (c) => {
     const tz = (await loadTenant(db, tenantId)).settings.timezone;
     const j = await one<{ id: string }>(db,
       `insert into cos_jobs (tenant_id, kind, title, brief, schedule, next_run_at, created_by) values (app_current_tenant(), $1, $2, $3, $4, $5, $6) returning id`,
-      [b.kind, b.title ?? (b.kind === "research" ? b.brief.question!.slice(0, 100) : b.kind === "quote_from_notes" ? "Quote from your notes" : b.kind === "hiring" ? `Find help: ${b.brief.need!.slice(0, 80)}` : COS_KINDS[b.kind].name), JSON.stringify(b.brief), schedule, nextRunAt(schedule, tz), actor.memberId]);
+      [b.kind, b.title ?? (b.kind === "research" ? b.brief.question!.slice(0, 100) : b.kind === "quote_from_notes" ? "Quote from your notes" : b.kind === "social_posts" ? "Posts from your photos" : b.kind === "hiring" ? `Find help: ${b.brief.need!.slice(0, 80)}` : COS_KINDS[b.kind].name), JSON.stringify(b.brief), schedule, nextRunAt(schedule, tz), actor.memberId]);
     await audit(db, { tenantId, actor: actor.audit, action: "cos.job_added", entity: "cos_job", entityId: j!.id, detail: { kind: b.kind, schedule } });
     return j!;
   });
@@ -554,6 +559,7 @@ admin.get("/businesses/:id/connections", async (c) => {
   const shown = await integrationsFor(tenantId);
   const integrations = Object.fromEntries(INTEGRATION_IDS.map((i) => [i, { show: role === "admin" || shown[i], hiddenFromBusiness: !shown[i] }]));
   return c.json({ connections, whatsappPeople: t?.people === "everyone" ? "everyone" : "new_and_customers", whatsappSignupReady: !!(env.metaAppId && env.metaSignupConfigId), jobberReady: env.jobberReady, microsoftReady: env.microsoftReady, integrations,
+    googleBusinessReady: env.googleBusinessReady,
     accountingReady: { xero: env.accountingReady("xero"), freeagent: env.accountingReady("freeagent"), quickbooks: env.accountingReady("quickbooks") } });
 });
 
@@ -679,6 +685,13 @@ admin.get("/businesses/:id/connections/microsoft-link", async (c) => {
   await mustBeShown(role, tenantId, "outlook");
   if (!env.microsoftReady) throw new HTTPException(503, { message: "Outlook isn't set up on the platform yet (it needs a Microsoft app registration)." });
   return c.json({ url: microsoftConnectLink(tenantId) });
+});
+
+admin.get("/businesses/:id/connections/google-business-link", async (c) => {
+  const { tenantId, role } = tenantAccess(c, c.req.param("id"), "manage");
+  await mustBeShown(role, tenantId, "google_business");
+  if (!env.googleBusinessReady) throw new HTTPException(503, { message: "Google Business Profile isn't set up on the platform yet (Google has to approve us first)." });
+  return c.json({ url: googleBusinessConnectLink(tenantId) });
 });
 
 admin.get("/businesses/:id/connections/accounting-link/:kind{xero|freeagent|quickbooks}", async (c) => {
