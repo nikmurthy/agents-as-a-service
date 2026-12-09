@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Header } from "@/components/Header";
 import { Footer } from "@/components/Footer";
+import { COMPANY } from "@/lib/company";
 
 export const metadata: Metadata = {
   title: "Privacy notice",
@@ -18,7 +19,7 @@ function H2({ children }: { children: React.ReactNode }) {
   return <h2 className="mt-10 mb-3 text-[24px] tracking-[-0.02em] text-ink">{children}</h2>;
 }
 
-const CONTACT = "[CONTACT EMAIL]";
+const CONTACT = COMPANY.email;
 
 export default function Privacy() {
   return (
@@ -50,7 +51,8 @@ export default function Privacy() {
 
         <H2>Who we are</H2>
         <p>
-          HeyWorkBot is run by <strong>[LEGAL NAME OR COMPANY NAME]</strong>, [REGISTERED ADDRESS]. We&apos;re the
+          HeyWorkBot is run by a company registered in {COMPANY.registeredIn}, company number{" "}
+          <strong>{COMPANY.number}</strong>. We&apos;re the
           &ldquo;controller&rdquo; of your information: we decide how it&apos;s used, and we&apos;re responsible for it.
           We&apos;re registered with the Information Commissioner&apos;s Office, number [ICO NUMBER].
         </p>
