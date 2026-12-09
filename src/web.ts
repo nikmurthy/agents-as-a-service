@@ -1,7 +1,8 @@
 import { Hono } from "hono";
 import { readFile, stat } from "node:fs/promises";
 import { extname, join, normalize, resolve, sep } from "node:path";
-import { withAdmin } from "./db.js";
+import { one, withAdmin } from "./db.js";
+import { recordReferral } from "./referrals.js";
 
 /**
  * The HeyWorkBot website (apps/web, built to plain files by `npm run web:build`), served at the root: heyworkbot.com/
@@ -83,8 +84,11 @@ export type JoinOutcome = "joined" | "invalid";
 export async function joinWaitlist(body: Record<string, unknown>): Promise<JoinOutcome> {
   const email = typeof body.email === "string" ? body.email.trim().toLowerCase() : "";
   if (!email || email.length > 254 || !EMAIL.test(email)) return "invalid";
-  await withAdmin((db) => db.query(
-    `insert into waitlist (email, utm_source, utm_medium, utm_campaign) values ($1, $2, $3, $4) on conflict (email) do nothing`,
-    [email, tag(body.utm_source), tag(body.utm_medium), tag(body.utm_campaign)]));
+  const ref = typeof body.ref === "string" && /^[a-z0-9]{6,12}$/.test(body.ref) ? body.ref : null;
+  const row = await withAdmin((db) => one<{ id: string }>(db,
+    `insert into waitlist (email, utm_source, utm_medium, utm_campaign, ref) values ($1, $2, $3, $4, $5) on conflict (email) do nothing returning id`,
+    [email, tag(body.utm_source), tag(body.utm_medium), tag(body.utm_campaign), ref]));
+  // A sign-up from another business's link: recorded against that business (only new sign-ups count).
+  if (row && ref) await recordReferral(row.id, ref, email);
   return "joined";
 }

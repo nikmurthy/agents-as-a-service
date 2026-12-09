@@ -5,6 +5,7 @@ import { normalisePhone } from "./channels/parse.js";
 import { audit } from "./audit.js";
 import { env } from "./env.js";
 import { googleConnectLink } from "./google-link.js";
+import { linkReferral } from "./referrals.js";
 import type { TenantSettings } from "./types.js";
 
 const packDir = new URL("../config/packs/", import.meta.url).pathname;
@@ -40,6 +41,7 @@ export async function createTenant(t: NewTenant) {
       await db.query("insert into tenant_use_cases (tenant_id, use_case) values (app_current_tenant(), $1)", [u]);
     }
   });
+  if (t.owner.email) await linkReferral(t.owner.email, tenant.id);   // set up from a referred sign-up
   return { id: tenant.id, googleLink: googleConnectLink(tenant.id) };
 }
 

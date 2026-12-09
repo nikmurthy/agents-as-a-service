@@ -79,6 +79,11 @@ export default function Privacy() {
                 <td data-label="Legal reason:">Our legitimate interest in knowing what works (Article 6(1)(f)).</td>
               </tr>
               <tr>
+                <td><strong>Which business referred you</strong>, if you followed another business owner&apos;s link</td>
+                <td data-label="Why:">So they can get their extra free enquiries when you start paying. They only see a count, never your email or name.</td>
+                <td data-label="Legal reason:">Our legitimate interest in running the referral scheme (Article 6(1)(f)).</td>
+              </tr>
+              <tr>
                 <td><strong>Visit counts</strong>: pages viewed, buttons clicked, whether you joined, the website you came from, and your browser, device type and rough location (country or city) worked out from your IP address</td>
                 <td data-label="Why:">To understand how many people visit and what they find useful. We never link this to your email address.</td>
                 <td data-label="Legal reason:">Our legitimate interest in improving the site (Article 6(1)(f)).</td>
@@ -103,8 +108,8 @@ export default function Privacy() {
 
         <H2>Cookies and your device</H2>
         <p>
-          This site doesn&apos;t use cookies. It keeps one thing on your device: the campaign tag from the link you
-          followed, so we know which link brought you if you sign up. It&apos;s kept only while the tab is open and is
+          This site doesn&apos;t use cookies. It keeps one thing on your device: the campaign tag or referral code from
+          the link you followed, so we know which link brought you if you sign up. It&apos;s kept only while the tab is open and is
           deleted when you close it.
         </p>
         <p>

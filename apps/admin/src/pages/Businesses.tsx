@@ -21,6 +21,7 @@ export function Businesses({ me }: { me: Me }) {
             <div className="row-meta">
               {b.drafts_waiting > 0 && <span className="pill warn">{b.drafts_waiting} waiting</span>}
               {b.connection_problems > 0 && <span className="pill bad">connection problem</span>}
+              {b.is_test && <span className="pill">Test</span>}
               <Status value={b.status} />
               {b.last_message_at && <span className="muted">{when(b.last_message_at)}</span>}
             </div>

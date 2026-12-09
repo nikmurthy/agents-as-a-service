@@ -24,6 +24,16 @@ export function readUtm(): Utm {
   return fromUrl;
 }
 
+/** Another business's referral code (heyworkbot.com/?ref=CODE), remembered for the visit like the UTM tags. */
+export function readRef(): string | undefined {
+  const fromUrl = new URLSearchParams(window.location.search).get("ref")?.trim().toLowerCase();
+  const ok = (v?: string | null) => (v && /^[a-z0-9]{6,12}$/.test(v) ? v : undefined);
+  try {
+    if (ok(fromUrl)) { sessionStorage.setItem("hwb-ref", fromUrl!); return fromUrl; }
+    return ok(sessionStorage.getItem("hwb-ref"));
+  } catch { return ok(fromUrl); }
+}
+
 export function normaliseEmail(raw: string) {
   return raw.trim().toLowerCase();
 }
@@ -39,7 +49,7 @@ export async function joinWaitlist(rawEmail: string): Promise<JoinResult> {
     const res = await fetch("/waitlist", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ email, ...readUtm() }),
+      body: JSON.stringify({ email, ...readUtm(), ref: readRef() }),
     });
     if (res.ok) return "joined";
     if (res.status === 400) return "invalid";

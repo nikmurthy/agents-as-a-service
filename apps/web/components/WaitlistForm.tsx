@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useId, useRef, useState } from "react";
-import { joinWaitlist, readUtm } from "@/lib/waitlist";
+import { joinWaitlist, readRef, readUtm } from "@/lib/waitlist";
 import { track } from "@/lib/analytics";
 
 type State = { kind: "idle" } | { kind: "sending" } | { kind: "joined" } | { kind: "problem"; message: string };
@@ -58,6 +58,8 @@ export function WaitlistForm({ tone, id }: { tone: "light" | "dark"; id?: string
   const dark = tone === "dark";
 
   useEffect(() => { if (state.kind === "joined") thanks.current?.focus(); }, [state.kind]);
+  // Remember a referral code or campaign tags from the link they arrived on, in case they look around first.
+  useEffect(() => { readRef(); readUtm(); }, []);
 
   async function submit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
