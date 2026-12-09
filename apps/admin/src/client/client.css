@@ -177,3 +177,4 @@ details.working dd { margin: 0; color: var(--ink, #0F2A24); }
 .modes .mode strong { color: #0F2A24; }
 .modes .mode span { font-size: .85rem; line-height: 1.4; }
 .modes .mode.current { border: 2px solid #1F7A5C; background: #EEF6F2; cursor: default; opacity: 1; }
+.cmain > section.canvas-page { max-width: 1200px; }

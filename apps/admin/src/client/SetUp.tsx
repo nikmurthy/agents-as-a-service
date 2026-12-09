@@ -10,6 +10,7 @@ export function SetUp() {
   const places: [string, string, string, IconName, boolean?][] = [
     ["goals", "Goals", "What you want WorkBot to help with, and how this month is going.", "star"],
     ["flows", "How WorkBot works", "What it does with each message, what you approve, and Try it.", "flow"],
+    ["canvas", "Canvas", "See the steps as boxes, drag them around, and add or remove the extra ones.", "map"],
     ["settings", "Your business", "Name, sign-off, services and prices, hours, area, how you sound.", "pen"],
     ["connections", "Connections", "Email, calendar, WhatsApp, your website form, Checkatrade and other systems you use.", "link"],
     ["people", "People", "Who can approve replies, and their WhatsApp numbers.", "people"],

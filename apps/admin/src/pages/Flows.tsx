@@ -90,6 +90,7 @@ export function Flows() {
           <button role="tab" aria-selected={flow === "quotes"} className={flow === "quotes" ? "on" : ""} onClick={() => go("quotes", "wait")}>Chasing quotes</button>
         </div>
         {flow === "enquiry" && <button className={trying ? "primary" : ""} onClick={() => go("enquiry", "try", true)}><Icon name="play" size={16} /> Try it</button>}
+        <Link to={`/b/${id}/canvas`} className="button"><Icon name="map" size={16} /> Canvas</Link>
       </div>
       <ol className={`flow flow-${steps.length}`}>
         {steps.map((s, i) => (

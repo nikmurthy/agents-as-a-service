@@ -272,6 +272,23 @@ test("the agents page explains every agent with its instructions and running cos
   assert.equal((await api("ownerA", "GET", "/agents")).status, 403);
 });
 
+test("reports: owners see their own business's counts only; the team report is for admins", async () => {
+  const mine = await api("ownerA", "GET", `/businesses/${A}/reports?weeks=4`);
+  assert.equal(mine.status, 200);
+  assert.ok(mine.json.totals.enquiries >= 1, "business A has had enquiries");
+  assert.equal(mine.json.perWeek.length >= 4, true);
+  assert.ok(!JSON.stringify(mine.json).includes("@"), "no email addresses in a report");
+  const theirs = await api("ownerB", "GET", `/businesses/${B}/reports?weeks=4`);
+  const bOwn = await withTenant(B, (db) => one<{ n: number }>(db, "select count(*)::int as n from conversations where created_at > now() - interval '28 days'"));
+  assert.equal(theirs.json.totals.enquiries, bOwn!.n, "business B's report counts only B's enquiries");
+  assert.notEqual(theirs.json.totals.enquiries, mine.json.totals.enquiries + theirs.json.totals.enquiries);
+  assert.equal((await api("ownerA", "GET", `/businesses/${B}/reports`)).status, 404);
+  assert.equal((await api("ownerA", "GET", "/platform/reports")).status, 403);
+  const team = await api("admin", "GET", "/platform/reports?weeks=4", undefined, "aal2");
+  assert.equal(team.status, 200);
+  assert.ok(team.json.businesses.some((b: any) => b.id === A));
+});
+
 test("sign-ups: only the team can see the website's sign-up list", async () => {
   await withAdmin((db) => db.query("insert into waitlist (email, utm_source) values ('new@trial.example', 'instagram') on conflict do nothing"));
   assert.equal((await api("ownerA", "GET", "/platform/signups")).status, 403);

@@ -28,6 +28,7 @@ import { PROVIDER_IDS, PROVIDER_INFO, providerConfigured, providers, type Provid
 import { costUsd } from "../agents/pricing.js";
 import { feed, trail } from "./feed.js";
 import { weekNumbers } from "../workflows/weekly-summary.js";
+import { ownerReport, platformReport } from "../reports.js";
 import { tryEnquiry } from "../workflows/try-enquiry.js";
 import { connectBookingSystem } from "../booking-systems.js";
 import { BOOKING_KINDS, BookingSystemError } from "../integrations/booking.js";
@@ -189,6 +190,19 @@ admin.put("/businesses/:id/status", async (c) => {
   if (status === "closed") await withAdmin((db) => db.query("update tenants set status = 'closed' where id = $1", [tenantId]));
   await withTenant(tenantId, (db) => audit(db, { tenantId, actor: actor.audit, action: "tenant.status_changed", entity: "tenant", entityId: tenantId, detail: { from: current.status, to: status } }));
   return c.json({ status });
+});
+
+// ---------------------------------------------------------------- reports: counts only, no message text
+admin.get("/businesses/:id/reports", async (c) => {
+  const { tenantId } = tenantAccess(c, c.req.param("id"));
+  const weeks = Number(c.req.query("weeks") ?? 12) || 12;
+  return c.json(await withTenant(tenantId, (db) => ownerReport(db, weeks)));
+});
+
+admin.get("/platform/reports", async (c) => {
+  requireAdmin(c);
+  const weeks = Number(c.req.query("weeks") ?? 12) || 12;
+  return c.json(await platformReport(weeks));
 });
 
 // ---------------------------------------------------------------- watch mode: what WorkBot would have done with real messages
