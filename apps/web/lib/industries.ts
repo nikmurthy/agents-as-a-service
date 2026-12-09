@@ -20,7 +20,7 @@ export interface Industry {
     after: string;              // what it adds up to, without invented numbers
   };
   careful: string;              // what WorkBot never does in this industry
-  connects: string[];
+  connects: string[];           // names as in components/logos.ts, so each shows its logo where we have one
   faqs: { q: string; a: string }[];
   guide: string;                // blog post slug for this industry
 }
@@ -62,7 +62,7 @@ export const INDUSTRIES: Industry[] = [
       after: "Dan still decides every reply, but he's typing far less, customers hear back the same morning, and emergencies reach him first.",
     },
     careful: "WorkBot never gives a fixed price, promises a date you haven't got free, or answers emergencies and complaints. Those come to you.",
-    connects: ["WhatsApp", "Gmail or Outlook", "Google Calendar", "Your website form", "Facebook and Instagram", "Checkatrade", "Jobber"],
+    connects: ["WhatsApp", "Gmail", "Outlook", "Google Calendar", "Your website", "Facebook", "Instagram", "Checkatrade", "Jobber"],
     faqs: [
       { q: "Will it give customers prices?", a: "Only ranges you've set, like \"most bathroom refits are £x to £y depending on tiling\". It never sends a fixed quote; you do that." },
       { q: "Can it use my existing WhatsApp number?", a: "Yes. It works with WhatsApp Business on the number you already use, and leaves friends and family alone." },
@@ -104,7 +104,7 @@ export const INDUSTRIES: Industry[] = [
       after: "Priya spends her breaks approving replies instead of writing them, and clinical questions always reach her.",
     },
     careful: "WorkBot never diagnoses, gives clinical advice or comments on medication. Health questions, complaints and anything urgent come straight to you.",
-    connects: ["Gmail or Outlook", "Your website form", "WhatsApp", "Google Calendar", "Cliniko", "Halaxy", "Calendly"],
+    connects: ["Gmail", "Outlook", "Your website", "WhatsApp", "Google Calendar", "Cliniko", "Halaxy", "Calendly"],
     faqs: [
       { q: "Will it give health advice?", a: "No. Anything clinical, including symptoms, medication and test results, comes to you. WorkBot handles the admin around bookings." },
       { q: "Is health information safe?", a: "Data is stored in London. NHS, bank and card numbers are masked before the AI sees a message and never stored, and you can export or erase one person's data when they ask." },
@@ -146,7 +146,7 @@ export const INDUSTRIES: Industry[] = [
       after: "Amy's DMs get answered the same day, and she approves replies between clients instead of typing them at midnight.",
     },
     careful: "WorkBot never skips your patch-test or safety rules, and reactions, complaints and refund questions come straight to you.",
-    connects: ["Instagram", "Facebook and Messenger", "WhatsApp", "Google Calendar", "Calendly", "Gmail or Outlook"],
+    connects: ["Instagram", "Facebook", "Messenger", "WhatsApp", "Google Calendar", "Calendly", "Gmail", "Outlook"],
     faqs: [
       { q: "Does it work with Instagram DMs?", a: "Yes, through your business Instagram account, alongside Facebook, WhatsApp and email in one inbox." },
       { q: "Will it sound like me?", a: "You tell it how you talk, and it writes that way. You see every reply before it goes until you decide otherwise." },
@@ -188,7 +188,7 @@ export const INDUSTRIES: Industry[] = [
       after: "New enquiries hear back the same day, Tom arrives at intro calls with the basics already gathered, and advice still only comes from him.",
     },
     careful: "WorkBot never gives legal, tax, financial or professional advice. It handles the admin around enquiries; anything needing your judgement comes to you.",
-    connects: ["Gmail or Outlook", "Your website form", "Calendly", "Google Calendar", "WhatsApp"],
+    connects: ["Gmail", "Outlook", "Your website", "Calendly", "Google Calendar", "WhatsApp"],
     faqs: [
       { q: "Will it give advice to clients?", a: "No. It answers questions about your services and process, and passes anything needing professional judgement to you." },
       { q: "Can it book discovery calls?", a: "Yes. It offers free times from your calendar or Calendly and confirms the one they pick." },
