@@ -254,7 +254,7 @@ export function Draft({ draft, bizId, onChange, leadPending, isLead, contact, cu
     setAutomation({ text: r.message }); onChange();
   });
   return (
-    <Card title={`${draft.kind === "chase" ? "Quote follow-up" : draft.kind === "feedback" ? "Feedback request" : "Reply"} by ${ROUTE[draft.reply_route] ?? draft.reply_route}`}>
+    <Card title={`${({ chase: "Quote follow-up", feedback: "Feedback request", rebook: "Rebooking reminder", winback: "Check-in", invoice: "Payment reminder" } as Record<string, string>)[draft.kind] ?? "Reply"} by ${ROUTE[draft.reply_route] ?? draft.reply_route}`}>
       <div className="row-meta"><Status value={draft.status} />
         {pending && (draft.needs_attention || draft.review?.pass === false ? <span className="pill bad">Have a closer look</span> : <span className="pill good">Looks good</span>)}
         {draft.edited && <span className="pill muted">you changed it</span>}{draft.auto_sent && <span className="pill good">sent automatically</span>}<span className="muted">{when(draft.created_at)}</span></div>

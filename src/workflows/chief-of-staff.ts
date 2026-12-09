@@ -9,6 +9,8 @@ import { audit } from "../audit.js";
 import { goalsWithProgress } from "../goals.js";
 import { addDaysLocal, isoWeekday, localToUtc, utcToLocal } from "../time.js";
 import { maskForModel } from "../privacy.js";
+import { queueNext, type NextStep } from "../automation.js";
+import { draftRebooking, draftWinback } from "./repeat-work.js";
 
 /**
  * Chief of staff: back-office jobs the owner sets up once, which run overnight (or when asked) and report back.
@@ -24,7 +26,8 @@ import { maskForModel } from "../privacy.js";
 
 export type CosKind =
   | "morning_brief" | "competitor_watch" | "research" | "reviews"
-  | "seasonal_ideas" | "find_work" | "price_check" | "buying" | "hiring" | "funding" | "quote_from_notes";
+  | "seasonal_ideas" | "find_work" | "price_check" | "buying" | "hiring" | "funding" | "quote_from_notes"
+  | "rebooking" | "win_back";
 export type Member = "office" | "marketing" | "sales" | "buyer" | "recruiter" | "funding";
 type Schedule = "daily" | "weekly" | "monthly" | "once";
 export const COS_KINDS: Record<CosKind, { name: string; line: string; usesSearch: boolean; schedule: Schedule; member: Member }> = {
@@ -37,6 +40,8 @@ export const COS_KINDS: Record<CosKind, { name: string; line: string; usesSearch
   research: { name: "A question for your team", line: "A one-off question, answered with links to where it found things.", usesSearch: true, schedule: "once", member: "marketing" },
   buying: { name: "Find the best price on materials", line: "Give a list; it compares suppliers' prices and stock.", usesSearch: true, schedule: "once", member: "buyer" },
   hiring: { name: "Find help", line: "Describe who you need; it drafts the advert and suggests where to post it.", usesSearch: true, schedule: "once", member: "recruiter" },
+  rebooking: { name: "Rebooking reminders", line: "Every Monday: customers due their next appointment get a reminder to book.", usesSearch: false, schedule: "weekly", member: "sales" },
+  win_back: { name: "Win back quiet customers", line: "On the 1st of each month: a friendly hello to customers you haven't heard from in a while.", usesSearch: false, schedule: "monthly", member: "sales" },
   quote_from_notes: { name: "Turn notes into a quote", line: "Paste your notes from a visit or call; get a draft quote from your price list to check and send.", usesSearch: false, schedule: "once", member: "office" },
   funding: { name: "Grants and funding", line: "On the 1st of each month: grants, schemes and support you might qualify for.", usesSearch: true, schedule: "monthly", member: "funding" },
 };
@@ -83,7 +88,8 @@ export async function searchBudget(db: Db): Promise<{ used: number; cap: number 
 
 /** Run one job now. Records a report whatever happens (done, failed, or skipped with the reason). */
 export async function runCosJob(tenantId: string, jobId: string, now = new Date()): Promise<string | undefined> {
-  return withTenantSession(tenantId, async (db) => {
+  const pending: (NextStep | undefined)[] = [];
+  const id = await withTenantSession(tenantId, async (db) => {
     const job = await one<any>(db, "select * from cos_jobs where id = $1", [jobId]);
     if (!job) return undefined;
     const tenant = await loadTenant(db, tenantId);
@@ -106,6 +112,24 @@ export async function runCosJob(tenantId: string, jobId: string, now = new Date(
     const maxSearches = COS_KINDS[kind].usesSearch ? Math.min(8, cap - used) : 0;
     if (COS_KINDS[kind].usesSearch && maxSearches <= 0) {
       await finish({ status: "skipped", error: `This month's ${cap} web searches are used up, so online checks pause until next month. The HeyWorkBot team can raise the limit.` }, "cos.skipped");
+      return reportId;
+    }
+
+    // Writing to customers: drafts through the usual approval, only while WorkBot is on.
+    if (kind === "rebooking" || kind === "win_back") {
+      if (tenant.status !== "active") {
+        await finish({ status: "skipped", error: "Only runs while WorkBot is on (not in watch mode or paused)." }, "cos.skipped");
+        return reportId;
+      }
+      const r = kind === "rebooking"
+        ? await draftRebooking(db, tenant, Math.max(1, Math.min(Number(job.brief?.afterWeeks) || 52, 104)), now)
+        : await draftWinback(db, tenant, Math.max(2, Math.min(Number(job.brief?.afterMonths) || 12, 36)), now);
+      pending.push(...r.next);
+      const auto = r.next.filter((n) => n?.job === "send_outbox").length;   // sent automatically (approveOrAsk queued the send)
+      const what = kind === "rebooking" ? "rebooking reminder" : "check-in";
+      const summary = !r.made ? `Nobody due a ${what} this time.`
+        : `${r.made} ${what}${r.made === 1 ? "" : "s"} written${auto ? `: ${auto} sent automatically, ${r.made - auto} waiting in your Inbox` : ", waiting in your Inbox for your OK"}.`;
+      await finish({ status: "done", title: COS_KINDS[kind].name, summary, body: JSON.stringify({ made: r.made, skipped: r.skipped, automatic: auto }) }, "cos.report_ready");
       return reportId;
     }
 
@@ -149,6 +173,8 @@ export async function runCosJob(tenantId: string, jobId: string, now = new Date(
     }
     return reportId;
   });
+  for (const n of pending) await queueNext(n);   // after the drafts are saved: the queue uses its own connection
+  return id;
 }
 
 /** What the morning brief is written from: counts and short facts only, no message text or contact details. */

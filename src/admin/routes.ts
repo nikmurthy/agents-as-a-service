@@ -203,7 +203,9 @@ const cosJob = z.object({
   schedule: z.enum(["daily", "weekly", "monthly", "once"]).optional(),
   brief: z.object({
     items: z.string().trim().min(3).max(2000).optional(),     // buyer: the shopping list
-    notes: z.string().trim().min(10).max(6000).optional(),    // quote from notes: deleted once the quote is written
+    notes: z.string().trim().min(10).max(6000).optional(),
+    afterWeeks: z.number().int().min(1).max(104).optional(),  // rebooking: weeks after the last appointment
+    afterMonths: z.number().int().min(2).max(36).optional(),  // win-back: months without hearing from them    // quote from notes: deleted once the quote is written
     need: z.string().trim().min(5).max(600).optional(),       // recruiter: who's needed
     competitors: z.array(z.object({ name: z.string().trim().min(1).max(120), website: z.string().trim().url().max(300).optional().or(z.literal("")) })).max(10).optional(),
     question: z.string().trim().min(5).max(600).optional(),
@@ -217,7 +219,8 @@ admin.get("/businesses/:id/cos", async (c) => {
   return c.json(await withTenant(tenantId, async (db) => {
     const uc = await one<{ enabled: boolean; config: any }>(db, "select enabled, config from tenant_use_cases where use_case = 'chief_of_staff'");
     return {
-      enabled: !!uc?.enabled, kinds: COS_KINDS, members: MEMBER_NAMES, budget: await searchBudget(db),
+      enabled: !!uc?.enabled, kinds: COS_KINDS, members: MEMBER_NAMES, budget: await searchBudget(db), status: (await loadTenant(db, tenantId)).status,
+      automation: Object.fromEntries((await many<{ category: string; state: string }>(db, "select category, state from automations where category = any($1)", [["rebooking_reminder", "win_back", "invoice_reminder"]])).map((a) => [a.category, a.state])),
       jobs: await many(db, "select id, kind, title, brief, schedule, enabled, next_run_at, created_at from cos_jobs order by created_at"),
       reports: await many(db, `select r.id, r.job_id, r.kind, r.title, r.status, r.summary, r.error, r.searches, r.read_at, r.created_at, j.brief->>'role' as role
         from cos_reports r left join cos_jobs j on j.id = r.job_id order by r.created_at desc limit 40`),

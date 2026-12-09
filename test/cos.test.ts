@@ -161,3 +161,37 @@ test("day plan: flags back and forth between areas, and tight gaps", async () =>
   assert.ok(d.warnings.some((w) => /Back and forth/.test(w)));
   assert.ok(d.warnings.some((w) => /Only 10 minutes between BS7 and BS3/.test(w)));
 });
+
+test("rebooking reminders and win-back: drafts that wait for the owner, once per customer, never in watch mode or to opted-out people", async () => {
+  const { setTenantStatus } = await import("../src/onboarding.js");
+  const customer = async (name: string, email: string, endedDaysAgo: number) => withTenant(A, async (db) => {
+    const c = await one<{ id: string }>(db, "insert into contacts (tenant_id, name) values (app_current_tenant(), $1) returning id", [name]);
+    await db.query("insert into contact_identities (tenant_id, contact_id, kind, value) values (app_current_tenant(), $1, 'email', $2)", [c!.id, email]);
+    const v = await one<{ id: string }>(db, "insert into conversations (tenant_id, contact_id, created_at) values (app_current_tenant(), $1, now() - make_interval(days => $2 + 1)) returning id", [c!.id, endedDaysAgo]);
+    await db.query("insert into holds (tenant_id, conversation_id, contact_id, start_at, end_at, status, service) values (app_current_tenant(), $1, $2, now() - make_interval(days => $3, hours => 1), now() - make_interval(days => $3), 'confirmed', 'Boiler service')",
+      [v!.id, c!.id, endedDaysAgo]);
+    return v!.id;
+  });
+  const conv = await customer("Sam Lee", "sam@example.com", 7 * 53);
+  await customer("Opted Out", "out@example.com", 7 * 53);
+  await withTenant(A, (db) => db.query("insert into suppression (tenant_id, kind, value) values (app_current_tenant(), 'email', 'out@example.com')"));
+  const j = await addJob(A, "rebooking", { afterWeeks: 52 }, "weekly");
+
+  await setTenantStatus(A, "watching");
+  assert.equal((await report(A, (await runCosJob(A, j))!)).status, "skipped", "nothing goes out in watch mode");
+  await setTenantStatus(A, "active");
+
+  const r = await report(A, (await runCosJob(A, j))!);
+  assert.equal(r.status, "done");
+  assert.equal(r.body.made, 1);
+  assert.equal(r.body.skipped, 1, "the opted-out customer is skipped");
+  const d = await withTenant(A, (db) => one<any>(db, "select kind, category, status, body from drafts where conversation_id = $1", [conv]));
+  assert.equal(d.kind, "rebook"); assert.equal(d.category, "rebooking_reminder"); assert.equal(d.status, "pending_approval");
+  assert.match(d.body, /Hi Sam, it's been about a year since your boiler service/);
+  assert.equal((await report(A, (await runCosJob(A, j))!)).body.made, 0, "once per customer");
+
+  const w = await addJob(A, "win_back", { afterMonths: 12 }, "monthly");
+  const wr = await report(A, (await runCosJob(A, w))!);
+  assert.equal(wr.status, "done");
+  assert.equal(wr.body.made, 0, "Sam already has a message waiting");
+});

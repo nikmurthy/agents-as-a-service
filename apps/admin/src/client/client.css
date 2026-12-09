@@ -218,3 +218,6 @@ details.working dd { margin: 0; color: var(--ink, #0F2A24); }
 .cos-renewals li { display: flex; gap: .75rem; align-items: center; }
 .cos-renewals li span:first-child { flex: 1; }
 .cos-day { margin: 0 0 .5rem; padding-left: 1.1rem; }
+.cos-inline { display: flex; gap: .75rem; align-items: center; flex-wrap: wrap; }
+.cos-inline input[type=number] { width: 4.5rem; }
+.modes.two { grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); }

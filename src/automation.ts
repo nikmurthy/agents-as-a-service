@@ -15,6 +15,8 @@ export const CATEGORIES = {
   confirm_booking: { label: "Confirming bookings", example: "Replies confirming the time the customer picked" },
   quote_followup: { label: "Quote follow-ups", example: "The one nudge after a quote goes quiet" },
   feedback_request: { label: "Feedback requests", example: "Asking the customer how it went, once the job is done" },
+  rebooking_reminder: { label: "Rebooking reminders", example: "\"It's been about a year since your boiler service: shall we book the next one?\"" },
+  win_back: { label: "Win-back check-ins", example: "A friendly hello to customers you haven't heard from in a while" },
 } as const;
 export type Category = keyof typeof CATEGORIES;
 

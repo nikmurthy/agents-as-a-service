@@ -97,7 +97,7 @@ export function NeedsOk({ d, onDone, onTrail }: { d: any; onDone: (n: { text: st
   return (
     <article className={`ccard ok ${closer ? "closer" : ""}`} aria-label={`Reply to ${d.name ?? "a customer"}`}>
       <div className="ok-top">
-        <span className={`tag ${closer ? "amber" : "green"}`}>{closer ? "Have a closer look" : KIND[d.category] ?? (d.kind === "chase" ? "Quote follow-up" : d.kind === "feedback" ? "Feedback" : "Reply")}</span>
+        <span className={`tag ${closer ? "amber" : "green"}`}>{closer ? "Have a closer look" : KIND[d.category] ?? (d.kind === "chase" ? "Quote follow-up" : d.kind === "feedback" ? "Feedback" : d.kind === "rebook" ? "Rebooking reminder" : d.kind === "winback" ? "Check-in" : d.kind === "invoice" ? "Payment reminder" : "Reply")}</span>
         <span className="muted small">{FROM[said.channel] ?? ""}{said.at ? ` · ${hhmm(said.at)}` : ""}</span>
       </div>
       <h3 className="ok-title">{d.name ?? "Customer"}{said.subject ? ` — ${said.subject}` : ""}</h3>

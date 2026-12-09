@@ -25,8 +25,10 @@ const TEAM: MemberDef[] = [
       { kind: "seasonal_ideas", label: "Ideas for the month ahead, on the 1st", addLabel: "Send me ideas each month" },
     ],
     asks: [{ kind: "research", field: "question", role: "marketing", title: "Ask your marketing assistant", example: "For example: “What are other salons in Bristol offering for Christmas?”", placeholder: "Your question" }] },
-  { key: "sales", name: "Salesperson", line: "Finds new work nearby, checks how your prices compare, and answers your questions about pricing.",
+  { key: "sales", name: "Salesperson", line: "Brings back repeat work, finds new work nearby, checks how your prices compare, and answers your questions about pricing.",
     duties: [
+      { kind: "rebooking", label: "Rebooking reminders", addLabel: "" },
+      { kind: "win_back", label: "Win back quiet customers", addLabel: "" },
       { kind: "find_work", label: "Finds new work nearby, every Monday", addLabel: "Look for new work each week" },
       { kind: "price_check", label: "Checks your prices, on the 1st", addLabel: "Check my prices each month" },
     ],
@@ -66,6 +68,7 @@ export function ChiefOfStaff() {
             {m.key === "office" && <Renewals id={id} can={can} />}
             {m.duties.map((x) => x.kind === "competitor_watch"
               ? <Competitors key={x.kind} id={id} j={job(x.kind)} can={can} onDone={d.reload} />
+              : x.kind === "rebooking" || x.kind === "win_back" ? <CustomerDuty key={x.kind} id={id} kind={x.kind} j={job(x.kind)} can={can} auto={d.data.automation?.[x.kind === "rebooking" ? "rebooking_reminder" : "win_back"]} status={d.data.status} onDone={d.reload} />
               : <DutyRow key={x.kind} id={id} j={job(x.kind)} can={can} label={x.label} add={{ kind: x.kind }} addLabel={x.addLabel} onDone={d.reload} />)}
             {can && m.asks.map((a) => <Ask key={a.title} id={id} def={a} onDone={d.reload} />)}
             <Recent id={id} list={recent} />
@@ -297,6 +300,47 @@ function Renewals({ id, can }: { id: string; can: boolean }) {
         </div>
       )}
       {can && <button disabled={a.busy || name.trim().length < 2 || !due} onClick={() => a.run(async () => { await post(`/businesses/${id}/cos/renewals`, { name: name.trim(), dueOn: due }); setName(""); setDue(""); d.reload(); })}>Add</button>}
+      <ErrorNote message={a.error} />
+    </div>
+  );
+}
+
+/**
+ * Jobs that write to customers. The owner picks when (weeks after the last appointment, or months of quiet) and
+ * whether each message waits for their OK or goes automatically (with spot checks), the same choice as everywhere else.
+ */
+function CustomerDuty({ id, kind, j, can, auto, status, onDone }: { id: string; kind: "rebooking" | "win_back"; j?: any; can: boolean; auto?: string; status: string; onDone: () => void }) {
+  const rebook = kind === "rebooking";
+  const [n, setN] = useState(rebook ? 52 : 12);
+  const a = useAction();
+  const category = rebook ? "rebooking_reminder" : "win_back";
+  const title = rebook ? "Rebooking reminders" : "Win back quiet customers";
+  const what = rebook ? "When a customer's last appointment was a while ago and nothing's booked since, they get a friendly reminder to book the next one."
+    : "Customers you haven't heard from in a while get a friendly hello, once a year at most.";
+  return (
+    <div className="cos-ask">
+      <h3>{title}</h3>
+      <p className="small muted">{what}</p>
+      {!j ? (can && (
+        <div className="cos-inline">
+          <label className="small">{rebook ? "Remind them" : "After"} <input type="number" min={rebook ? 1 : 2} max={rebook ? 104 : 36} value={n} onChange={(e) => setN(Number(e.target.value))} /> {rebook ? "weeks after their last appointment" : "months of quiet"}</label>
+          <button disabled={a.busy} onClick={() => a.run(async () => { await post(`/businesses/${id}/cos/jobs`, { kind, brief: rebook ? { afterWeeks: n } : { afterMonths: n } }); onDone(); })}>Start</button>
+        </div>
+      )) : (<>
+        <JobRow id={id} j={j} label={rebook ? `Checks every Monday: ${j.brief.afterWeeks ?? 52} weeks after the last appointment` : `Checks on the 1st: after ${j.brief.afterMonths ?? 12} months of quiet`} canManage={can} onDone={onDone} />
+        <div className="modes two" role="radiogroup" aria-label={`${title}: ask first or send automatically`}>
+          {[["ask", "Ask me first", "Each one waits in your Inbox for your OK."], ["on", "Send automatically", "They go without asking. Every so often one still comes to you as a spot check."]].map(([v, l, line]) => {
+            const current = (auto === "on") === (v === "on");
+            return (
+              <button key={v} role="radio" aria-checked={current} className={`mode ${current ? "current" : ""}`} disabled={!can || a.busy || current}
+                onClick={() => a.run(async () => { await put(`/businesses/${id}/automations/${category}`, { on: v === "on" }); onDone(); })}>
+                <strong>{l}</strong><span>{line}</span>
+              </button>
+            );
+          })}
+        </div>
+        {status !== "active" && <p className="note small">These only go out while WorkBot is on. Right now it's {status === "watching" ? "in watch mode" : status}.</p>}
+      </>)}
       <ErrorNote message={a.error} />
     </div>
   );

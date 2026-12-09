@@ -103,7 +103,8 @@ export function describe(r: any, tz: string): FeedItem | undefined {
   const you = r.actor_name ?? "You";
   const name = first(r.customer);
   const by = ROUTE[r.reply_route] ?? r.reply_route;
-  const kind = r.draft_kind === "chase" ? "quote follow-up" : r.draft_kind === "feedback" ? "feedback request" : "reply";
+  const kind = r.draft_kind === "chase" ? "quote follow-up" : r.draft_kind === "feedback" ? "feedback request"
+    : r.draft_kind === "rebook" ? "rebooking reminder" : r.draft_kind === "winback" ? "check-in" : r.draft_kind === "invoice" ? "payment reminder" : "reply";
   const conv = r.draft_conv ?? r.hold_conv ?? r.msg_conv ?? r.run_conv ?? (r.entity === "conversation" ? r.entity_id : undefined);
   const item = (who: FeedItem["who"], text: string, why?: string, extra: Partial<FeedItem> = {}): FeedItem =>
     ({ ...base, who, text, ...(why ? { why } : {}), ...(conv ? { conversationId: conv } : {}), ...extra });
@@ -186,6 +187,10 @@ export function describe(r: any, tz: string): FeedItem | undefined {
       return item("assistant", `Gave you the wording for ${name}, to send yourself by ${by}.`, "This route can't be sent automatically.");
     case "reply.failed":
       return item("assistant", `Couldn't send the ${kind} to ${name}. You were sent the wording to send yourself.`);
+    case "rebook.drafted":
+      return item("assistant", `Your salesperson wrote to ${name} about booking their next appointment.`, "Their last one was a while ago and nothing's booked since.");
+    case "winback.drafted":
+      return item("assistant", `Your salesperson wrote a friendly check-in to ${name}.`, "You haven't heard from them in a while.");
     case "chase.drafted":
       return item("assistant", `Wrote a follow-up to ${name} about their quote.`, "They hadn't replied since you marked the quote as sent.");
     case "feedback.drafted":
