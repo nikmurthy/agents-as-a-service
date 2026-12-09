@@ -166,6 +166,19 @@ Changes arrive as pull requests. To release one:
 2. **Deploy production** now runs **Migrate production** first (new database migrations and agent versions), so one run does both. Migrate production can still be run on its own.
 3. Run **Deploy production**. It copies secrets from Bitwarden into Fly, deploys, and checks `/health`.
 
+### Testing a new agent version first
+
+Every reply draft keeps what the drafting agent was given (masked, as agents see it) and what the owner did with it: approved, edited, or rejected with an optional one-tap reason in the Inbox. So before publishing a change to `config/agents/drafting.json`, test it on real enquiries:
+
+```bash
+npm run prod:learning -- test --slug marks-flooring --by "Charlotte"      # or --all for every active business
+npm run prod:learning -- test --slug marks-flooring --model claude-sonnet-5-5 --by "Charlotte"   # try another model
+```
+
+It replays the latest decided replies (up to 10, or however many there are) through the new version, and the grader agent compares old and new drafts with what the owner actually sent. Code decides the verdict: **ready** only if the owner would send at least as many as before, no more than 10% (minimum 1) that were fine before get worse, no new fact problems, and the grader agrees with the owners' real decisions at least 70% of the time. It needs at least 5 decided replies per business; `--limit` uses more when a business has them. The report shows draft ids and scores, never message text (add `--out report.json --show` to see the new replies). It exits with an error when not ready, so it can gate a release later.
+
+Judged replies also export as training data for a future fine-tuning or preference-tuning job: `npm run prod:learning -- export --slug marks-flooring --out marks.jsonl --by "Charlotte"`. Claude models can't currently be fine-tuned, so this is for later, and only with the business's agreement and a processor agreement that covers it.
+
 ## Release history
 
 | # | Date | What changed |
@@ -305,6 +318,7 @@ Checkatrade lead emails are picked up automatically from their Gmail.
 - Agents never see email addresses or phone numbers.
 - Health and children's details are tagged when messages arrive.
 - Message text is deleted after `retentionDays`: 365 by default, 180 for the practitioner pack.
+- What each draft was based on (`drafts.agent_input`, used to test new agent versions) is masked like everything agents see, and is removed with the message text on retention and on erasure.
 - The audit log can't be edited or deleted.
 - To handle a person's data request:
   ```bash

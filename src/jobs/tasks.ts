@@ -60,13 +60,13 @@ export const taskList: TaskList = {
         const r = await db.query(
           "update messages set body = null, structured = null, attachments = null, subject = null where body is not null and received_at < now() - make_interval(days => $1)", [t.days]);
         const d = await db.query(
-          "update drafts set body = $2, original_body = $2 where created_at < now() - make_interval(days => $1) and body <> $2", [t.days, GONE]);
+          "update drafts set body = $2, original_body = $2, agent_input = null where created_at < now() - make_interval(days => $1) and body <> $2", [t.days, GONE]);
         // Health details and anything about a child go sooner, with the replies in those conversations.
         const sr = await db.query(
           `update messages set body = null, structured = null, attachments = null, subject = null
            where body is not null and received_at < now() - make_interval(days => $1) and data_tags && array['health', 'child']`, [t.sensitive]);
         const sd = await db.query(
-          `update drafts set body = $2, original_body = $2 where body <> $2 and created_at < now() - make_interval(days => $1)
+          `update drafts set body = $2, original_body = $2, agent_input = null where body <> $2 and created_at < now() - make_interval(days => $1)
              and conversation_id in (select conversation_id from messages where data_tags && array['health', 'child'])`, [t.sensitive, GONE]);
         // Watch-mode previews are only for building trust: kept 30 days at most (sooner if the retention period is shorter).
         await db.query("delete from observations where created_at < now() - make_interval(days => least($1::int, 30))", [t.sensitive]);

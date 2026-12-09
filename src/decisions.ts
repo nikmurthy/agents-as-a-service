@@ -21,7 +21,11 @@ export type DecisionResult =
       automation?: { text: string; offer?: Category } }
   | { ok: false; reason: "not_found" | "already_decided"; status?: string };
 
-type Decision = { kind: "approve" } | { kind: "reject" } | { kind: "edit"; body: string };
+/** Why the owner said no: helps test new agent versions. A fixed list, so no customer details end up in it. */
+export const REJECT_REASONS = ["wrong_facts", "wrong_tone", "too_long", "should_not_reply", "other"] as const;
+export type RejectReason = (typeof REJECT_REASONS)[number];
+
+type Decision = { kind: "approve" } | { kind: "reject"; reason?: RejectReason } | { kind: "edit"; body: string };
 
 async function decide(tenantId: string, actor: Actor, draftId: string, decision: Decision): Promise<DecisionResult> {
   const result = await withTenant(tenantId, async (db): Promise<DecisionResult> => {
@@ -33,7 +37,7 @@ async function decide(tenantId: string, actor: Actor, draftId: string, decision:
     if (d.status !== "pending_approval") return { ok: false, reason: "already_decided", status: d.status };
 
     if (decision.kind === "reject") {
-      await db.query("update drafts set status = 'rejected', decided_by = $2, decided_at = now() where id = $1", [draftId, actor.memberId]);
+      await db.query("update drafts set status = 'rejected', decided_by = $2, decided_at = now(), reject_reason = $3 where id = $1", [draftId, actor.memberId, decision.reason ?? null]);
       // Free any times we were holding for this reply.
       for (const h of d.booking?.action === "propose_slots" ? d.booking.holdIds ?? [] : []) await releaseHold(db, h, "released");
     } else if (decision.kind === "edit") {
@@ -60,5 +64,14 @@ async function decide(tenantId: string, actor: Actor, draftId: string, decision:
 }
 
 export const approveDraft = (tenantId: string, actor: Actor, draftId: string) => decide(tenantId, actor, draftId, { kind: "approve" });
-export const rejectDraft = (tenantId: string, actor: Actor, draftId: string) => decide(tenantId, actor, draftId, { kind: "reject" });
+export const rejectDraft = (tenantId: string, actor: Actor, draftId: string, reason?: RejectReason) => decide(tenantId, actor, draftId, { kind: "reject", reason });
+
+/** The owner can say why after rejecting (the Inbox asks once the reply is off the list). */
+export async function setRejectReason(tenantId: string, actor: Actor, draftId: string, reason: RejectReason): Promise<boolean> {
+  return withTenant(tenantId, async (db) => {
+    const r = await db.query("update drafts set reject_reason = $2 where id = $1 and status = 'rejected'", [draftId, reason]);
+    if (r.rowCount) await audit(db, { tenantId, actor: actor.audit, action: "draft.reject_reason", entity: "draft", entityId: draftId, detail: { reason } });
+    return !!r.rowCount;
+  });
+}
 export const editAndApproveDraft = (tenantId: string, actor: Actor, draftId: string, body: string) => decide(tenantId, actor, draftId, { kind: "edit", body });

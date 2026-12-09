@@ -10,7 +10,7 @@ import { addWebhook, connectWhatsApp, createTenant, HOOK_PATH, setTenantStatus, 
 import { googleConnectLink, microsoftConnectLink } from "../google-link.js";
 import { whatsappConnectLink } from "../whatsapp-link.js";
 import { ignorePerson, stopIgnoring } from "../whatsapp-business.js";
-import { approveDraft, editAndApproveDraft, rejectDraft, type DecisionResult } from "../decisions.js";
+import { approveDraft, editAndApproveDraft, rejectDraft, setRejectReason, REJECT_REASONS, type DecisionResult } from "../decisions.js";
 import { addContactDetails } from "../leads.js";
 import { answerOffer, automationState, CATEGORIES, DEFAULT_LEARN_AFTER, learnAfter, unchangedStreak } from "../automation.js";
 import { CHASE_AFTER_DAYS } from "../workflows/chase-quotes.js";
@@ -745,7 +745,7 @@ admin.get("/businesses/:id/conversations/:convId", async (c) => {
            exists (select 1 from outbox o join drafts d on d.id = o.draft_id where o.provider_message_id = m.channel_message_id and d.auto_sent) as auto_sent
          from messages m where m.conversation_id = $1 order by m.received_at`, [convId]),
       drafts: await many(db,
-        `select id, kind, category, auto_sent, reply_route, body, original_body, (body <> original_body) as edited, review, needs_attention, attention_reason, status, created_at, decided_at,
+        `select id, kind, category, auto_sent, reply_route, body, original_body, (body <> original_body) as edited, review, needs_attention, attention_reason, status, reject_reason, created_at, decided_at,
            (select o.error from outbox o where o.draft_id = drafts.id) as send_error
          from drafts where conversation_id = $1 order by created_at`, [convId]),
       lead: (await one(db, "select job_ref, job_url, suggestion, suggestion_reason, decision, decided_at, details_added_at from checkatrade_leads where conversation_id = $1 order by created_at desc limit 1", [convId])) ?? null,
@@ -857,6 +857,12 @@ admin.post("/businesses/:id/drafts/:draftId/approve", async (c) => {
 admin.post("/businesses/:id/drafts/:draftId/reject", async (c) => {
   const { tenantId, actor } = tenantAccess(c, c.req.param("id"));
   return decisionResponse(c, await rejectDraft(tenantId, actor, uuid(c.req.param("draftId"))));
+});
+admin.post("/businesses/:id/drafts/:draftId/reject-reason", async (c) => {
+  const { tenantId, actor } = tenantAccess(c, c.req.param("id"));
+  const { reason } = await parse(c, z.object({ reason: z.enum(REJECT_REASONS) }));
+  if (!(await setRejectReason(tenantId, actor, uuid(c.req.param("draftId")), reason))) throw notFound();
+  return c.json({ ok: true });
 });
 admin.post("/businesses/:id/drafts/:draftId/edit", async (c) => {
   const { tenantId, actor } = tenantAccess(c, c.req.param("id"));
