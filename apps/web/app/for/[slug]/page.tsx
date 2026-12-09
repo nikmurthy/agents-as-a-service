@@ -4,6 +4,7 @@ import { Header } from "@/components/Header";
 import { Footer } from "@/components/Footer";
 import { JsonLd, ORG } from "@/components/JsonLd";
 import { FinalCta } from "@/components/FinalCta";
+import { ToolChips } from "@/components/WorksWith";
 import { INDUSTRIES, industryBySlug } from "@/lib/industries";
 import { postBySlug } from "@/lib/posts";
 
@@ -96,9 +97,7 @@ export default async function IndustryPage({ params }: { params: Promise<{ slug:
 
         <section aria-labelledby="connects" className="flex flex-col gap-4 border-t border-rule py-12 md:py-16">
           <h2 id="connects" className="m-0 text-[26px] tracking-[-0.02em]">Works with what you already use</h2>
-          <ul className="m-0 flex list-none flex-wrap gap-2 p-0">
-            {i.connects.map((c) => <li key={c} className="rounded-xl border border-card-line bg-white px-4 py-2 text-[15px] font-medium text-ink">{c}</li>)}
-          </ul>
+          <ToolChips names={i.connects} />
         </section>
 
         <section aria-labelledby="faqs" className="flex flex-col gap-4 border-t border-rule py-12 md:py-16">
