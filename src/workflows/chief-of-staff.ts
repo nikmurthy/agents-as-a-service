@@ -21,22 +21,46 @@ import { addDaysLocal, isoWeekday, localToUtc, utcToLocal } from "../time.js";
  * The team switches it on per business (use case 'chief_of_staff').
  */
 
-export type CosKind = "morning_brief" | "competitor_watch" | "research" | "reviews";
-export const COS_KINDS: Record<CosKind, { name: string; line: string; usesSearch: boolean; schedule: "daily" | "weekly" | "once" }> = {
-  morning_brief: { name: "Morning update", line: "Every morning at 6: what came in overnight, what needs you today, your diary and your goals.", usesSearch: false, schedule: "daily" },
-  competitor_watch: { name: "Keep tabs on competitors", line: "Every Monday: what your competitors charge, any offers, their reviews, and what's changed.", usesSearch: true, schedule: "weekly" },
-  research: { name: "A question for your team", line: "A one-off question, answered with links to where it found things.", usesSearch: true, schedule: "once" },
-  reviews: { name: "Check my reviews", line: "Every Monday: new reviews and mentions of your business, with a reply you could post.", usesSearch: true, schedule: "weekly" },
+export type CosKind =
+  | "morning_brief" | "competitor_watch" | "research" | "reviews"
+  | "seasonal_ideas" | "find_work" | "price_check" | "buying" | "hiring" | "funding";
+export type Member = "office" | "marketing" | "sales" | "buyer" | "recruiter" | "funding";
+type Schedule = "daily" | "weekly" | "monthly" | "once";
+export const COS_KINDS: Record<CosKind, { name: string; line: string; usesSearch: boolean; schedule: Schedule; member: Member }> = {
+  morning_brief: { name: "Morning update", line: "Every morning at 6: what came in overnight, what needs you today, your diary in a sensible order, renewals coming up and your goals.", usesSearch: false, schedule: "daily", member: "office" },
+  competitor_watch: { name: "Keep tabs on competitors", line: "Every Monday: what your competitors charge, any offers, their reviews, and what's changed.", usesSearch: true, schedule: "weekly", member: "marketing" },
+  reviews: { name: "Check my reviews", line: "Every Monday: new reviews and mentions of your business, with a reply you could post.", usesSearch: true, schedule: "weekly", member: "marketing" },
+  seasonal_ideas: { name: "Seasonal ideas", line: "On the 1st of each month: ideas and offers for the month ahead, and what others nearby are doing.", usesSearch: true, schedule: "monthly", member: "marketing" },
+  find_work: { name: "Find new work nearby", line: "Every Monday: new planning applications, local tenders and new businesses near you that could mean work.", usesSearch: true, schedule: "weekly", member: "sales" },
+  price_check: { name: "Price check", line: "On the 1st of each month: how your prices compare with others nearby.", usesSearch: true, schedule: "monthly", member: "sales" },
+  research: { name: "A question for your team", line: "A one-off question, answered with links to where it found things.", usesSearch: true, schedule: "once", member: "marketing" },
+  buying: { name: "Find the best price on materials", line: "Give a list; it compares suppliers' prices and stock.", usesSearch: true, schedule: "once", member: "buyer" },
+  hiring: { name: "Find help", line: "Describe who you need; it drafts the advert and suggests where to post it.", usesSearch: true, schedule: "once", member: "recruiter" },
+  funding: { name: "Grants and funding", line: "On the 1st of each month: grants, schemes and support you might qualify for.", usesSearch: true, schedule: "monthly", member: "funding" },
+};
+
+export const MEMBER_NAMES: Record<Member, string> = {
+  office: "Office manager", marketing: "Marketing assistant", sales: "Salesperson", buyer: "Buyer", recruiter: "Recruiter", funding: "Funding finder",
 };
 
 export const DEFAULT_MONTHLY_SEARCHES = 200;
 const RUN_AT = "06:00";   // local time for scheduled jobs: ready before the working day
 const NIL = "00000000-0000-0000-0000-000000000000";
 
-/** When a job should next run, in the business's time zone: daily at 06:00, weekly on Monday at 06:00. */
+/** When a job should next run, in the business's time zone: 06:00 daily, on Mondays (weekly) or on the 1st (monthly). */
 export function nextRunAt(schedule: string, tz: string, now = new Date()): Date | null {
   if (schedule === "once") return null;
   const today = utcToLocal(now, tz).slice(0, 10);
+  if (schedule === "monthly") {
+    const first = `${today.slice(0, 8)}01`;
+    let at = localToUtc(`${first}T${RUN_AT}`, tz);
+    if (at <= now) {
+      const [y, m] = today.split("-").map(Number);
+      const next = m === 12 ? `${y + 1}-01-01` : `${y}-${String(m + 1).padStart(2, "0")}-01`;
+      at = localToUtc(`${next}T${RUN_AT}`, tz);
+    }
+    return at;
+  }
   let day = today;
   if (schedule === "weekly") {
     const wd = isoWeekday(today);                       // 1 = Monday
@@ -96,7 +120,7 @@ export async function runCosJob(tenantId: string, jobId: string, now = new Date(
           "select summary, body from cos_reports where job_id = $1 and status = 'done' and id <> $2 order by created_at desc limit 1", [job.id, reportId]);
         const def = { ...agents.researcher, maxSearches };
         out = await runAgent<any>(def, {
-          task: kind, role: job.brief?.role === "sales" ? "sales" : "marketing", brief: job.brief, today: utcToLocal(now, tenant.settings.timezone).slice(0, 10),
+          task: kind, role: kind === "research" ? (job.brief?.role === "sales" ? "sales" : "marketing") : COS_KINDS[kind].member, brief: job.brief, today: utcToLocal(now, tenant.settings.timezone).slice(0, 10),
           previous: previous ? { summary: previous.summary, findings: (previous.body?.findings ?? []).map((f: any) => ({ about: f.about, headline: f.headline })) } : null,
         }, ctx, events);
         // Code checks the agent's work: a finding without a source is dropped.
@@ -140,7 +164,7 @@ export async function briefFacts(db: Db, tenant: Tenant, now = new Date()) {
   const reports = (await many<{ title: string; summary: string; kind: string; role: string | null }>(db,
     `select r.title, r.summary, r.kind, j.brief->>'role' as role from cos_reports r left join cos_jobs j on j.id = r.job_id
      where r.status = 'done' and r.kind <> 'morning_brief' and r.created_at > $1 order by r.created_at`, [since]))
-    .map((r) => ({ who: r.kind === "research" && r.role === "sales" ? "Salesperson" : "Marketing assistant", title: r.title, summary: r.summary }));
+    .map((r) => ({ who: MEMBER_NAMES[r.kind === "research" ? (r.role === "sales" ? "sales" : "marketing") : COS_KINDS[r.kind as CosKind]?.member ?? "marketing"], title: r.title, summary: r.summary }));
   return {
     today: { date: todayLocal, bookings: bookings.map((b) => ({ time: utcToLocal(b.start_at, tz).slice(11), service: b.service })) },
     sinceLastBrief: { from: utcToLocal(since, tz), messagesIn: c.messages_in, newEnquiries: c.new_enquiries, repliesSent: c.replies_sent,

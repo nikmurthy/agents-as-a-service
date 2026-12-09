@@ -29,7 +29,7 @@ import { costUsd } from "../agents/pricing.js";
 import { feed, trail } from "./feed.js";
 import { weekNumbers } from "../workflows/weekly-summary.js";
 import { ownerReport, platformReport } from "../reports.js";
-import { COS_KINDS, DEFAULT_MONTHLY_SEARCHES, nextRunAt, searchBudget } from "../workflows/chief-of-staff.js";
+import { COS_KINDS, DEFAULT_MONTHLY_SEARCHES, MEMBER_NAMES, nextRunAt, searchBudget, type CosKind } from "../workflows/chief-of-staff.js";
 import { enqueue } from "../jobs/queue.js";
 import { tryEnquiry } from "../workflows/try-enquiry.js";
 import { connectBookingSystem } from "../booking-systems.js";
@@ -198,10 +198,12 @@ admin.put("/businesses/:id/status", async (c) => {
 // ---------------------------------------------------------------- chief of staff: back-office jobs that report to the owner
 // The team switches it on per business and sets the monthly web-search cap; owners set up and run jobs.
 const cosJob = z.object({
-  kind: z.enum(["morning_brief", "competitor_watch", "research", "reviews"]),
+  kind: z.enum(Object.keys(COS_KINDS) as [CosKind, ...CosKind[]]),
   title: z.string().trim().min(2).max(120).optional(),
-  schedule: z.enum(["daily", "weekly", "once"]).optional(),
+  schedule: z.enum(["daily", "weekly", "monthly", "once"]).optional(),
   brief: z.object({
+    items: z.string().trim().min(3).max(2000).optional(),     // buyer: the shopping list
+    need: z.string().trim().min(5).max(600).optional(),       // recruiter: who's needed
     competitors: z.array(z.object({ name: z.string().trim().min(1).max(120), website: z.string().trim().url().max(300).optional().or(z.literal("")) })).max(10).optional(),
     question: z.string().trim().min(5).max(600).optional(),
     role: z.enum(["marketing", "sales"]).optional(),          // which team member is asked
@@ -214,7 +216,7 @@ admin.get("/businesses/:id/cos", async (c) => {
   return c.json(await withTenant(tenantId, async (db) => {
     const uc = await one<{ enabled: boolean; config: any }>(db, "select enabled, config from tenant_use_cases where use_case = 'chief_of_staff'");
     return {
-      enabled: !!uc?.enabled, kinds: COS_KINDS, budget: await searchBudget(db),
+      enabled: !!uc?.enabled, kinds: COS_KINDS, members: MEMBER_NAMES, budget: await searchBudget(db),
       jobs: await many(db, "select id, kind, title, brief, schedule, enabled, next_run_at, created_at from cos_jobs order by created_at"),
       reports: await many(db, `select r.id, r.job_id, r.kind, r.title, r.status, r.summary, r.error, r.searches, r.read_at, r.created_at, j.brief->>'role' as role
         from cos_reports r left join cos_jobs j on j.id = r.job_id order by r.created_at desc limit 40`),
@@ -253,13 +255,15 @@ admin.post("/businesses/:id/cos/jobs", async (c) => {
   const b = await parse(c, cosJob);
   if (b.kind === "competitor_watch" && !b.brief.competitors?.length) throw new HTTPException(400, { message: "Add at least one competitor" });
   if (b.kind === "research" && !b.brief.question) throw new HTTPException(400, { message: "Write the question you'd like answered" });
+  if (b.kind === "buying" && !b.brief.items) throw new HTTPException(400, { message: "List the materials you need" });
+  if (b.kind === "hiring" && !b.brief.need) throw new HTTPException(400, { message: "Say who you need, e.g. a labourer for Saturdays" });
   const schedule = b.schedule ?? COS_KINDS[b.kind].schedule;
   const job = await withTenant(tenantId, async (db) => {
     if (!(await one(db, "select 1 from tenant_use_cases where use_case = 'chief_of_staff' and enabled"))) throw new HTTPException(403, { message: "Your team isn't switched on for this business yet" });
     const tz = (await loadTenant(db, tenantId)).settings.timezone;
     const j = await one<{ id: string }>(db,
       `insert into cos_jobs (tenant_id, kind, title, brief, schedule, next_run_at, created_by) values (app_current_tenant(), $1, $2, $3, $4, $5, $6) returning id`,
-      [b.kind, b.title ?? (b.kind === "research" ? b.brief.question!.slice(0, 100) : COS_KINDS[b.kind].name), JSON.stringify(b.brief), schedule, nextRunAt(schedule, tz), actor.memberId]);
+      [b.kind, b.title ?? (b.kind === "research" ? b.brief.question!.slice(0, 100) : b.kind === "hiring" ? `Find help: ${b.brief.need!.slice(0, 80)}` : COS_KINDS[b.kind].name), JSON.stringify(b.brief), schedule, nextRunAt(schedule, tz), actor.memberId]);
     await audit(db, { tenantId, actor: actor.audit, action: "cos.job_added", entity: "cos_job", entityId: j!.id, detail: { kind: b.kind, schedule } });
     return j!;
   });
@@ -271,7 +275,7 @@ admin.post("/businesses/:id/cos/jobs", async (c) => {
 admin.put("/businesses/:id/cos/jobs/:jobId", async (c) => {
   const { tenantId, actor } = tenantAccess(c, c.req.param("id"), "manage");
   const jobId = z.string().uuid().parse(c.req.param("jobId"));
-  const b = await parse(c, z.object({ enabled: z.boolean().optional(), schedule: z.enum(["daily", "weekly", "once"]).optional(), brief: cosJob.shape.brief.optional(), title: z.string().trim().min(2).max(120).optional() }));
+  const b = await parse(c, z.object({ enabled: z.boolean().optional(), schedule: z.enum(["daily", "weekly", "monthly", "once"]).optional(), brief: cosJob.shape.brief.optional(), title: z.string().trim().min(2).max(120).optional() }));
   await withTenant(tenantId, async (db) => {
     const j = await one<{ schedule: string }>(db, "select schedule from cos_jobs where id = $1", [jobId]);
     if (!j) throw new HTTPException(404, { message: "Not found" });

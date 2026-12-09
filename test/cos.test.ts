@@ -41,6 +41,8 @@ test("schedule: daily at 06:00 UK time, weekly on Monday at 06:00", () => {
   assert.equal(nextRunAt("weekly", tz, new Date("2026-12-09T07:00:00Z"))!.toISOString(), "2026-12-14T06:00:00.000Z"); // Wed -> Mon
   assert.equal(nextRunAt("daily", tz, new Date("2026-07-01T04:30:00Z"))!.toISOString(), "2026-07-01T05:00:00.000Z"); // BST
   assert.equal(nextRunAt("once", tz), null);
+  assert.equal(nextRunAt("monthly", tz, new Date("2026-12-09T07:00:00Z"))!.toISOString(), "2027-01-01T06:00:00.000Z");
+  assert.equal(nextRunAt("monthly", tz, new Date("2027-01-01T05:00:00Z"))!.toISOString(), "2027-01-01T06:00:00.000Z");
 });
 
 test("switched off: a job is skipped, with the reason", async () => {
@@ -108,4 +110,15 @@ test("scheduler: only due jobs of switched-on businesses run, and the next run m
   assert.ok(!picked.some((p) => p.jobId === off), "business B hasn't had it switched on");
   const next = await withTenant(A, (db) => one<any>(db, "select next_run_at from cos_jobs where id = $1", [due]));
   assert.ok(new Date(next.next_run_at) > new Date());
+});
+
+test("the other helpers: buyer, recruiter, funding finder and salesperson jobs run and say who found what", async () => {
+  await enable(A, true, 200);
+  for (const [kind, brief] of [["buying", { items: "10 x 15mm copper elbows" }], ["hiring", { need: "A labourer for Saturdays" }], ["funding", {}], ["find_work", {}], ["price_check", {}], ["seasonal_ideas", {}]] as const) {
+    const r = await report(A, (await runCosJob(A, await addJob(A, kind, brief, "once")))!);
+    assert.equal(r.status, "done", kind);
+  }
+  const facts = await withTenant(A, async (db) => briefFacts(db, await loadTenant(db, A)));
+  const who = new Set(facts.reports.map((r: any) => r.who));
+  for (const name of ["Buyer", "Recruiter", "Funding finder", "Salesperson", "Marketing assistant"]) assert.ok(who.has(name), name);
 });
