@@ -137,7 +137,7 @@ test("renewals: due within 30 days appear in the morning update; other businesse
   const facts = await withTenant(A, async (db) => briefFacts(db, await loadTenant(db, A)));
   const names = facts.renewals.map((r: any) => r.name);
   assert.ok(names.includes("Van MOT") && names.includes("Gas Safe") && !names.includes("Insurance"));
-  assert.equal(facts.renewals.find((r: any) => r.name === "Gas Safe").overdueByDays, 2);
+  assert.equal((facts.renewals.find((r: any) => r.name === "Gas Safe") as any).overdueByDays, 2);
   assert.equal((await withTenant(B, (db) => many(db, "select id from cos_renewals"))).length, 0);
 });
 
