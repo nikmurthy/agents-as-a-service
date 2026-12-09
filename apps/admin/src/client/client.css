@@ -178,3 +178,16 @@ details.working dd { margin: 0; color: var(--ink, #0F2A24); }
 .modes .mode span { font-size: .85rem; line-height: 1.4; }
 .modes .mode.current { border: 2px solid #1F7A5C; background: #EEF6F2; cursor: default; opacity: 1; }
 .cmain > section.canvas-page { max-width: 1200px; }
+
+/* Audit, grouped by customer */
+.audit-intro { color: #3E4C48; margin: 0 0 1.25rem; line-height: 1.5; }
+.job { margin-bottom: .6rem; padding: .9rem 1.1rem; }
+.job-head { display: flex; justify-content: space-between; gap: .75rem; align-items: flex-start; }
+.job-head strong { color: #0F2A24; }
+.job-latest { margin: .25rem 0 0; color: #3E4C48; }
+.job-actions { display: flex; gap: 1rem; margin-top: .5rem; font-size: .9rem; }
+.job-steps { list-style: none; margin: .6rem 0 0; padding: .6rem 0 0; border-top: 1px solid #E1E6E2; display: flex; flex-direction: column; gap: .55rem; }
+.job-steps li { display: grid; grid-template-columns: 3.2rem 1fr auto; gap: .6rem; align-items: start; font-size: .9rem; }
+.job-steps li.muted { display: block; }
+.job-steps .cwhy { display: block; }
+.job-why { margin: .2rem 0 0; }
