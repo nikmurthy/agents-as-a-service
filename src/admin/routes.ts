@@ -29,6 +29,8 @@ import { costUsd } from "../agents/pricing.js";
 import { feed, trail } from "./feed.js";
 import { weekNumbers } from "../workflows/weekly-summary.js";
 import { ownerReport, platformReport } from "../reports.js";
+import { COS_KINDS, DEFAULT_MONTHLY_SEARCHES, nextRunAt, searchBudget } from "../workflows/chief-of-staff.js";
+import { enqueue } from "../jobs/queue.js";
 import { tryEnquiry } from "../workflows/try-enquiry.js";
 import { connectBookingSystem } from "../booking-systems.js";
 import { BOOKING_KINDS, BookingSystemError } from "../integrations/booking.js";
@@ -123,7 +125,8 @@ admin.get("/businesses/:id", async (c) => {
       brokenConnections: await many(db, "select id, kind, label, last_error from channel_connections where status = 'error'"),
       failedRuns: await many(db, "select id, error, created_at from runs where status = 'failed' and created_at > now() - interval '7 days' order by created_at desc limit 20"),
     };
-    return { business, numbers, attention, week: await weekNumbers(db) };
+    const cos = !!(await one(db, "select 1 from tenant_use_cases where use_case = 'chief_of_staff' and enabled"));
+    return { business, numbers, attention, week: await weekNumbers(db), cos };
   }));
 });
 
@@ -190,6 +193,113 @@ admin.put("/businesses/:id/status", async (c) => {
   if (status === "closed") await withAdmin((db) => db.query("update tenants set status = 'closed' where id = $1", [tenantId]));
   await withTenant(tenantId, (db) => audit(db, { tenantId, actor: actor.audit, action: "tenant.status_changed", entity: "tenant", entityId: tenantId, detail: { from: current.status, to: status } }));
   return c.json({ status });
+});
+
+// ---------------------------------------------------------------- chief of staff: back-office jobs that report to the owner
+// The team switches it on per business and sets the monthly web-search cap; owners set up and run jobs.
+const cosJob = z.object({
+  kind: z.enum(["morning_brief", "competitor_watch", "research", "reviews"]),
+  title: z.string().trim().min(2).max(120).optional(),
+  schedule: z.enum(["daily", "weekly", "once"]).optional(),
+  brief: z.object({
+    competitors: z.array(z.object({ name: z.string().trim().min(1).max(120), website: z.string().trim().url().max(300).optional().or(z.literal("")) })).max(10).optional(),
+    question: z.string().trim().min(5).max(600).optional(),
+    area: z.string().trim().max(120).optional(),
+  }).default({}),
+});
+
+admin.get("/businesses/:id/cos", async (c) => {
+  const { tenantId } = tenantAccess(c, c.req.param("id"));
+  return c.json(await withTenant(tenantId, async (db) => {
+    const uc = await one<{ enabled: boolean; config: any }>(db, "select enabled, config from tenant_use_cases where use_case = 'chief_of_staff'");
+    return {
+      enabled: !!uc?.enabled, kinds: COS_KINDS, budget: await searchBudget(db),
+      jobs: await many(db, "select id, kind, title, brief, schedule, enabled, next_run_at, created_at from cos_jobs order by created_at"),
+      reports: await many(db, "select id, job_id, kind, title, status, summary, error, searches, read_at, created_at from cos_reports order by created_at desc limit 40"),
+    };
+  }));
+});
+
+admin.get("/businesses/:id/cos/reports/:rid", async (c) => {
+  const { tenantId } = tenantAccess(c, c.req.param("id"));
+  const rid = z.string().uuid().parse(c.req.param("rid"));
+  const r = await withTenant(tenantId, async (db) => {
+    await db.query("update cos_reports set read_at = coalesce(read_at, now()) where id = $1", [rid]);
+    return one(db, "select id, job_id, kind, title, status, summary, body, error, searches, model, created_at, finished_at from cos_reports where id = $1", [rid]);
+  });
+  if (!r) throw new HTTPException(404, { message: "Not found" });
+  return c.json(r);
+});
+
+admin.put("/businesses/:id/cos/settings", async (c) => {
+  requireAdmin(c);
+  const { tenantId, actor } = tenantAccess(c, c.req.param("id"), "manage");
+  const b = await parse(c, z.object({ enabled: z.boolean(), monthlySearches: z.number().int().min(0).max(5000).optional() }));
+  await withTenant(tenantId, async (db) => {
+    await db.query(
+      `insert into tenant_use_cases (tenant_id, use_case, enabled, config) values (app_current_tenant(), 'chief_of_staff', $1, jsonb_build_object('monthlySearches', $2::int))
+       on conflict (tenant_id, use_case) do update set enabled = excluded.enabled, config = tenant_use_cases.config || excluded.config`,
+      [b.enabled, b.monthlySearches ?? DEFAULT_MONTHLY_SEARCHES]);
+    await audit(db, { tenantId, actor: actor.audit, action: b.enabled ? "cos.enabled" : "cos.disabled", detail: { monthlySearches: b.monthlySearches ?? DEFAULT_MONTHLY_SEARCHES } });
+  });
+  return c.json({ ok: true });
+});
+
+admin.post("/businesses/:id/cos/jobs", async (c) => {
+  const { tenantId, actor } = tenantAccess(c, c.req.param("id"), "manage");
+  const b = await parse(c, cosJob);
+  if (b.kind === "competitor_watch" && !b.brief.competitors?.length) throw new HTTPException(400, { message: "Add at least one competitor" });
+  if (b.kind === "research" && !b.brief.question) throw new HTTPException(400, { message: "Write the question you'd like answered" });
+  const schedule = b.schedule ?? COS_KINDS[b.kind].schedule;
+  const job = await withTenant(tenantId, async (db) => {
+    if (!(await one(db, "select 1 from tenant_use_cases where use_case = 'chief_of_staff' and enabled"))) throw new HTTPException(403, { message: "The chief of staff isn't switched on for this business yet" });
+    const tz = (await loadTenant(db, tenantId)).settings.timezone;
+    const j = await one<{ id: string }>(db,
+      `insert into cos_jobs (tenant_id, kind, title, brief, schedule, next_run_at, created_by) values (app_current_tenant(), $1, $2, $3, $4, $5, $6) returning id`,
+      [b.kind, b.title ?? (b.kind === "research" ? b.brief.question!.slice(0, 100) : COS_KINDS[b.kind].name), JSON.stringify(b.brief), schedule, nextRunAt(schedule, tz), actor.memberId]);
+    await audit(db, { tenantId, actor: actor.audit, action: "cos.job_added", entity: "cos_job", entityId: j!.id, detail: { kind: b.kind, schedule } });
+    return j!;
+  });
+  // A one-off question runs straight away; scheduled jobs wait for their time (or "Run now").
+  if (schedule === "once") await enqueue("cos_run", { tenantId, jobId: job.id }, { jobKey: `cos:${job.id}`, maxAttempts: 1 });
+  return c.json({ id: job.id });
+});
+
+admin.put("/businesses/:id/cos/jobs/:jobId", async (c) => {
+  const { tenantId, actor } = tenantAccess(c, c.req.param("id"), "manage");
+  const jobId = z.string().uuid().parse(c.req.param("jobId"));
+  const b = await parse(c, z.object({ enabled: z.boolean().optional(), schedule: z.enum(["daily", "weekly", "once"]).optional(), brief: cosJob.shape.brief.optional(), title: z.string().trim().min(2).max(120).optional() }));
+  await withTenant(tenantId, async (db) => {
+    const j = await one<{ schedule: string }>(db, "select schedule from cos_jobs where id = $1", [jobId]);
+    if (!j) throw new HTTPException(404, { message: "Not found" });
+    const tz = (await loadTenant(db, tenantId)).settings.timezone;
+    const schedule = b.schedule ?? j.schedule;
+    await db.query(
+      `update cos_jobs set enabled = coalesce($2, enabled), schedule = $3, brief = coalesce($4::jsonb, brief), title = coalesce($5, title), next_run_at = $6 where id = $1`,
+      [jobId, b.enabled ?? null, schedule, b.brief ? JSON.stringify(b.brief) : null, b.title ?? null, b.enabled === false ? null : nextRunAt(schedule, tz)]);
+    await audit(db, { tenantId, actor: actor.audit, action: "cos.job_changed", entity: "cos_job", entityId: jobId, detail: { enabled: b.enabled, schedule } });
+  });
+  return c.json({ ok: true });
+});
+
+admin.delete("/businesses/:id/cos/jobs/:jobId", async (c) => {
+  const { tenantId, actor } = tenantAccess(c, c.req.param("id"), "manage");
+  const jobId = z.string().uuid().parse(c.req.param("jobId"));
+  await withTenant(tenantId, async (db) => {
+    const r = await db.query("delete from cos_jobs where id = $1", [jobId]);
+    if (!r.rowCount) throw new HTTPException(404, { message: "Not found" });
+    await audit(db, { tenantId, actor: actor.audit, action: "cos.job_removed", entity: "cos_job", entityId: jobId });
+  });
+  return c.json({ ok: true });
+});
+
+admin.post("/businesses/:id/cos/jobs/:jobId/run", async (c) => {
+  const { tenantId } = tenantAccess(c, c.req.param("id"), "manage");
+  const jobId = z.string().uuid().parse(c.req.param("jobId"));
+  const ok = await withTenant(tenantId, (db) => one(db, "select 1 from cos_jobs where id = $1", [jobId]));
+  if (!ok) throw new HTTPException(404, { message: "Not found" });
+  await enqueue("cos_run", { tenantId, jobId }, { jobKey: `cos:${jobId}`, maxAttempts: 1 });
+  return c.json({ ok: true, message: "Started. The report will appear here in a minute or two." });
 });
 
 // ---------------------------------------------------------------- reports: counts only, no message text

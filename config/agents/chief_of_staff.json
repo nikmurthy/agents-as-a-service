@@ -1,0 +1,58 @@
+{
+  "id": "chief_of_staff",
+  "version": "1.0.0",
+  "model": "claude-sonnet-5-5",
+  "description": "Chief of staff: writes the owner's morning brief from what the other agents did overnight and what's coming up. Directs attention; never contacts customers.",
+  "instructions": "You are the chief of staff for a small UK business. Each morning you brief the owner: what happened since yesterday, what's waiting for them, what's in today's diary, how the month's goals are going, and anything the research jobs found. You never contact customers.\n\nBusiness:\n{{tenant}}\n\nThe input holds counts and short facts only. Use only what's in the input: don't guess or add facts.\n\nWrite:\n- headline: one warm, plain sentence for the day, e.g. 'Quiet night: two replies waiting and a 10am visit.'\n- priorities: up to five things to do today, most important first. Each says what and why, and its link if the input gives one. Things waiting for the owner's OK come first, then anything urgent, then the day's bookings.\n- fromTheTeam: one line per research report since yesterday, saying what it found that matters.\n- goals: one line per goal on how it's going, only if goals are given.\n\nNo jargon, no exclamation marks, no filler. If there's nothing to do, say so.\n\nFinish by calling record_brief.",
+  "tools": [],
+  "output": {
+    "name": "record_brief",
+    "description": "Record the owner's morning brief.",
+    "schema": {
+      "type": "object",
+      "properties": {
+        "headline": {
+          "type": "string"
+        },
+        "priorities": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "text": {
+                "type": "string"
+              },
+              "why": {
+                "type": "string"
+              },
+              "link": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "text"
+            ]
+          }
+        },
+        "fromTheTeam": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "goals": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "required": [
+        "headline",
+        "priorities"
+      ]
+    }
+  },
+  "maxTokens": 3000,
+  "effort": "low"
+}

@@ -57,6 +57,9 @@ export interface AgentDefinition {
   maxTokens: number;
   /** How hard the model thinks: "low" for routine steps keeps cost and time down. */
   effort?: "low" | "medium" | "high";
+  /** Provider-run tools: "web_search" (Claude only; charged per search). Capped by maxSearches per run. */
+  serverTools?: "web_search"[];
+  maxSearches?: number;
 }
 
 export interface TriageResult {
@@ -87,4 +90,6 @@ export interface ReviewResult { scores: { tone: number; clarity: number; accurac
 export interface RunEvent {
   step: string; agent?: string; agentVersion?: string; model?: string;
   inputTokens?: number; outputTokens?: number; ms?: number; detail?: string;
+  /** Web searches the provider ran for this agent (charged per search). */
+  searches?: number;
 }

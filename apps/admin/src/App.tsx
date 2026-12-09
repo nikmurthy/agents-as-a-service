@@ -21,6 +21,7 @@ import { Signups } from "./pages/Signups";
 import { TeamReports } from "./pages/TeamReports";
 import { Reports } from "./client/Reports";
 import { Canvas } from "./client/Canvas";
+import { ChiefOfStaff, CosReport } from "./client/ChiefOfStaff";
 import { WorkforceMap } from "./pages/Map";
 import { panel, panelUrl } from "./panel";
 import { ClientShell } from "./client/ClientShell";
@@ -163,6 +164,8 @@ function Signed() {
           <Route path="settings" element={<Settings />} />
           <Route path="flows" element={<Flows />} />
           <Route path="canvas" element={<Canvas />} />
+          <Route path="staff" element={<ChiefOfStaff />} />
+          <Route path="staff/:rid" element={<CosReport />} />
           <Route path="use-cases" element={<Navigate to="../flows" replace />} />
           <Route path="connections" element={<Connections />} />
           <Route path="people" element={<People />} />

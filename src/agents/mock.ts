@@ -62,6 +62,29 @@ async function grade(input: any) {
   };
 }
 
+/** Research stand-in: one finding per competitor (or one answer), each with a source; no web search. */
+async function research(input: any) {
+  const comps: any[] = input.brief?.competitors ?? [];
+  const findings = input.task === "competitor_watch"
+    ? comps.map((c) => ({ about: c.name, headline: `${c.name}: prices unchanged`, detail: "Mock finding.", isNew: !input.previous, sources: [c.website ?? "https://example.com"] }))
+    : input.task === "reviews"
+      ? [{ about: "Google", headline: "One new 5-star review", detail: "Mock review summary.", isNew: true, sources: ["https://example.com/reviews"] }]
+      : [{ about: "Answer", headline: `Mock answer to: ${String(input.brief?.question ?? "").slice(0, 60)}`, detail: "Mock detail.", isNew: true, sources: ["https://example.com/a"] }];
+  return {
+    title: input.task === "competitor_watch" ? `Competitor watch: ${findings.length} checked` : input.task === "reviews" ? "Reviews and mentions" : "Research",
+    summary: "Mock summary.", findings,
+    suggestions: input.task === "reviews" ? [{ text: "Thanks so much for the kind words. Mark", forFinding: 0 }] : [],
+    searched: ["mock search"],
+  };
+}
+
+async function brief(input: any) {
+  const p = [];
+  if (input.waiting?.repliesToApprove) p.push({ text: `Approve ${input.waiting.repliesToApprove} replies`, why: "Customers are waiting.", link: "inbox" });
+  for (const b of input.today?.bookings ?? []) p.push({ text: `${b.time}: ${b.service ?? "appointment"}`, why: "In today's diary." });
+  return { headline: p.length ? `${p.length} things today.` : "Nothing needs you this morning.", priorities: p, fromTheTeam: (input.reports ?? []).map((r: any) => `${r.title}: ${r.summary}`), goals: [] };
+}
+
 export async function mockAgent(id: string, input: unknown, ctx: ToolContext): Promise<unknown> {
   switch (id) {
     case "triage": return triage(input);
@@ -69,6 +92,8 @@ export async function mockAgent(id: string, input: unknown, ctx: ToolContext): P
     case "drafting": return draft(input, ctx);
     case "reviewer": return review();
     case "grader": return grade(input);
+    case "researcher": return research(input);
+    case "chief_of_staff": return brief(input);
     default: throw new Error(`No mock for agent ${id}`);
   }
 }

@@ -1,0 +1,111 @@
+// Chief of staff: back-office jobs that report to the owner. Needs a throwaway Postgres in TEST_DATABASE_URL: it is wiped.
+import { test, before, after } from "node:test";
+import assert from "node:assert/strict";
+import { randomBytes } from "node:crypto";
+
+process.env.DATABASE_URL = process.env.TEST_DATABASE_URL ?? "postgres://platform_dev:platform_dev@localhost:5432/platform_test";
+process.env.DATA_ENCRYPTION_KEY = randomBytes(32).toString("base64");
+process.env.SIGNING_SECRET = "test-signing-secret";
+process.env.AGENT_MODE = "mock";
+process.env.WA_APP_SECRET = "x"; process.env.WA_VERIFY_TOKEN = "x"; process.env.GOOGLE_CLIENT_ID = "x"; process.env.GOOGLE_CLIENT_SECRET = "x";
+
+const { getPool, closePool, withTenant, one, many } = await import("../src/db.js");
+const { migrate } = await import("../src/cli/migrate.js");
+const { syncAgents } = await import("../src/cli/agents-sync.js");
+const { createTenant } = await import("../src/onboarding.js");
+const { releaseQueue } = await import("../src/jobs/queue.js");
+const { runCosJob, nextRunAt, briefFacts, dueCosJobs } = await import("../src/workflows/chief-of-staff.js");
+const { loadTenant } = await import("../src/tenants.js");
+
+let A: string, B: string;
+const enable = (t: string, on: boolean, cap = 200) => withTenant(t, (db) => db.query(
+  `insert into tenant_use_cases (tenant_id, use_case, enabled, config) values (app_current_tenant(), 'chief_of_staff', $1, jsonb_build_object('monthlySearches', $2::int))
+   on conflict (tenant_id, use_case) do update set enabled = excluded.enabled, config = excluded.config`, [on, cap]));
+const addJob = (t: string, kind: string, brief: object, schedule = "weekly") => withTenant(t, (db) => one<{ id: string }>(db,
+  "insert into cos_jobs (tenant_id, kind, title, brief, schedule) values (app_current_tenant(), $1, $1, $2, $3) returning id", [kind, JSON.stringify(brief), schedule])).then((r) => r!.id);
+const report = (t: string, id: string) => withTenant(t, (db) => one<any>(db, "select * from cos_reports where id = $1", [id]));
+
+before(async () => {
+  await getPool().query("drop schema if exists graphile_worker cascade; drop schema if exists public cascade; create schema public;");
+  await migrate(() => {});
+  await syncAgents(() => {});
+  A = (await createTenant({ slug: "cos-a", name: "Cos A", pack: "trades", owner: { name: "Dan", whatsapp: "07700 900011" } })).id;
+  B = (await createTenant({ slug: "cos-b", name: "Cos B", pack: "trades", owner: { name: "Bea", whatsapp: "07700 900012" } })).id;
+});
+after(async () => { await releaseQueue(); await closePool(); });
+
+test("schedule: daily at 06:00 UK time, weekly on Monday at 06:00", () => {
+  const tz = "Europe/London";
+  assert.equal(nextRunAt("daily", tz, new Date("2026-12-09T05:00:00Z"))!.toISOString(), "2026-12-09T06:00:00.000Z");
+  assert.equal(nextRunAt("daily", tz, new Date("2026-12-09T07:00:00Z"))!.toISOString(), "2026-12-10T06:00:00.000Z");
+  assert.equal(nextRunAt("weekly", tz, new Date("2026-12-09T07:00:00Z"))!.toISOString(), "2026-12-14T06:00:00.000Z"); // Wed -> Mon
+  assert.equal(nextRunAt("daily", tz, new Date("2026-07-01T04:30:00Z"))!.toISOString(), "2026-07-01T05:00:00.000Z"); // BST
+  assert.equal(nextRunAt("once", tz), null);
+});
+
+test("switched off: a job is skipped, with the reason", async () => {
+  const j = await addJob(A, "competitor_watch", { competitors: [{ name: "Rival Plumbing", website: "https://rival.example" }] });
+  const r = await report(A, (await runCosJob(A, j))!);
+  assert.equal(r.status, "skipped");
+  assert.match(r.error, /switched off/);
+});
+
+test("competitor watch: a report with sourced findings, recorded in the audit log without its text", async () => {
+  await enable(A, true);
+  const j = await addJob(A, "competitor_watch", { competitors: [{ name: "Rival Plumbing", website: "https://rival.example" }, { name: "Pipe Pros", website: "https://pipes.example" }] });
+  const r = await report(A, (await runCosJob(A, j))!);
+  assert.equal(r.status, "done");
+  assert.equal(r.body.findings.length, 2);
+  assert.ok(r.body.findings.every((f: any) => f.sources.length > 0));
+  const a = await withTenant(A, (db) => one<any>(db, "select detail from audit_log where action = 'cos.report_ready' order by id desc limit 1"));
+  assert.equal(a.detail.kind, "competitor_watch");
+  assert.ok(!JSON.stringify(a.detail).includes("Rival"), "no report content in the audit log");
+});
+
+test("a one-off research job switches itself off after running", async () => {
+  const j = await addJob(A, "research", { question: "What do plumbers in Bristol charge for a boiler service?" }, "once");
+  const r = await report(A, (await runCosJob(A, j))!);
+  assert.equal(r.status, "done");
+  const job = await withTenant(A, (db) => one<any>(db, "select enabled from cos_jobs where id = $1", [j]));
+  assert.equal(job.enabled, false);
+});
+
+test("monthly web-search cap: research is skipped once it's used up; the morning brief still runs", async () => {
+  await enable(A, true, 0);
+  const j = await addJob(A, "reviews", {});
+  const r = await report(A, (await runCosJob(A, j))!);
+  assert.equal(r.status, "skipped");
+  assert.match(r.error, /web searches are used up/);
+  const b = await addJob(A, "morning_brief", {}, "daily");
+  assert.equal((await report(A, (await runCosJob(A, b))!)).status, "done");
+  await enable(A, true, 200);
+});
+
+test("morning brief: built from counts and short facts, with no contact details", async () => {
+  await runCosJob(A, await addJob(A, "research", { question: "What do Bristol plumbers charge per hour?" }, "once"));   // found since the last brief
+  const facts = await withTenant(A, async (db) => briefFacts(db, await loadTenant(db, A)));
+  const s = JSON.stringify(facts);
+  assert.ok(!/@|\+44|07700/.test(s), "no email addresses or phone numbers");
+  assert.ok(facts.reports.length >= 1, "includes what the other jobs found");
+  assert.equal(typeof facts.waiting.repliesToApprove, "number");
+});
+
+test("another business can't see the jobs or reports (row-level security)", async () => {
+  const jobs = await withTenant(B, (db) => many(db, "select id from cos_jobs"));
+  const reps = await withTenant(B, (db) => many(db, "select id from cos_reports"));
+  assert.equal(jobs.length, 0);
+  assert.equal(reps.length, 0);
+});
+
+test("scheduler: only due jobs of switched-on businesses run, and the next run moves forward", async () => {
+  const due = await addJob(A, "morning_brief", {}, "daily");
+  const off = await addJob(B, "morning_brief", {}, "daily");
+  const past = new Date(Date.now() - 60_000);
+  await withTenant(A, (db) => db.query("update cos_jobs set next_run_at = $2 where id = $1", [due, past]));
+  await withTenant(B, (db) => db.query("update cos_jobs set next_run_at = $2 where id = $1", [off, past]));
+  const picked = await dueCosJobs();
+  assert.ok(picked.some((p) => p.jobId === due));
+  assert.ok(!picked.some((p) => p.jobId === off), "business B hasn't had it switched on");
+  const next = await withTenant(A, (db) => one<any>(db, "select next_run_at from cos_jobs where id = $1", [due]));
+  assert.ok(new Date(next.next_run_at) > new Date());
+});

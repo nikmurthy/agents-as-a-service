@@ -97,23 +97,30 @@ async function runWith<T>(choice: ModelChoice, def: AgentDefinition, input: unkn
     { name: def.output.name, description: def.output.description, schema: def.output.schema },
   ];
   const turns: Turn[] = [{ role: "user", text: "Input as JSON:\n\n" + JSON.stringify(input, null, 2) }];
-  let inTok = 0, outTok = 0;
+  let inTok = 0, outTok = 0, searches = 0;
+  // Web search runs at the provider (Claude), charged per search; maxSearches caps it for one run.
+  const webSearch = def.serverTools?.includes("web_search")
+    ? (choice.provider === "anthropic" ? { maxUses: def.maxSearches ?? 5, country: "GB", timezone: ctx.tenant.settings.timezone } : undefined)
+    : undefined;
+  if (def.serverTools?.includes("web_search") && !webSearch) events.push({ step: "guard", agent: def.id, detail: `web search isn't available on ${choice.provider}` });
   // The model chooses its tools ("auto"); the instructions, plus a reminder after any turn that ends without it,
   // make it finish with the output tool.
   const system = systemPrompt(def, ctx.tenant, ctx.now) +
     `\n\nWhen you have decided, finish by calling the ${def.output.name} tool. Don't answer in plain text.`;
 
-  for (let turn = 0; turn < 8; turn++) {
-    const res = await provider.turn({ model: choice.model, system, tools: toolSpecs, turns, maxTokens: def.maxTokens, effort: def.effort });
+  for (let turn = 0; turn < 12; turn++) {
+    const res = await provider.turn({ model: choice.model, system, tools: toolSpecs, turns, maxTokens: def.maxTokens, effort: def.effort, webSearch });
     if (res.stop === "refusal") throw new Error(`Agent ${def.id} declined this message`);
     if (res.stop === "max_tokens") throw new Error(`Agent ${def.id} ran out of room (maxTokens ${def.maxTokens})`);
-    inTok += res.inputTokens; outTok += res.outputTokens;
+    inTok += res.inputTokens; outTok += res.outputTokens; searches += res.searches ?? 0;
     const final = res.toolUses.find((u) => u.name === def.output.name);
     if (final) {
-      events.push({ step: "agent", agent: def.id, agentVersion: def.version, model: modelLabel(choice), inputTokens: inTok, outputTokens: outTok, ms: Date.now() - started });
+      events.push({ step: "agent", agent: def.id, agentVersion: def.version, model: modelLabel(choice), inputTokens: inTok, outputTokens: outTok, ms: Date.now() - started,
+        ...(searches ? { searches } : {}) });
       return final.input as T;
     }
     turns.push(res.assistant);
+    if (res.stop === "paused") continue;            // the provider is mid-search: send its turn back so it carries on
     const results: { id: string; content: string; isError?: boolean }[] = [];
     for (const u of res.toolUses) {
       if (!allowed.includes(u.name as ToolName)) {

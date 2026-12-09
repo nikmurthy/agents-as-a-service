@@ -191,3 +191,17 @@ details.working dd { margin: 0; color: var(--ink, #0F2A24); }
 .job-steps li.muted { display: block; }
 .job-steps .cwhy { display: block; }
 .job-why { margin: .2rem 0 0; }
+
+/* Chief of staff */
+.cos .lead-small { color: #3E4C48; margin: 0 0 1rem; }
+.cos-brief { border-left: 4px solid #1F7A5C; }
+.cos-brief h2 { margin: .3rem 0 .6rem; font-size: 1.2rem; }
+.cos-brief ol { margin: 0 0 .6rem; padding-left: 1.2rem; display: flex; flex-direction: column; gap: .35rem; }
+.cos-jobs { display: flex; flex-direction: column; gap: .5rem; }
+.cos-job { padding: .8rem 1rem; }
+.cos-actions { display: flex; gap: .75rem; align-items: center; flex-wrap: wrap; }
+.cos-comp { display: grid; grid-template-columns: 1fr 1.4fr; gap: .5rem; margin-bottom: .4rem; }
+.cos textarea { width: 100%; margin: .5rem 0; }
+.cos-finding { padding: .9rem 1.1rem; }
+.cos-finding p { margin: .35rem 0 0; }
+.cos > .ccard { margin-bottom: .75rem; }

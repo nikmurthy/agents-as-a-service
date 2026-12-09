@@ -93,6 +93,7 @@ function heldWhy(r: any, name: string, tz: string): string | undefined {
   }
 }
 
+const COS_NAME: Record<string, string> = { morning_brief: "the morning brief", competitor_watch: "competitor watch", research: "a research question", reviews: "reviews and mentions" };
 const SYSTEM: Record<string, string> = { cliniko: "Cliniko", halaxy: "Halaxy", calendly: "Calendly", jobber: "Jobber", workable: "Workable" };
 
 /** One audit row as a sentence. Unknown actions are left out rather than shown as jargon. */
@@ -119,6 +120,13 @@ export function describe(r: any, tz: string): FeedItem | undefined {
       return item("assistant", "A reply is written, flagged for a closer look before it goes.");
     case "run.ignored":
       return item("assistant", "A message was set aside as spam or a personal chat. Nothing was sent.");
+    case "cos.report_ready":
+      return item("assistant", `Your chief of staff finished: ${COS_NAME[r.detail?.kind] ?? "a report"}.`, r.detail?.searches ? `It ran ${r.detail.searches} web searches.` : undefined);
+    case "cos.failed":
+      return item("assistant", `Your chief of staff couldn't finish: ${COS_NAME[r.detail?.kind] ?? "a report"}. It'll try again next time.`);
+    case "cos.enabled": return item("platform", "The HeyWorkBot team switched on your chief of staff.");
+    case "cos.disabled": return item("platform", "The HeyWorkBot team switched off your chief of staff.");
+    case "cos.job_added": return item("you", `${you} set up a chief of staff job: ${COS_NAME[r.detail?.kind] ?? "a job"}.`);
     case "run.observed":
       return item("assistant", "Watch mode: worked out what I'd have done with a message, and why. Nothing was sent or held.");
     case "run.skipped":
