@@ -404,3 +404,11 @@ label.check { display: inline-flex; align-items: center; gap: .4rem; font-weight
 .model-controls { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; margin-top: .6rem; }
 .model-controls select { width: 16rem; max-width: 100%; margin: 0; }
 .model-controls input { width: 18rem; max-width: 100%; margin: 0; }
+
+/* Keys page: grouped lists, key names on one line. */
+.section-label { font-size: .8rem; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); margin: 1.75rem 0 .6rem; }
+.keys.inline { display: flex; flex-wrap: wrap; gap: .35rem 1rem; margin: .4rem 0 0; }
+.keys.inline li { gap: .35rem; }
+.scroll-target { scroll-margin-top: 1rem; }
+details.card > summary { cursor: pointer; }
+details.card[open] > summary { margin-bottom: .75rem; }

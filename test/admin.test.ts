@@ -272,6 +272,17 @@ test("the agents page explains every agent with its instructions and running cos
   assert.equal((await api("ownerA", "GET", "/agents")).status, 403);
 });
 
+test("sign-ups: only the team can see the website's sign-up list", async () => {
+  await withAdmin((db) => db.query("insert into waitlist (email, utm_source) values ('new@trial.example', 'instagram') on conflict do nothing"));
+  assert.equal((await api("ownerA", "GET", "/platform/signups")).status, 403);
+  assert.equal((await api("admin", "GET", "/platform/signups", undefined, "aal1")).status, 403);
+  const r = await api("admin", "GET", "/platform/signups", undefined, "aal2");
+  assert.equal(r.status, 200);
+  const row = r.json.signups.find((x: any) => x.email === "new@trial.example");
+  assert.equal(row.utm_source, "instagram");
+  assert.equal(row.hasBusiness, false);
+});
+
 test("platform keys: admins see only whether each is set, and can test them; values never leave the server", async () => {
   assert.equal((await api("ownerA", "GET", "/platform/status")).status, 403);
   assert.equal((await api("admin", "GET", "/platform/status", undefined, "aal1")).status, 403);

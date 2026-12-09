@@ -1,13 +1,14 @@
 import { useState } from "react";
-import { get, post, put } from "../api";
-import { Card, ErrorNote, Loading, Page, useAction, useLoad } from "../ui";
+import { get, put } from "../api";
+import { Card, ErrorNote, Loading, useAction, useLoad } from "../ui";
 
 const AGENT: Record<string, string> = { triage: "Read and sort (triage)", booking: "Booking", drafting: "Writing replies (drafting)", reviewer: "Checking replies (reviewer)" };
 const ORDER = ["triage", "booking", "drafting", "reviewer"];
 const agentName = (id: string) => AGENT[id] ?? id;
 
-// Master admin: which AI provider and model runs each agent, platform-wide or for one business.
-export function AiModels() {
+// Which AI provider and model runs each agent, for every business or one. Shown on the Agents page;
+// provider keys (and testing them) are on the Keys page.
+export function ModelChoices() {
   const d = useLoad(() => get("/platform/agent-models"), []);
   const [biz, setBiz] = useState("");
   if (d.error) return <ErrorNote message={d.error} />;
@@ -16,17 +17,14 @@ export function AiModels() {
   const agents = [...d.data.agents].sort((a: any, b: any) => (ORDER.indexOf(a.id) + 99) % 99 - (ORDER.indexOf(b.id) + 99) % 99);
   const override = overrides.find((o: any) => o.id === biz)?.agents ?? {};
   return (
-    <Page title="AI models" eyebrow="Team">
-      <p className="lead">Choose which AI runs each agent. Set a default for every business, then change it for one business if you want to try something. Anything not set uses Claude.</p>
-      <p className="note">Customers' messages go to whichever provider runs an agent. Before switching real businesses away from Claude, add the provider to the privacy notice and its supplier list, and check where it processes data (shown below). If a provider fails, that run falls back to Claude automatically.</p>
-
-      <Card title="For every business">
+    <>
+      <Card title="Which AI runs each agent">
+        <p className="muted small">Anything not set uses Claude. Before switching real businesses away from Claude, add the provider to the privacy notice. If a provider fails, that run falls back to Claude. Keys for other providers are on the <a href="#/platform">Keys</a> page.</p>
         <div className="list">
           {agents.map((a: any) => <ModelRow key={a.id} agent={a} current={defaults[a.id]} providers={providers} onDone={d.reload} />)}
         </div>
       </Card>
-
-      <Card title="For one business">
+      <Card title="Try a different AI for one business">
         <label className="field"><span>Business</span>
           <select value={biz} onChange={(e) => setBiz(e.target.value)}>
             <option value="">Choose a business…</option>
@@ -38,12 +36,7 @@ export function AiModels() {
         </div>}
         {!!overrides.length && <p className="muted small">Businesses with their own models: {overrides.map((o: any) => o.name).join(", ")}.</p>}
       </Card>
-
-      <Card title="Providers">
-        <div className="list">{providers.map((p: any) => <ProviderRow key={p.id} p={p} />)}</div>
-        <p className="muted small">Keys go in Bitwarden under the names shown, then run the Deploy production workflow.</p>
-      </Card>
-    </Page>
+    </>
   );
 }
 
@@ -77,27 +70,6 @@ function ModelRow({ agent, current, inherited, providers, businessId, onDone }: 
           <button className="primary" disabled={busy || !changed || (!!provider && !model.trim())} onClick={save}>Save</button>
       </div>
       {p && !p.configured && <p className="note small">{p.name} has no key set, so this agent is using Claude until it has one.</p>}
-      <ErrorNote message={error} />
-    </div>
-  );
-}
-
-function ProviderRow({ p }: { p: any }) {
-  const [model, setModel] = useState("");
-  const [result, setResult] = useState<{ ok: boolean; detail: string }>();
-  const { busy, error, run } = useAction();
-  return (
-    <div className="row stack">
-      <div>
-          <strong>{p.name}</strong> <span className={`pill ${p.configured ? "good" : "bad"}`}>{p.configured ? "Key set" : "No key"}</span>
-          <div className="muted small">{p.where}</div>
-          <div className="muted small">Keys: <code>{p.keys.join(", ")}</code>. {p.setup}</div>
-      </div>
-      <div className="model-controls">
-          <input aria-label={`Model to test on ${p.name}`} placeholder={p.modelHint} value={model} onChange={(e) => setModel(e.target.value)} />
-          <button disabled={busy || !model.trim()} onClick={() => run(async () => setResult(await post(`/platform/agent-models/test`, { provider: p.id, model })))}>Test</button>
-      </div>
-      {result && <p className={`note small ${result.ok ? "good" : "error"}`} role="status">{result.detail}</p>}
       <ErrorNote message={error} />
     </div>
   );

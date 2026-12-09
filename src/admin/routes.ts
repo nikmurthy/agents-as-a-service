@@ -981,6 +981,16 @@ admin.get("/agents", async (c) => {
   }));
 });
 
+// ---------------------------------------------------------------- sign-ups (platform admin): the website's free-trial list
+// Platform-wide, not tenant data, so it's read through withAdmin. Only the team sees it; emails are never logged.
+admin.get("/platform/signups", async (c) => {
+  requireAdmin(c);
+  const rows = await withAdmin((db) => many<{ email: string; utm_source: string | null; utm_medium: string | null; utm_campaign: string | null; created_at: string }>(db,
+    "select email, utm_source, utm_medium, utm_campaign, created_at from waitlist order by created_at desc limit 500"));
+  const linked = new Set((await withAdmin((db) => many<{ email: string }>(db, "select distinct lower(email) as email from tenant_members where email is not null"))).map((r) => r.email));
+  return c.json({ signups: rows.map((r) => ({ ...r, hasBusiness: linked.has(r.email) })) });
+});
+
 // ---------------------------------------------------------------- AI models (platform admin): which provider runs each agent
 admin.get("/platform/agent-models", async (c) => {
   requireAdmin(c);
