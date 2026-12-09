@@ -22,6 +22,8 @@ import { TeamReports } from "./pages/TeamReports";
 import { Reports } from "./client/Reports";
 import { Canvas } from "./client/Canvas";
 import { ChiefOfStaff, CosReport } from "./client/ChiefOfStaff";
+import { Refer } from "./client/Refer";
+import { Referrals, Testing } from "./pages/Testing";
 import { WorkforceMap } from "./pages/Map";
 import { panel, panelUrl } from "./panel";
 import { ClientShell } from "./client/ClientShell";
@@ -148,6 +150,8 @@ function Signed() {
           <Route path="integrations" element={<Integrations />} />
           <Route path="ai-models" element={<Navigate to="/agents" replace />} />
           <Route path="signups" element={<Signups />} />
+          <Route path="testing" element={<Testing />} />
+          <Route path="referrals" element={<Referrals />} />
           <Route path="reports" element={<TeamReports />} />
           <Route path="map" element={<WorkforceMap />} />
         </>}
@@ -166,6 +170,7 @@ function Signed() {
           <Route path="canvas" element={<Canvas />} />
           <Route path="staff" element={<ChiefOfStaff />} />
           <Route path="staff/:rid" element={<CosReport />} />
+          <Route path="refer" element={<Refer />} />
           <Route path="use-cases" element={<Navigate to="../flows" replace />} />
           <Route path="connections" element={<Connections />} />
           <Route path="people" element={<People />} />
@@ -216,6 +221,8 @@ function Shell({ me }: { me: Me }) {
           <nav className="side-nav" aria-label="Team">
             <NavLink to="/" end><Icon name="briefcase" size={20} />Businesses</NavLink>
             <NavLink to="/signups"><Icon name="people" size={20} />Sign-ups</NavLink>
+            <NavLink to="/referrals"><Icon name="star" size={20} />Referrals</NavLink>
+            <NavLink to="/testing"><Icon name="play" size={20} />Try new things</NavLink>
             <NavLink to="/reports"><Icon name="sort" size={20} />Reports</NavLink>
             <NavLink to="/map"><Icon name="map" size={20} />Map</NavLink>
             <NavLink to="/agents"><Icon name="bot" size={20} />Agents and AI</NavLink>

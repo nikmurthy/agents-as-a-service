@@ -24,7 +24,7 @@ export async function ownerReport(db: Db, weeks: number, now = new Date()) {
        (select count(*)::int from runs where outcome = 'escalated' and finished_at > $1 and finished_at <= $2) as escalated`, [since, now]);
   const perWeek = await many<{ week: string; enquiries: number; replies: number }>(db,
     `select to_char(w, 'YYYY-MM-DD') as week,
-            (select count(*)::int from conversations c where c.created_at >= w and c.created_at < w + interval '7 days') as enquiries,
+            (select count(*)::int from conversations c join tenants t on t.id = c.tenant_id where not t.is_test and c.created_at >= w and c.created_at < w + interval '7 days') as enquiries,
             (select count(*)::int from drafts d where d.kind = 'reply' and d.status in ('sent', 'manual') and d.decided_at >= w and d.decided_at < w + interval '7 days') as replies
      from generate_series(date_trunc('week', $1::timestamptz), date_trunc('week', $2::timestamptz), interval '7 days') w order by w`, [since, now]);
   const authorship = await many<{ authorship: string; n: number }>(db,
@@ -45,7 +45,7 @@ export async function platformReport(weeks: number, now = new Date()) {
   const w = weeksBack(weeks);
   const since = new Date(now.getTime() - w * 7 * 86_400_000);
   return withAdmin(async (db) => {
-    const statuses = await many<{ status: string; n: number }>(db, "select status, count(*)::int as n from tenants group by 1");
+    const statuses = await many<{ status: string; n: number }>(db, "select status, count(*)::int as n from tenants where not is_test group by 1");
     const signups = await one<any>(db,
       `select count(*)::int as total, count(*) filter (where created_at > $2::timestamptz - interval '7 days')::int as last_week,
               count(*) filter (where created_at > $1)::int as in_period from waitlist`, [since, now]);
@@ -60,7 +60,7 @@ export async function platformReport(weeks: number, now = new Date()) {
               (select count(*)::int from drafts d where d.tenant_id = t.id and d.kind = 'reply' and d.status in ('sent', 'manual') and d.decided_at > $1) as replies_sent,
               (select count(*)::int from drafts d where d.tenant_id = t.id and d.auto_sent and d.status = 'sent' and d.decided_at > $1) as sent_automatically,
               (select count(*)::int from observations o where o.tenant_id = t.id and o.created_at > $1) as watched
-       from tenants t where t.status <> 'closed' order by enquiries desc, t.name`, [since]);
+       from tenants t where t.status <> 'closed' and not t.is_test order by enquiries desc, t.name`, [since]);
     const usage = await many<{ tenant_id: string; model: string; i: string; o: string }>(db,
       `select r.tenant_id, e.model, sum(coalesce(e.input_tokens, 0)) as i, sum(coalesce(e.output_tokens, 0)) as o
        from run_events e join runs r on r.id = e.run_id where e.model is not null and r.created_at > $1 group by 1, 2`, [since]);

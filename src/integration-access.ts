@@ -39,7 +39,9 @@ export const shownTo = (v: Visibility, tenantId: string) => v.mode === "everyone
 /** What this business can see: true = the integration's card is shown and it can be connected. */
 export async function integrationsFor(tenantId: string): Promise<Record<IntegrationId, boolean>> {
   const v = await integrationVisibility();
-  return Object.fromEntries(INTEGRATION_IDS.map((id) => [id, shownTo(v[id], tenantId)])) as Record<IntegrationId, boolean>;
+  // Test businesses see everything, so new integrations can be tried there before anyone else gets them.
+  const test = await withAdmin((db) => one<{ is_test: boolean }>(db, "select is_test from tenants where id = $1", [tenantId]));
+  return Object.fromEntries(INTEGRATION_IDS.map((id) => [id, !!test?.is_test || shownTo(v[id], tenantId)])) as Record<IntegrationId, boolean>;
 }
 
 export async function setIntegrationVisibility(id: IntegrationId, vis: Visibility, adminEmail: string): Promise<void> {

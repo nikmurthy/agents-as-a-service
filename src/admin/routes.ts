@@ -29,6 +29,9 @@ import { costUsd } from "../agents/pricing.js";
 import { feed, trail } from "./feed.js";
 import { weekNumbers } from "../workflows/weekly-summary.js";
 import { ownerReport, platformReport } from "../reports.js";
+import { createTestBusiness } from "../test-business.js";
+import { FEATURES, featureModes, featuresFor, setFeatureMode, type FeatureId } from "../features.js";
+import { linkReferral, markPaying, referralEnquiries, referralSummary, rewardDue } from "../referrals.js";
 import { accountingConnectLink } from "../accounting.js";
 import { googleBusinessConnectLink } from "../google-business.js";
 import { ACCOUNTING_NAMES, type AccountingKind } from "../integrations/accounting.js";
@@ -91,7 +94,7 @@ admin.get("/businesses", async (c) => {
          (select max(received_at) from messages m where m.tenant_id = t.id and m.direction = 'in') as last_message_at,
          (select count(*)::int from drafts d where d.tenant_id = t.id and d.status = 'pending_approval') as drafts_waiting,
          (select count(*)::int from channel_connections k where k.tenant_id = t.id and k.status = 'error') as connection_problems
-       from tenants t order by t.created_at desc`));
+       , t.is_test, t.paying_since from tenants t order by t.is_test, t.created_at desc`));
     return c.json({ businesses: rows });
   }
   return c.json({ businesses: a.memberships.map((m) => ({ id: m.tenantId, slug: m.slug, name: m.name, status: m.status, role: m.role })) });
@@ -113,7 +116,7 @@ admin.post("/businesses", async (c) => {
 admin.get("/businesses/:id", async (c) => {
   const { tenantId } = tenantAccess(c, c.req.param("id"));
   return c.json(await withTenant(tenantId, async (db) => {
-    const business = await one(db, "select id, slug, name, pack, status, created_at from tenants where id = app_current_tenant()");
+    const business = await one<any>(db, "select id, slug, name, pack, status, created_at, is_test, paying_since, bonus_enquiries from tenants where id = app_current_tenant()");
     if (!business) throw notFound();
     const numbers = await one(db,
       `select
@@ -129,7 +132,7 @@ admin.get("/businesses/:id", async (c) => {
       failedRuns: await many(db, "select id, error, created_at from runs where status = 'failed' and created_at > now() - interval '7 days' order by created_at desc limit 20"),
     };
     const cos = !!(await one(db, "select 1 from tenant_use_cases where use_case = 'chief_of_staff' and enabled"));
-    return { business, numbers, attention, week: await weekNumbers(db), cos };
+    return { business: { ...business, features: await featuresFor(tenantId) }, numbers, attention, week: await weekNumbers(db), cos };
   }));
 });
 
@@ -848,6 +851,7 @@ admin.post("/businesses/:id/members", async (c) => {
     await audit(db, { tenantId, actor: actor.audit, action: "member.added", entity: "member", entityId: row!.id, detail: { role: m.role } });
     return row!.id;
   });
+  if (email && m.role === "owner") await linkReferral(email, tenantId);   // a referred sign-up, set up by hand
   return c.json({ id }, 201);
 });
 
@@ -1192,8 +1196,9 @@ admin.get("/agents", async (c) => {
 // Platform-wide, not tenant data, so it's read through withAdmin. Only the team sees it; emails are never logged.
 admin.get("/platform/signups", async (c) => {
   requireAdmin(c);
-  const rows = await withAdmin((db) => many<{ email: string; utm_source: string | null; utm_medium: string | null; utm_campaign: string | null; created_at: string }>(db,
-    "select email, utm_source, utm_medium, utm_campaign, created_at from waitlist order by created_at desc limit 500"));
+  const rows = await withAdmin((db) => many<{ email: string; utm_source: string | null; utm_medium: string | null; utm_campaign: string | null; created_at: string; referred_by: string | null }>(db,
+    `select w.email, w.utm_source, w.utm_medium, w.utm_campaign, w.created_at, t.name as referred_by
+     from waitlist w left join referrals r on r.waitlist_id = w.id left join tenants t on t.id = r.tenant_id order by w.created_at desc limit 500`));
   const linked = new Set((await withAdmin((db) => many<{ email: string }>(db, "select distinct lower(email) as email from tenant_members where email is not null"))).map((r) => r.email));
   return c.json({ signups: rows.map((r) => ({ ...r, hasBusiness: linked.has(r.email) })) });
 });
@@ -1277,6 +1282,63 @@ admin.get("/map", async (c) => {
 admin.get("/platform/status", (c) => {
   requireAdmin(c);
   return c.json(platformStatus());
+});
+
+// ---------------------------------------------------------------- test businesses and new features (platform admin)
+admin.post("/platform/test-business", async (c) => {
+  const { email } = requireAdmin(c);
+  const b = await parse(c, z.object({ pack: z.string().regex(/^[a-z_]+$/).default("trades") }));
+  return c.json(await createTestBusiness(email, b.pack), 201);
+});
+
+admin.get("/platform/features", async (c) => {
+  requireAdmin(c);
+  const modes = await featureModes();
+  const tests = await withAdmin((db) => many(db, "select id, name, slug, status from tenants where is_test and status <> 'closed' order by created_at"));
+  return c.json({ features: FEATURES.map((f) => ({ ...f, mode: modes[f.id] })), testBusinesses: tests });
+});
+
+admin.put("/platform/features/:feature", async (c) => {
+  const { email } = requireAdmin(c);
+  const id = z.enum(FEATURES.map((f) => f.id) as [FeatureId, ...FeatureId[]]).parse(c.req.param("feature"));
+  const { mode } = await parse(c, z.object({ mode: z.enum(["testing", "everyone"]) }));
+  await setFeatureMode(id, mode, email);
+  return c.json({ ok: true });
+});
+
+// ---------------------------------------------------------------- referrals
+admin.get("/platform/referrals", async (c) => {
+  requireAdmin(c);
+  const rows = await withAdmin((db) => many(db,
+    `select r.id, r.status, r.reward_enquiries, r.rewarded_at, r.created_at, t.name as referrer, n.name as referred, w.email
+     from referrals r join tenants t on t.id = r.tenant_id left join tenants n on n.id = r.referred_tenant_id left join waitlist w on w.id = r.waitlist_id
+     order by r.created_at desc limit 300`));
+  return c.json({ enquiries: await referralEnquiries(), referrals: rows });
+});
+
+admin.put("/platform/referrals", async (c) => {
+  const { email } = requireAdmin(c);
+  const { enquiries } = await parse(c, z.object({ enquiries: z.number().int().min(1).max(500) }));
+  await withAdmin(async (db) => {
+    await db.query(`insert into platform_settings (key, value, updated_by) values ('referrals', jsonb_build_object('enquiries', $1::int), $2)
+                    on conflict (key) do update set value = excluded.value, updated_by = excluded.updated_by, updated_at = now()`, [enquiries, `admin:${email}`]);
+    await audit(db, { tenantId: null, actor: `admin:${email}`, action: "platform.referral_reward", detail: { enquiries } });
+  });
+  await rewardDue(email);   // anyone already paying and waiting for their reward gets it now
+  return c.json({ ok: true });
+});
+
+admin.post("/businesses/:id/paying", async (c) => {
+  const { email } = requireAdmin(c);
+  const id = z.string().uuid().parse(c.req.param("id"));
+  if (!(await withAdmin((db) => one(db, "select 1 from tenants where id = $1 and not is_test", [id])))) throw notFound();
+  return c.json(await markPaying(id, email));
+});
+
+admin.get("/businesses/:id/referrals", async (c) => {
+  const { tenantId } = tenantAccess(c, c.req.param("id"));
+  if (!(await featuresFor(tenantId)).referrals) throw notFound();
+  return c.json(await referralSummary(tenantId));
 });
 
 // ---------------------------------------------------------------- integrations (platform admin): who can see each one

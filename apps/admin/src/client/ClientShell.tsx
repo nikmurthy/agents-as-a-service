@@ -60,12 +60,16 @@ export function ClientShell({ me }: { me: Me }) {
         )}
         <div className="cfoot">
           {me.isAdmin && <a href={panelUrl("team")} className="strong">Open the team panel</a>}
+          {id && biz.data?.business?.features?.referrals && <NavLink to={`/b/${id}/refer`} className="small">Refer a business</NavLink>}
           {id && <button className="link" data-tour="replay" onClick={() => startTour(me.email)}>Show me around</button>}
           <span className="who">{me.email}</span>
           <button className="link" onClick={auth.signOut}>Sign out</button>
         </div>
       </aside>
-      <main className="cmain"><Outlet context={{ biz }} /></main>
+      <main className="cmain">
+        {biz.data?.business?.is_test && <p className="note ctest" role="note"><strong>Test business.</strong> Made-up customers, and nothing is ever sent to anyone. New features show here first.</p>}
+        <Outlet context={{ biz }} />
+      </main>
     </div>
   );
 }

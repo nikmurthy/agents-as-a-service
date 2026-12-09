@@ -22,7 +22,7 @@ export function Signups() {
             <div key={s.email} className="row">
               <div>
                 <strong>{s.email}</strong>
-                <div className="muted small">{when(s.created_at)}{[s.utm_source, s.utm_medium, s.utm_campaign].some(Boolean) ? ` · from ${[s.utm_source, s.utm_medium, s.utm_campaign].filter(Boolean).join(" / ")}` : ""}</div>
+                <div className="muted small">{when(s.created_at)}{[s.utm_source, s.utm_medium, s.utm_campaign].some(Boolean) ? ` · from ${[s.utm_source, s.utm_medium, s.utm_campaign].filter(Boolean).join(" / ")}` : ""}{s.referred_by ? ` · referred by ${s.referred_by}` : ""}</div>
               </div>
               <span className={`pill ${s.hasBusiness ? "good" : "warn"}`}>{s.hasBusiness ? "Has a business" : "To set up"}</span>
             </div>

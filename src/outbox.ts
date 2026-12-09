@@ -48,6 +48,7 @@ export async function sendOutbox(tenantId: string, draftId: string, attempt = 1,
         detail: { route: d.reply_route, authorship: who.authorship, ...(who.editRatio ? { editedPct: Math.round(who.editRatio * 100) } : {}) } });
     };
 
+    if ((await one<{ is_test: boolean }>(db, "select is_test from tenants where id = app_current_tenant()"))?.is_test) return fail("this is a test business, so nothing is sent to anyone");
     if (to && (await one(db, "select 1 from suppression where value = $1", [to]))) return fail("this person has opted out of messages");
 
     try {
