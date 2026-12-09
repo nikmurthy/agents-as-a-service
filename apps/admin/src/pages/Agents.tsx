@@ -34,8 +34,20 @@ const ABOUT: Record<string, { name: string; job: string; does: string[]; never: 
     does: ["Compares old and new drafts with what the owner actually sent", "Uses the reasons owners give when they reject a reply"],
     never: ["Sees live enquiries", "Writes or sends anything"],
   },
+  chief_of_staff: {
+    name: "Chief of staff (Your team: office manager)",
+    job: "Writes the owner's morning brief from what the other agents did and what's coming up.",
+    does: ["Lists what's waiting for the owner, today's diary and how the goals are going", "Pulls in what the research jobs found"],
+    never: ["Contacts customers", "Sees message text, email addresses or phone numbers (it gets counts and short facts)"],
+  },
+  researcher: {
+    name: "Researcher (Your team: marketing assistant and salesperson)",
+    job: "Looks into competitors, prices, reviews and mentions on the web for the owner.",
+    does: ["Searches the web (capped each month per business)", "Gives a source for every finding (findings without one are dropped)", "Suggests review replies for the owner to post themselves"],
+    never: ["Contacts customers or posts anything", "Invents reviews or claims nobody else does something without searching"],
+  },
 };
-const ORDER = ["triage", "booking", "drafting", "reviewer", "grader"];
+const ORDER = ["triage", "booking", "drafting", "reviewer", "grader", "chief_of_staff", "researcher"];
 
 const money = (n: number | null) => (n == null ? "–" : n < 0.01 ? "under 1¢" : `$${n.toFixed(n < 1 ? 3 : 2)}`);
 const modelName = (m: string) => m.replace(/^claude-/, "").replace(/-(\d+)-(\d+)$/, " $1.$2").replace(/^\w/, (x) => x.toUpperCase());

@@ -93,6 +93,8 @@ function heldWhy(r: any, name: string, tz: string): string | undefined {
   }
 }
 
+const COS_NAME: Record<string, string> = { morning_brief: "Your office manager: your morning update is ready", competitor_watch: "Your marketing assistant: the competitor check is ready", research: "Your team: the answer to your question is ready", reviews: "Your marketing assistant: the reviews check is ready" };
+const COS_KIND_ADDED: Record<string, string> = { morning_brief: "a morning update", competitor_watch: "keep tabs on competitors", research: "answer a question", reviews: "check my reviews" };
 const SYSTEM: Record<string, string> = { cliniko: "Cliniko", halaxy: "Halaxy", calendly: "Calendly", jobber: "Jobber", workable: "Workable" };
 
 /** One audit row as a sentence. Unknown actions are left out rather than shown as jargon. */
@@ -119,6 +121,13 @@ export function describe(r: any, tz: string): FeedItem | undefined {
       return item("assistant", "A reply is written, flagged for a closer look before it goes.");
     case "run.ignored":
       return item("assistant", "A message was set aside as spam or a personal chat. Nothing was sent.");
+    case "cos.report_ready":
+      return item("assistant", `${COS_NAME[r.detail?.kind] ?? "Your team: a report is ready"}.`, r.detail?.searches ? `It ran ${r.detail.searches} web searches.` : undefined);
+    case "cos.failed":
+      return item("assistant", "Your team couldn't finish a report. It'll try again next time.");
+    case "cos.enabled": return item("platform", "The HeyWorkBot team switched on Your team.");
+    case "cos.disabled": return item("platform", "The HeyWorkBot team switched off Your team.");
+    case "cos.job_added": return item("you", `${you} gave your team a new job: ${COS_KIND_ADDED[r.detail?.kind] ?? "a new check"}.`);
     case "run.observed":
       return item("assistant", "Watch mode: worked out what I'd have done with a message, and why. Nothing was sent or held.");
     case "run.skipped":

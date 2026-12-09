@@ -10,6 +10,7 @@ import { releaseHold } from "../calendar.js";
 import { audit } from "../audit.js";
 import { enqueue } from "./queue.js";
 import { pushLead } from "../lead-push.js";
+import { dueCosJobs, runCosJob } from "../workflows/chief-of-staff.js";
 import { BookingSystemError } from "../integrations/booking.js";
 
 export const taskList: TaskList = {
@@ -25,7 +26,15 @@ export const taskList: TaskList = {
     }
   },
 
+  /** Chief of staff: run one back-office job and keep its report. */
+  cos_run: async (p: any) => { await runCosJob(p.tenantId, p.jobId); },
+
   // ---- scheduled (see crontab in worker.ts)
+  /** Chief of staff: queue the jobs that are due (morning briefs at 06:00, weekly jobs on Mondays). */
+  cos_due: async () => {
+    for (const j of await dueCosJobs()) await enqueue("cos_run", j, { jobKey: `cos:${j.jobId}`, maxAttempts: 1 });
+  },
+
   poll_gmail: async () => { await pollAllGmail(); },
   poll_outlook: async () => { await pollAllOutlook(); },
 
@@ -85,4 +94,5 @@ export const crontab = [
   "30 3 * * * retention",
   "0 9 * * * chase_quotes",
   "0 10 * * * ask_feedback",
+  "*/15 * * * * cos_due",
 ].join("\n");

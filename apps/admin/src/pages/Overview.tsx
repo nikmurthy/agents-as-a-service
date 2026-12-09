@@ -2,6 +2,7 @@ import { Link } from "react-router-dom";
 import { get, put } from "../api";
 import { useBiz } from "../ctx";
 import { ModeCard } from "../client/Mode";
+import { CosSwitch } from "./CosSwitch";
 import { SetupChecklist } from "./Setup";
 import { ReplyQueue } from "./Queue";
 import { Card, Empty, ErrorNote, Loading, Page, today, useAction, useLoad, when } from "../ui";
@@ -36,6 +37,7 @@ export function Overview() {
         {a.failedRuns.map((r: any) => <Item key={r.id} to={`/b/${id}/activity/${r.id}`} text="A message couldn't be processed" at={r.created_at} bad />)}
       </Card>
       <ModeCard className="card" />
+      {isAdmin && <CosSwitch />}
     </Page>
   );
 }

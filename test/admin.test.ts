@@ -264,7 +264,7 @@ test("a platform admin sees every business, but only after two-factor", async ()
 test("the agents page explains every agent with its instructions and running cost", async () => {
   const r = await api("admin", "GET", "/agents", undefined, "aal2");
   const ids = r.json.agents.map((a: any) => a.id).sort();
-  assert.deepEqual(ids, ["booking", "drafting", "grader", "reviewer", "triage"]);
+  assert.deepEqual(ids, ["booking", "chief_of_staff", "drafting", "grader", "researcher", "reviewer", "triage"]);
   for (const a of r.json.agents) {
     assert.ok(a.instructions.length > 50 && a.model && a.version, a.id);
     assert.ok("perRunUsd" in a.usage);
@@ -287,6 +287,21 @@ test("reports: owners see their own business's counts only; the team report is f
   const team = await api("admin", "GET", "/platform/reports?weeks=4", undefined, "aal2");
   assert.equal(team.status, 200);
   assert.ok(team.json.businesses.some((b: any) => b.id === A));
+});
+
+test("chief of staff: only the team switches it on; owners then add jobs; other businesses can't see them", async () => {
+  assert.equal((await api("ownerA", "PUT", `/businesses/${A}/cos/settings`, { enabled: true })).status, 403);
+  assert.equal((await api("ownerA", "POST", `/businesses/${A}/cos/jobs`, { kind: "morning_brief" })).status, 403, "not switched on yet");
+  assert.equal((await api("admin", "PUT", `/businesses/${A}/cos/settings`, { enabled: true, monthlySearches: 100 }, "aal2")).status, 200);
+  assert.equal((await api("ownerA", "POST", `/businesses/${A}/cos/jobs`, { kind: "competitor_watch", brief: {} })).status, 400, "needs a competitor");
+  const j = await api("ownerA", "POST", `/businesses/${A}/cos/jobs`, { kind: "competitor_watch", brief: { competitors: [{ name: "Rival", website: "https://rival.example" }] } });
+  assert.equal(j.status, 200);
+  const mine = await api("ownerA", "GET", `/businesses/${A}/cos`);
+  assert.equal(mine.json.enabled, true);
+  assert.equal(mine.json.budget.cap, 100);
+  assert.ok(mine.json.jobs.some((x: any) => x.id === j.json.id && x.schedule === "weekly" && x.next_run_at));
+  assert.equal((await api("ownerB", "PUT", `/businesses/${A}/cos/jobs/${j.json.id}`, { enabled: false })).status, 404);
+  assert.equal((await api("ownerB", "GET", `/businesses/${B}/cos`)).json.jobs.length, 0);
 });
 
 test("sign-ups: only the team can see the website's sign-up list", async () => {
