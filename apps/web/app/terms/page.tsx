@@ -106,28 +106,19 @@ export default function Terms() {
 
         <H2>Who else handles the data</H2>
         <p>
-          You agree that we use these sub-processors. We&apos;ll tell you at least 30 days before adding or changing one,
-          and you can object.
+          We use a small number of companies to host HeyWorkBot, store data and run the AI that reads enquiries and
+          drafts replies. They act only on our instructions, and you agree that we use them. We keep an up-to-date list
+          and will send it to you on request. We&apos;ll tell you at least 30 days before adding or changing one, and you
+          can object.
         </p>
-        <div className="overflow-x-auto">
-          <table className={tableClass}>
-            <thead>
-              <tr><th>Company</th><th>What it does</th><th>Where</th></tr>
-            </thead>
-            <tbody>
-              <tr><td><strong>Supabase</strong></td><td>Stores your account and messages</td><td>London, UK</td></tr>
-              <tr><td><strong>Fly.io</strong></td><td>Runs HeyWorkBot</td><td>London, UK</td></tr>
-              <tr>
-                <td><strong>Anthropic</strong></td>
-                <td>Runs the AI that reads enquiries and drafts replies, with contact details hidden</td>
-                <td>United States</td>
-              </tr>
-            </tbody>
-          </table>
-        </div>
+        <ul>
+          <li>Your account, messages and audit trail are stored and run in London, UK.</li>
+          <li>The AI provider is in the United States. It receives message text with contact details hidden.</li>
+        </ul>
         <p>
-          All three are US companies. Transfers to the US are covered by the UK International Data Transfer Addendum in
-          our agreements with them. Anthropic doesn&apos;t use data sent through its API to train its models.
+          Where any of these companies is based outside the UK, or could access data from outside it, the transfer is
+          covered by the UK International Data Transfer Addendum in our agreement with them. Our AI provider doesn&apos;t
+          use your data to train its models.
         </p>
         <p>
           The services you connect (such as Google, Microsoft, Meta for WhatsApp, Checkatrade or your booking system) are
