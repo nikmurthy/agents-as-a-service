@@ -214,3 +214,7 @@ details.working dd { margin: 0; color: var(--ink, #0F2A24); }
 .cos-ask h3 { margin: 0 0 .2rem; font-size: 1rem; }
 .cos-recent { margin: 0; padding-left: 1.1rem; }
 .cos-reports .ctext > .muted { display: block; }
+.cos-renewals { list-style: none; margin: .4rem 0 .6rem; padding: 0; display: flex; flex-direction: column; gap: .35rem; }
+.cos-renewals li { display: flex; gap: .75rem; align-items: center; }
+.cos-renewals li span:first-child { flex: 1; }
+.cos-day { margin: 0 0 .5rem; padding-left: 1.1rem; }

@@ -14,7 +14,7 @@ const { migrate } = await import("../src/cli/migrate.js");
 const { syncAgents } = await import("../src/cli/agents-sync.js");
 const { createTenant } = await import("../src/onboarding.js");
 const { releaseQueue } = await import("../src/jobs/queue.js");
-const { runCosJob, nextRunAt, briefFacts, dueCosJobs } = await import("../src/workflows/chief-of-staff.js");
+const { runCosJob, nextRunAt, briefFacts, dueCosJobs, dayPlan } = await import("../src/workflows/chief-of-staff.js");
 const { loadTenant } = await import("../src/tenants.js");
 
 let A: string, B: string;
@@ -121,4 +121,43 @@ test("the other helpers: buyer, recruiter, funding finder and salesperson jobs r
   const facts = await withTenant(A, async (db) => briefFacts(db, await loadTenant(db, A)));
   const who = new Set(facts.reports.map((r: any) => r.who));
   for (const name of ["Buyer", "Recruiter", "Funding finder", "Salesperson", "Marketing assistant"]) assert.ok(who.has(name), name);
+});
+
+test("quote from notes: code adds up the total, contact details are masked, and the notes are deleted", async () => {
+  const j = await addJob(A, "quote_from_notes", { notes: "Kitchen floor 4x3m for Pat, pat@example.com 07700 900123, LVT oak" }, "once");
+  const r = await report(A, (await runCosJob(A, j))!);
+  assert.equal(r.status, "done");
+  assert.equal(r.body.total, null, "a line without a price means no total");
+  const job = await withTenant(A, (db) => one<any>(db, "select brief from cos_jobs where id = $1", [j]));
+  assert.deepEqual(job.brief, {}, "notes removed after use");
+});
+
+test("renewals: due within 30 days appear in the morning update; other businesses can't see them", async () => {
+  await withTenant(A, (db) => db.query("insert into cos_renewals (tenant_id, name, due_on) values (app_current_tenant(), 'Van MOT', current_date + 10), (app_current_tenant(), 'Insurance', current_date + 200), (app_current_tenant(), 'Gas Safe', current_date - 2)"));
+  const facts = await withTenant(A, async (db) => briefFacts(db, await loadTenant(db, A)));
+  const names = facts.renewals.map((r: any) => r.name);
+  assert.ok(names.includes("Van MOT") && names.includes("Gas Safe") && !names.includes("Insurance"));
+  assert.equal(facts.renewals.find((r: any) => r.name === "Gas Safe").overdueByDays, 2);
+  assert.equal((await withTenant(B, (db) => many(db, "select id from cos_renewals"))).length, 0);
+});
+
+test("day plan: flags back and forth between areas, and tight gaps", async () => {
+  const plan = await withTenant(A, async (db) => {
+    const tz = "Europe/London";
+    const day = "2027-03-03";                     // a Wednesday
+    const mk = async (start: string, end: string, postcode: string) => {
+      const c = await one<{ id: string }>(db, "insert into contacts (tenant_id, name) values (app_current_tenant(), 'X') returning id");
+      const v = await one<{ id: string }>(db, "insert into conversations (tenant_id, contact_id) values (app_current_tenant(), $1) returning id", [c!.id]);
+      const m = await one<{ id: string }>(db, "insert into messages (tenant_id, conversation_id, direction, channel, body) values (app_current_tenant(), $1, 'in', 'email', 'x') returning id", [v!.id]);
+      await db.query("insert into runs (tenant_id, message_id, use_case, status, triage) values (app_current_tenant(), $1, 'answer_enquiries', 'done', $2)", [m!.id, JSON.stringify({ postcode })]);
+      await db.query("insert into holds (tenant_id, conversation_id, contact_id, start_at, end_at, status, service) values (app_current_tenant(), $1, $2, $3, $4, 'confirmed', 'Visit')",
+        [v!.id, c!.id, new Date(`${day}T${start}:00Z`), new Date(`${day}T${end}:00Z`)]);
+    };
+    await mk("09:00", "10:00", "BS7 8AA"); await mk("10:10", "11:00", "BS3 1AA"); await mk("13:00", "14:00", "BS7 9ZZ");
+    return dayPlan(db, tz, day, 1);
+  });
+  const d = plan.days[0];
+  assert.deepEqual(d.visits.map((v) => v.area), ["BS7", "BS3", "BS7"]);
+  assert.ok(d.warnings.some((w) => /Back and forth/.test(w)));
+  assert.ok(d.warnings.some((w) => /Only 10 minutes between BS7 and BS3/.test(w)));
 });

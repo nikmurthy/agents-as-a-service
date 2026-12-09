@@ -81,8 +81,9 @@ async function research(input: any) {
 async function brief(input: any) {
   const p = [];
   if (input.waiting?.repliesToApprove) p.push({ text: `Approve ${input.waiting.repliesToApprove} replies`, why: "Customers are waiting.", link: "inbox" });
-  for (const b of input.today?.bookings ?? []) p.push({ text: `${b.time}: ${b.service ?? "appointment"}`, why: "In today's diary." });
-  return { headline: p.length ? `${p.length} things today.` : "Nothing needs you this morning.", priorities: p, fromTheTeam: (input.reports ?? []).map((r: any) => `Your ${String(r.who).toLowerCase()}: ${r.title}. ${r.summary}`), goals: [] };
+  for (const r of input.renewals ?? []) p.push({ text: `Renew: ${r.name}`, why: r.overdueByDays ? "Overdue." : `Due in ${r.inDays} days.` });
+  const today = [...(input.today?.bookings ?? []).map((b: any) => `${b.time} ${b.service ?? "visit"}${b.area ? `, ${b.area}` : ""}`), ...(input.today?.warnings ?? [])];
+  return { headline: p.length ? `${p.length} things today.` : "Nothing needs you this morning.", priorities: p, today, fromTheTeam: (input.reports ?? []).map((r: any) => `Your ${String(r.who).toLowerCase()}: ${r.title}. ${r.summary}`), goals: [] };
 }
 
 export async function mockAgent(id: string, input: unknown, ctx: ToolContext): Promise<unknown> {
@@ -94,6 +95,8 @@ export async function mockAgent(id: string, input: unknown, ctx: ToolContext): P
     case "grader": return grade(input);
     case "researcher": return research(input);
     case "chief_of_staff": return brief(input);
+    case "quote_writer": return { title: "Quote: mock job", summary: "Mock quote.", lines: [{ item: "Labour", quantity: "1 day", price: 250 }, { item: "Materials", quantity: "as needed", price: null }],
+      total: null, assumptions: ["Prices exclude VAT."], questions: ["Price the materials."], customerText: "Thanks for having me round. Here's the quote." };
     default: throw new Error(`No mock for agent ${id}`);
   }
 }
