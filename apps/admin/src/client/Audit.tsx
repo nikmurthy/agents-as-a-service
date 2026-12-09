@@ -6,10 +6,10 @@ import { Icon } from "../icons";
 import { ErrorNote, Loading, useAction, useLoad } from "../ui";
 import { WHO, WROTE, WROTE_SHORT, dayLabel, download, hhmm } from "./words";
 
-// Everything that happened, in plain words, newest first: who did it (you, WorkBot, a customer) and why.
-// Search and filter it, open any job's trail, or export it.
+// Everything that happened, grouped by customer: one card per customer per day says what happened last,
+// and opens to show each step in order and why. Search, filter, open the conversation, or export it.
 
-const FILTERS: [string, string][] = [["", "All"], ["assistant", "WorkBot"], ["you", "You"], ["customer", "Customers"]];
+const FILTERS: [string, string][] = [["", "Everything"], ["assistant", "What WorkBot did"], ["you", "What you did"], ["customer", "Customers"]];
 const CAT: Record<string, string> = { answer_question: "answering questions", offer_times: "offering times", confirm_booking: "confirming bookings", quote_followup: "quote follow-ups", feedback_request: "feedback requests" };
 const PAGE = 100;
 
@@ -22,7 +22,6 @@ export function Audit() {
   const [switched, setSwitched] = useState<Record<string, string>>({});
   const feed = useLoad(() => get(`/businesses/${id}/feed?limit=${PAGE}${before ? `&before=${before}` : ""}`), [id, before]);
   const summary = useLoad(() => get(`/businesses/${id}`), [id]);
-  const wrote = useLoad(() => get(`/businesses/${id}/authorship?days=30`), [id]);
   const a = useAction();
   const all: any[] = [...older, ...(feed.data?.items ?? [])];
   const words = q.trim().toLowerCase();
@@ -37,6 +36,7 @@ export function Audit() {
     ...items.map((e) => [new Date(e.at).toISOString(), WHO[e.who] ?? e.who, e.text, e.authorship ? WROTE[e.authorship] : "", e.why ?? ""].map((v) => `"${String(v).replace(/"/g, '""')}"`).join(",")),
   ].join("\n"), "text/csv");
 
+  const groups = groupByJob(items);
   return (
     <section className="audit">
       <header className="chead row-head">
@@ -44,30 +44,15 @@ export function Audit() {
         <button disabled={!items.length} onClick={exportCsv}><Icon name="download" size={18} />Export</button>
       </header>
 
-      {week && (
-        <div className="cstrip" aria-label="The last 7 days">
-          <div><strong>{week.messagesIn}</strong><span>Messages in</span></div>
-          <div><strong>{week.repliesSent}</strong><span>Replies sent</span></div>
-          <div><strong>{week.booked}</strong><span>Booked</span></div>
-          <div><strong>{week.sentAutomatically ?? 0}</strong><span>Sent automatically</span></div>
-        </div>
-      )}
-      {week && <p className="muted small cstrip-note">The last 7 days.</p>}
-
-      {wrote.data && (wrote.data.agent + wrote.data.agentEdited + wrote.data.human + wrote.data.auto > 0) && (<>
-        <h2 className="clabel">Who wrote what was sent</h2>
-        <div className="cstrip" aria-label="Who wrote what was sent, the last 30 days">
-          <div><strong>{wrote.data.agent}</strong><span>WorkBot, approved as written</span></div>
-          <div><strong>{wrote.data.agentEdited}</strong><span>WorkBot's draft, edited{wrote.data.typicalEditPct != null ? ` (about ${wrote.data.typicalEditPct}% changed)` : ""}</span></div>
-          <div><strong>{wrote.data.human}</strong><span>Written by a person</span></div>
-          <div><strong>{wrote.data.auto}</strong><span>Sent automatically</span></div>
-        </div>
-        <p className="muted small cstrip-note">The last 30 days. Every message sent records who wrote it and who approved it, and that record stays when the wording is deleted under your data settings.</p>
-      </>)}
+      <p className="audit-intro">
+        A record of everything WorkBot and your team did, grouped by customer. Open a customer to see each step and why it happened.
+        {week && <> In the last 7 days: <strong>{week.messagesIn}</strong> {week.messagesIn === 1 ? "message" : "messages"} in, <strong>{week.repliesSent}</strong> {week.repliesSent === 1 ? "reply" : "replies"} sent, <strong>{week.booked}</strong> booked{week.sentAutomatically ? <>, <strong>{week.sentAutomatically}</strong> sent automatically</> : null}.</>}
+        {" "}<Link to={`/b/${id}/reports`}>More in Reports</Link>
+      </p>
 
       <div className="cfilters">
         <label className="csearch"><Icon name="search" size={18} /><span className="sr-only">Search</span>
-          <input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search a name or a word" /></label>
+          <input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search a customer's name or a word" /></label>
         <div className="chips" role="group" aria-label="Who did it">
           {FILTERS.map(([v, l]) => <button key={v} className={`chip ${who === v ? "on" : ""}`} aria-pressed={who === v} onClick={() => setWho(v)}>{l}</button>)}
         </div>
@@ -77,36 +62,79 @@ export function Audit() {
       {!feed.data && !feed.error && <Loading />}
       {feed.data && !items.length && <p className="muted">{all.length ? "Nothing matches." : "Nothing has happened yet. Each step shows up here in plain words."}</p>}
 
-      {items.length > 0 && (
-        <div className="ccard flush">
-          <ul className="crows log">
-            {items.map((e, i) => {
-              const head = i === 0 || dayLabel(items[i - 1].at) !== dayLabel(e.at);
-              const body = (
-                <>
-                  <span className="ctime">{hhmm(e.at)}</span>
-                  <span className="ctext">{e.text}{e.why && <span className="muted small cwhy">Why: {e.why}</span>}</span>
-                  <span className={`tag ${e.who}`}>{WHO[e.who] ?? e.who}</span>
-                  {e.authorship && <span className={`tag wrote ${e.authorship}`} title={WROTE[e.authorship]}>{WROTE_SHORT[e.authorship]}</span>}
-                </>
-              );
-              return (
-                <li key={e.id}>
-                  {head && <h3 className="cday">{dayLabel(e.at)}</h3>}
-                  {e.conversationId ? <Link to={`/b/${id}/inbox/${e.conversationId}`} aria-label={`${e.text} Open this job's trail`}>{body}</Link> : <div>{body}</div>}
-                  {e.automatic && canManage && !switched[e.automatic] && (
-                    <button className="link cswitch" disabled={a.busy} onClick={() => back(e.automatic)}>Switch {CAT[e.automatic] ?? "these"} back to asking me</button>)}
-                  {e.automatic && switched[e.automatic] && <p className="muted small cswitch">{switched[e.automatic]}</p>}
-                </li>
-              );
-            })}
-          </ul>
+      {groups.map((g, gi) => (
+        <div key={g.key}>
+          {(gi === 0 || groups[gi - 1].day !== g.day) && <h3 className="cday">{g.day}</h3>}
+          <Job g={g} id={id} canManage={canManage} switched={switched} busy={a.busy} onBack={back} />
         </div>
-      )}
+      ))}
       {feed.data && feed.data.items.length >= PAGE && (
         <button onClick={() => { setOlder(all); setBefore(all[all.length - 1].id); }}>Show older</button>
       )}
       {isAdmin && <p className="small"><Link to={`/b/${id}/activity`}>Technical log (agent runs and raw audit entries)</Link></p>}
     </section>
+  );
+}
+
+type Group = { key: string; day: string; customer?: string; conversationId?: string; items: any[] };
+
+/** Newest first: one group per customer per day; anything not about a customer goes under "Your account". */
+function groupByJob(items: any[]): Group[] {
+  const out: Group[] = [], index = new Map<string, Group>();
+  for (const e of items) {
+    const day = dayLabel(e.at), key = `${day}|${e.conversationId ?? "account"}`;
+    let g = index.get(key);
+    if (!g) { g = { key, day, customer: e.customer, conversationId: e.conversationId, items: [] }; index.set(key, g); out.push(g); }
+    g.items.push(e);
+  }
+  return out;
+}
+
+/** Oldest first, with several pencilled-in times shown as one line. */
+function steps(items: any[]) {
+  const out: any[] = [];
+  for (const e of [...items].reverse()) {
+    const prev = out[out.length - 1];
+    if (e.held && prev?.held && prev.why === e.why) { prev.times.push(e.held); continue; }
+    out.push(e.held ? { ...e, times: [e.held] } : e);
+  }
+  return out.map((e) => e.times?.length > 1
+    ? { ...e, text: `Pencilled in ${e.times.length} times in your calendar for ${e.customer ?? "them"}: ${e.times.join("; ")}.` } : e);
+}
+
+function Job({ g, id, canManage, switched, busy, onBack }: { g: Group; id: string; canManage: boolean; switched: Record<string, string>; busy: boolean; onBack: (c: string) => void }) {
+  const [open, setOpen] = useState(false);
+  const latest = g.items[0];
+  const list = steps(g.items);
+  return (
+    <article className="ccard job">
+      <header className="job-head">
+        <div>
+          <strong>{g.conversationId ? (g.customer ? `Enquiry from ${g.customer}` : "Enquiry") : "Your account"}</strong>
+          <span className="muted small"> · {hhmm(latest.at)}</span>
+          <p className="job-latest">{latest.text}</p>
+          {!open && latest.why && <p className="muted small job-why">{latest.why}</p>}
+        </div>
+        <span className={`tag ${latest.who}`}>{WHO[latest.who] ?? latest.who}</span>
+      </header>
+      {latest.automatic && canManage && !switched[latest.automatic] && (
+        <button className="link cswitch" disabled={busy} onClick={() => onBack(latest.automatic)}>Switch {CAT[latest.automatic] ?? "these"} back to asking me</button>)}
+      {latest.automatic && switched[latest.automatic] && <p className="muted small cswitch">{switched[latest.automatic]}</p>}
+      <div className="job-actions">
+        {list.length > 1 && <button className="link" aria-expanded={open} onClick={() => setOpen(!open)}>{open ? "Hide the steps" : `Show the ${list.length} steps`}</button>}
+        {g.conversationId && <Link to={`/b/${id}/inbox/${g.conversationId}`}>Open the conversation</Link>}
+      </div>
+      {open && (
+        <ol className="job-steps">
+          {list.map((e: any) => (
+            <li key={e.id}>
+              <span className="ctime">{hhmm(e.at)}</span>
+              <span className="ctext">{e.text}{e.why && <span className="muted small cwhy">{e.why}</span>}</span>
+              <span className={`tag ${e.who}`}>{WHO[e.who] ?? e.who}{e.authorship && e.authorship !== "human" ? ` · ${WROTE_SHORT[e.authorship]}` : ""}</span>
+            </li>
+          ))}
+        </ol>
+      )}
+    </article>
   );
 }

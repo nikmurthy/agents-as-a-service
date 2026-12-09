@@ -20,6 +20,10 @@ export interface FeedItem {
   /** For an edited reply: roughly how much was changed, and the draft to compare against. */
   editedPct?: number;
   draftId?: string;
+  /** The customer this is about (first name), so the Audit page can group a job's steps under them. */
+  customer?: string;
+  /** For a pencilled-in time: when, so several offered times can be shown as one line. */
+  held?: string;
   /** In a job's audit trail: the agent that did this step, and its version. */
   agent?: { id: string; version?: string | null };
 }
@@ -71,15 +75,20 @@ export async function feed(db: Db, tz: string, opts: { limit?: number; before?: 
        and ($3::uuid is not null or a.action not in ('run.ready_for_approval', 'run.needs_attention'))
        and ($3::uuid is null or coalesce(d.conversation_id, h.conversation_id, msg.conversation_id, cv.id, rm.conversation_id) = $3)
      order by a.id desc limit $2`, [opts.before ?? null, opts.limit ?? 60, opts.conversationId ?? null]);
-  return rows.map((r) => describe(r, tz)).filter((x): x is FeedItem => !!x);
+  return rows.map((r) => {
+    const it = describe(r, tz);
+    if (it && r.customer) it.customer = first(r.customer);
+    if (it && r.action === "booking.held" && r.start_at) it.held = shortWhen(r.start_at, tz);
+    return it;
+  }).filter((x): x is FeedItem => !!x);
 }
 
 /** What happened to a pencilled-in time since, so old lines don't promise something that's already changed. */
 function heldWhy(r: any, name: string, tz: string): string | undefined {
   switch (r.hold_status) {
     case "confirmed": return `${name} picked this time.`;
-    case "released": case "cancelled": return "Freed again: it's no longer needed.";
-    case "expired": return `Freed again: ${name} didn't pick it.`;
+    case "released": case "cancelled": return "Since freed up: it wasn't needed.";
+    case "expired": return `Since freed up: ${name} didn't pick it.`;
     default: return r.expires_at ? `Released on ${shortWhen(r.expires_at, tz, false)} if ${name} doesn't pick it.` : undefined;
   }
 }
@@ -158,7 +167,7 @@ export function describe(r: any, tz: string): FeedItem | undefined {
         case "agent": return item("assistant", `Sent the ${kind} to ${name} by ${by}, as WorkBot wrote it.`, `Approved unchanged by ${approver}.`, tag);
         case "agent_edited": return item("you", `Sent the ${kind} to ${name} by ${by}, after ${approver} changed WorkBot's draft.`,
           `About ${r.detail?.editedPct ?? 1}% of the wording was changed.`, { ...tag, editedPct: r.detail?.editedPct });
-        case "human": return item("you", `Sent ${approver}'s own ${kind} to ${name} by ${by}.`, undefined, tag);
+        case "human": return item("you", `Sent ${approver === "you" ? "your" : `${approver}'s`} own ${kind} to ${name} by ${by}.`, undefined, tag);
         default: return item("assistant", `Sent the ${kind} to ${name} by ${by}.`);
       }
     }
