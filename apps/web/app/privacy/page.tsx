@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Header } from "@/components/Header";
 import { Footer } from "@/components/Footer";
+import { COMPANY } from "@/lib/company";
 
 export const metadata: Metadata = {
   title: "Privacy notice",
@@ -18,7 +19,7 @@ function H2({ children }: { children: React.ReactNode }) {
   return <h2 className="mt-10 mb-3 text-[24px] tracking-[-0.02em] text-ink">{children}</h2>;
 }
 
-const CONTACT = "[CONTACT EMAIL]";
+const CONTACT = COMPANY.email;
 
 export default function Privacy() {
   return (
@@ -50,7 +51,8 @@ export default function Privacy() {
 
         <H2>Who we are</H2>
         <p>
-          HeyWorkBot is run by <strong>[LEGAL NAME OR COMPANY NAME]</strong>, [REGISTERED ADDRESS]. We&apos;re the
+          HeyWorkBot is run by a company registered in {COMPANY.registeredIn}, company number{" "}
+          <strong>{COMPANY.number}</strong>. We&apos;re the
           &ldquo;controller&rdquo; of your information: we decide how it&apos;s used, and we&apos;re responsible for it.
           We&apos;re registered with the Information Commissioner&apos;s Office, number [ICO NUMBER].
         </p>
@@ -113,21 +115,24 @@ export default function Privacy() {
         </p>
 
         <H2>Who else handles it</H2>
-        <p>We use a few companies to run the site. They act only on our instructions and can&apos;t use your information for themselves.</p>
+        <p>
+          We use a few companies to run the site. They act only on our instructions and can&apos;t use your information
+          for themselves. If you&apos;d like their names, email <strong>{CONTACT}</strong>.
+        </p>
         <ul>
-          <li><strong>Supabase</strong> stores the waitlist, in its London data centre.</li>
-          <li><strong>Fly.io</strong> runs this website, in its London data centre.</li>
-          <li><strong>PostHog</strong> counts visits, in its EU data centre in Frankfurt, Germany. It never receives your email address and doesn&apos;t record your screen.</li>
+          <li>The waitlist is stored, and this website runs, in London, UK.</li>
+          <li>
+            Visit counts are kept by an analytics service in Frankfurt, Germany. It never receives your email address
+            and doesn&apos;t record your screen.
+          </li>
         </ul>
         <p>
-          We don&apos;t send any emails yet. Before we send the first one, we&apos;ll add the email service we use to this
-          list.
+          We don&apos;t send any emails yet. Before we send the first one, we&apos;ll update this notice.
         </p>
         <p>
-          The EU is recognised in UK law as protecting personal data to UK standards. All three companies are based in the
-          US. If their staff ever need to access data from there, it&apos;s covered by the UK&apos;s approved safeguards in
-          our agreements with them. [Check that the agreement with each company includes the UK International Data Transfer
-          Addendum.]
+          The EU is recognised in UK law as protecting personal data to UK standards. Some of these companies are based in
+          the US. If their staff ever need to access data from there, it&apos;s covered by the UK&apos;s approved
+          safeguards in our agreements with them.
         </p>
         <p>
           We&apos;d only share your information with anyone else if the law required it, for example a court order.
