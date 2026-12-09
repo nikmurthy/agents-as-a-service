@@ -195,3 +195,57 @@ test("rebooking reminders and win-back: drafts that wait for the owner, once per
   assert.equal(wr.status, "done");
   assert.equal(wr.body.made, 0, "Sam already has a message waiting");
 });
+
+test("bookkeeper: payment reminders at 7, 14 and 30 days overdue, once each; money summary; other businesses can't see them", async () => {
+  const { clients } = await import("../src/integrations/index.js");
+  const { connectAccounting } = await import("../src/accounting.js");
+  const today = new Date().toISOString().slice(0, 10);
+  const daysAgo = (n: number) => new Date(Date.now() - n * 86_400_000).toISOString().slice(0, 10);
+  let invoices = [
+    { id: "inv-1", number: "1042", customer: "Kit Moss", email: "kit@example.com", amountDue: 240, currency: "GBP", dueDate: daysAgo(9) },
+    { id: "inv-2", number: "1043", customer: "No Email Ltd", email: null, amountDue: 80, currency: "GBP", dueDate: daysAgo(40) },
+    { id: "inv-3", number: "1044", customer: "Not Yet", email: "notyet@example.com", amountDue: 50, currency: "GBP", dueDate: daysAgo(3) },
+  ] as any[];
+  let refreshed = 0;
+  const original = clients.accounting.xero;
+  clients.accounting.xero = {
+    ...original,
+    account: async () => ({ id: "org-1", name: "Cos A Ltd" }),
+    refresh: async (t: any) => { refreshed++; return { ...t, access_token: "new", expires_at: Date.now() + 3_600_000 }; },
+    overdueInvoices: async () => invoices,
+    summary: async () => ({ outstanding: 1200, overdue: 320, paidIn: 450, currency: "GBP" }),
+  } as any;
+  try {
+    const sk = await report(A, (await runCosJob(A, await addJob(A, "money_summary", {}, "weekly")))!);
+    assert.equal(sk.status, "skipped"); assert.match(sk.error, /Connect Xero/);
+
+    await connectAccounting(A, "xero", { access_token: "old", refresh_token: "r", expires_at: Date.now() - 1000 }, "owner");
+    const j = await addJob(A, "invoice_chasing", {}, "daily");
+    const r = await report(A, (await runCosJob(A, j))!);
+    assert.equal(r.status, "done", r.error);
+    assert.equal(r.body.made, 1); assert.equal(r.body.skipped, 1, "no email address: left for the owner");
+    assert.equal(refreshed, 1, "expired tokens are refreshed");
+    const d = await withTenant(A, (db) => one<any>(db, "select kind, category, status, body from drafts where kind = 'invoice'"));
+    assert.equal(d.category, "invoice_reminder"); assert.equal(d.status, "pending_approval");
+    assert.match(d.body, /Hi Kit,\n\nJust a friendly reminder that invoice 1042 for £240\.00 was due on/);
+    const saved = await withTenant(A, (db) => one<any>(db, "select secret_ciphertext from channel_connections where kind = 'xero'"));
+    assert.ok(!saved.secret_ciphertext.includes("new"), "tokens are stored encrypted");
+
+    assert.equal((await report(A, (await runCosJob(A, j))!)).body.made, 0, "once per stage");
+    invoices = [{ ...invoices[0], dueDate: daysAgo(15) }];
+    await withTenant(A, (db) => db.query("update drafts set status = 'sent' where kind = 'invoice'"));
+    assert.equal((await report(A, (await runCosJob(A, j))!)).body.made, 1, "a second reminder at 14 days");
+
+    const m = await report(A, (await runCosJob(A, await addJob(A, "money_summary", {}, "weekly")))!);
+    assert.equal(m.status, "done");
+    assert.match(m.summary, /Owed to you: £1,200\.00, of which £320\.00 is overdue\. Paid in this week: £450\.00\./);
+
+    const audits = await withTenant(A, (db) => many<any>(db, "select detail from audit_log where action = 'invoice.drafted'"));
+    assert.ok(audits.length >= 2 && audits.every((a) => !JSON.stringify(a.detail).includes("240")), "no message text in the audit log");
+    assert.equal((await withTenant(B, (db) => many(db, "select * from invoice_reminders"))).length, 0);
+    assert.equal((await withTenant(B, (db) => many(db, "select * from channel_connections where kind = 'xero'"))).length, 0);
+    assert.ok(today);
+  } finally {
+    clients.accounting.xero = original;
+  }
+});

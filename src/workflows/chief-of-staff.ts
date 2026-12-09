@@ -11,6 +11,7 @@ import { addDaysLocal, isoWeekday, localToUtc, utcToLocal } from "../time.js";
 import { maskForModel } from "../privacy.js";
 import { queueNext, type NextStep } from "../automation.js";
 import { draftRebooking, draftWinback } from "./repeat-work.js";
+import { draftInvoiceReminders, moneySummary } from "../accounting.js";
 
 /**
  * Chief of staff: back-office jobs the owner sets up once, which run overnight (or when asked) and report back.
@@ -27,8 +28,8 @@ import { draftRebooking, draftWinback } from "./repeat-work.js";
 export type CosKind =
   | "morning_brief" | "competitor_watch" | "research" | "reviews"
   | "seasonal_ideas" | "find_work" | "price_check" | "buying" | "hiring" | "funding" | "quote_from_notes"
-  | "rebooking" | "win_back";
-export type Member = "office" | "marketing" | "sales" | "buyer" | "recruiter" | "funding";
+  | "rebooking" | "win_back" | "invoice_chasing" | "money_summary";
+export type Member = "office" | "marketing" | "sales" | "bookkeeper" | "buyer" | "recruiter" | "funding";
 type Schedule = "daily" | "weekly" | "monthly" | "once";
 export const COS_KINDS: Record<CosKind, { name: string; line: string; usesSearch: boolean; schedule: Schedule; member: Member }> = {
   morning_brief: { name: "Morning update", line: "Every morning at 6: what came in overnight, what needs you today, your diary in a sensible order, renewals coming up and your goals.", usesSearch: false, schedule: "daily", member: "office" },
@@ -42,12 +43,14 @@ export const COS_KINDS: Record<CosKind, { name: string; line: string; usesSearch
   hiring: { name: "Find help", line: "Describe who you need; it drafts the advert and suggests where to post it.", usesSearch: true, schedule: "once", member: "recruiter" },
   rebooking: { name: "Rebooking reminders", line: "Every Monday: customers due their next appointment get a reminder to book.", usesSearch: false, schedule: "weekly", member: "sales" },
   win_back: { name: "Win back quiet customers", line: "On the 1st of each month: a friendly hello to customers you haven't heard from in a while.", usesSearch: false, schedule: "monthly", member: "sales" },
+  invoice_chasing: { name: "Chase unpaid invoices", line: "Every morning: invoices 7, 14 and 30 days overdue get a polite reminder.", usesSearch: false, schedule: "daily", member: "bookkeeper" },
+  money_summary: { name: "Weekly money summary", line: "Every Monday: what came in, what's owed and overdue, and quotes that haven't turned into work.", usesSearch: false, schedule: "weekly", member: "bookkeeper" },
   quote_from_notes: { name: "Turn notes into a quote", line: "Paste your notes from a visit or call; get a draft quote from your price list to check and send.", usesSearch: false, schedule: "once", member: "office" },
   funding: { name: "Grants and funding", line: "On the 1st of each month: grants, schemes and support you might qualify for.", usesSearch: true, schedule: "monthly", member: "funding" },
 };
 
 export const MEMBER_NAMES: Record<Member, string> = {
-  office: "Office manager", marketing: "Marketing assistant", sales: "Salesperson", buyer: "Buyer", recruiter: "Recruiter", funding: "Funding finder",
+  office: "Office manager", marketing: "Marketing assistant", sales: "Salesperson", bookkeeper: "Bookkeeper", buyer: "Buyer", recruiter: "Recruiter", funding: "Funding finder",
 };
 
 export const DEFAULT_MONTHLY_SEARCHES = 200;
@@ -130,6 +133,37 @@ export async function runCosJob(tenantId: string, jobId: string, now = new Date(
       const summary = !r.made ? `Nobody due a ${what} this time.`
         : `${r.made} ${what}${r.made === 1 ? "" : "s"} written${auto ? `: ${auto} sent automatically, ${r.made - auto} waiting in your Inbox` : ", waiting in your Inbox for your OK"}.`;
       await finish({ status: "done", title: COS_KINDS[kind].name, summary, body: JSON.stringify({ made: r.made, skipped: r.skipped, automatic: auto }) }, "cos.report_ready");
+      return reportId;
+    }
+
+    // Bookkeeper: reads the connected accounting system (Xero, FreeAgent or QuickBooks).
+    if (kind === "invoice_chasing" || kind === "money_summary") {
+      const today = utcToLocal(now, tenant.settings.timezone).slice(0, 10);
+      try {
+        if (kind === "invoice_chasing") {
+          if (tenant.status !== "active") {
+            await finish({ status: "skipped", error: "Only runs while WorkBot is on (not in watch mode or paused)." }, "cos.skipped");
+            return reportId;
+          }
+          const r = await draftInvoiceReminders(db, tenant, today);
+          if (!r) { await finish({ status: "skipped", error: "Connect Xero, FreeAgent or QuickBooks in Connections first." }, "cos.skipped"); return reportId; }
+          pending.push(...r.next);
+          const auto = r.next.filter((n) => n?.job === "send_outbox").length;
+          const summary = !r.made ? `No new overdue invoices to chase in ${r.system}.`
+            : `${r.made} payment reminder${r.made === 1 ? "" : "s"} written${auto ? `: ${auto} sent automatically, ${r.made - auto} waiting in your Inbox` : ", waiting in your Inbox for your OK"}.` +
+              (r.skipped ? ` ${r.skipped} had no email address (or the customer opted out), so chase those yourself.` : "");
+          await finish({ status: "done", title: "Unpaid invoices", summary, body: JSON.stringify({ made: r.made, skipped: r.skipped, automatic: auto, system: r.system }) }, "cos.report_ready");
+        } else {
+          const m = await moneySummary(db, today);
+          if (!m) { await finish({ status: "skipped", error: "Connect Xero, FreeAgent or QuickBooks in Connections first." }, "cos.skipped"); return reportId; }
+          const gbp = (n: number | null) => (n == null ? "not available" : `£${n.toLocaleString("en-GB", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`);
+          const summary = `Owed to you: ${gbp(m.outstanding)}, of which ${gbp(m.overdue)} is overdue.` + (m.paidIn != null ? ` Paid in this week: ${gbp(m.paidIn)}.` : "") +
+            (m.quotesNotHeardBack ? ` ${m.quotesNotHeardBack} quote${m.quotesNotHeardBack === 1 ? "" : "s"} from the last month haven't heard back.` : "");
+          await finish({ status: "done", title: "Your week in money", summary, body: JSON.stringify(m) }, "cos.report_ready");
+        }
+      } catch (e: any) {
+        await finish({ status: "failed", error: String(e?.message ?? e).slice(0, 300) }, "cos.failed");
+      }
       return reportId;
     }
 

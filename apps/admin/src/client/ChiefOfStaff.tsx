@@ -33,6 +33,11 @@ const TEAM: MemberDef[] = [
       { kind: "price_check", label: "Checks your prices, on the 1st", addLabel: "Check my prices each month" },
     ],
     asks: [{ kind: "research", field: "question", role: "sales", title: "Ask your salesperson about pricing", example: "For example: “What do plumbers in BS7 charge for a boiler service?”", placeholder: "Your question" }] },
+  { key: "bookkeeper", name: "Bookkeeper", line: "Chases unpaid invoices politely and gives you a weekly money summary, from Xero, FreeAgent or QuickBooks.",
+    duties: [
+      { kind: "invoice_chasing", label: "Chase unpaid invoices", addLabel: "" },
+      { kind: "money_summary", label: "Weekly money summary, every Monday", addLabel: "Send me a weekly money summary" },
+    ], asks: [] },
   { key: "buyer", name: "Buyer", line: "Finds the best price and stock for the materials you need.", duties: [],
     asks: [{ kind: "buying", field: "items", title: "What do you need?", example: "One item per line, e.g. “10 x 15mm copper elbows”.", placeholder: "Your list" }] },
   { key: "recruiter", name: "Recruiter", line: "Writes an advert when you need help, and finds where to post it and what people charge.", duties: [],
@@ -66,9 +71,14 @@ export function ChiefOfStaff() {
             <header><h2>{m.name}</h2><p className="small muted">{m.line}</p></header>
             {m.key === "office" && (brief ? <BriefCard id={id} r={brief} /> : <p className="small muted">No morning update yet.</p>)}
             {m.key === "office" && <Renewals id={id} can={can} />}
+            {m.key === "bookkeeper" && (d.data.accounting
+              ? <p className="small muted">Reading {d.data.accounting.label} (read-only).</p>
+              : <p className="note small">Connect Xero, FreeAgent or QuickBooks in <Link to={`/b/${id}/connections`}>Connections</Link> first.</p>)}
             {m.duties.map((x) => x.kind === "competitor_watch"
               ? <Competitors key={x.kind} id={id} j={job(x.kind)} can={can} onDone={d.reload} />
-              : x.kind === "rebooking" || x.kind === "win_back" ? <CustomerDuty key={x.kind} id={id} kind={x.kind} j={job(x.kind)} can={can} auto={d.data.automation?.[x.kind === "rebooking" ? "rebooking_reminder" : "win_back"]} status={d.data.status} onDone={d.reload} />
+              : x.kind === "rebooking" || x.kind === "win_back" || x.kind === "invoice_chasing"
+                ? <CustomerDuty key={x.kind} id={id} kind={x.kind} j={job(x.kind)} can={can && (x.kind !== "invoice_chasing" || !!d.data.accounting)}
+                    auto={d.data.automation?.[({ rebooking: "rebooking_reminder", win_back: "win_back", invoice_chasing: "invoice_reminder" } as Record<string, string>)[x.kind]]} status={d.data.status} onDone={d.reload} />
               : <DutyRow key={x.kind} id={id} j={job(x.kind)} can={can} label={x.label} add={{ kind: x.kind }} addLabel={x.addLabel} onDone={d.reload} />)}
             {can && m.asks.map((a) => <Ask key={a.title} id={id} def={a} onDone={d.reload} />)}
             <Recent id={id} list={recent} />
@@ -309,25 +319,28 @@ function Renewals({ id, can }: { id: string; can: boolean }) {
  * Jobs that write to customers. The owner picks when (weeks after the last appointment, or months of quiet) and
  * whether each message waits for their OK or goes automatically (with spot checks), the same choice as everywhere else.
  */
-function CustomerDuty({ id, kind, j, can, auto, status, onDone }: { id: string; kind: "rebooking" | "win_back"; j?: any; can: boolean; auto?: string; status: string; onDone: () => void }) {
-  const rebook = kind === "rebooking";
+function CustomerDuty({ id, kind, j, can, auto, status, onDone }: { id: string; kind: "rebooking" | "win_back" | "invoice_chasing"; j?: any; can: boolean; auto?: string; status: string; onDone: () => void }) {
+  const rebook = kind === "rebooking", invoices = kind === "invoice_chasing";
   const [n, setN] = useState(rebook ? 52 : 12);
   const a = useAction();
-  const category = rebook ? "rebooking_reminder" : "win_back";
-  const title = rebook ? "Rebooking reminders" : "Win back quiet customers";
-  const what = rebook ? "When a customer's last appointment was a while ago and nothing's booked since, they get a friendly reminder to book the next one."
+  const category = invoices ? "invoice_reminder" : rebook ? "rebooking_reminder" : "win_back";
+  const title = invoices ? "Chase unpaid invoices" : rebook ? "Rebooking reminders" : "Win back quiet customers";
+  const what = invoices ? "Invoices 7, 14 and 30 days overdue get a polite reminder by email, once at each stage. Customers who've opted out are left for you."
+    : rebook ? "When a customer's last appointment was a while ago and nothing's booked since, they get a friendly reminder to book the next one."
     : "Customers you haven't heard from in a while get a friendly hello, once a year at most.";
   return (
     <div className="cos-ask">
       <h3>{title}</h3>
       <p className="small muted">{what}</p>
-      {!j ? (can && (
+      {!j ? (can && (invoices ? (
+        <button disabled={a.busy} onClick={() => a.run(async () => { await post(`/businesses/${id}/cos/jobs`, { kind }); onDone(); })}>Start chasing</button>
+      ) : (
         <div className="cos-inline">
           <label className="small">{rebook ? "Remind them" : "After"} <input type="number" min={rebook ? 1 : 2} max={rebook ? 104 : 36} value={n} onChange={(e) => setN(Number(e.target.value))} /> {rebook ? "weeks after their last appointment" : "months of quiet"}</label>
           <button disabled={a.busy} onClick={() => a.run(async () => { await post(`/businesses/${id}/cos/jobs`, { kind, brief: rebook ? { afterWeeks: n } : { afterMonths: n } }); onDone(); })}>Start</button>
         </div>
-      )) : (<>
-        <JobRow id={id} j={j} label={rebook ? `Checks every Monday: ${j.brief.afterWeeks ?? 52} weeks after the last appointment` : `Checks on the 1st: after ${j.brief.afterMonths ?? 12} months of quiet`} canManage={can} onDone={onDone} />
+      ))) : (<>
+        <JobRow id={id} j={j} label={invoices ? "Checks every morning" : rebook ? `Checks every Monday: ${j.brief.afterWeeks ?? 52} weeks after the last appointment` : `Checks on the 1st: after ${j.brief.afterMonths ?? 12} months of quiet`} canManage={can} onDone={onDone} />
         <div className="modes two" role="radiogroup" aria-label={`${title}: ask first or send automatically`}>
           {[["ask", "Ask me first", "Each one waits in your Inbox for your OK."], ["on", "Send automatically", "They go without asking. Every so often one still comes to you as a spot check."]].map(([v, l, line]) => {
             const current = (auto === "on") === (v === "on");

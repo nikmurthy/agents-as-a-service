@@ -187,6 +187,10 @@ export function describe(r: any, tz: string): FeedItem | undefined {
       return item("assistant", `Gave you the wording for ${name}, to send yourself by ${by}.`, "This route can't be sent automatically.");
     case "reply.failed":
       return item("assistant", `Couldn't send the ${kind} to ${name}. You were sent the wording to send yourself.`);
+    case "invoice.drafted":
+      return item("assistant", `Your bookkeeper wrote a payment reminder to ${name}.`, `Their invoice is ${r.detail?.stage ?? 7} days or more overdue.`);
+    case "accounting.connected":
+      return item("you", `${you} connected ${({ xero: "Xero", freeagent: "FreeAgent", quickbooks: "QuickBooks" } as Record<string, string>)[r.detail?.kind] ?? "accounting"} for the bookkeeper (read-only).`);
     case "rebook.drafted":
       return item("assistant", `Your salesperson wrote to ${name} about booking their next appointment.`, "Their last one was a while ago and nothing's booked since.");
     case "winback.drafted":
