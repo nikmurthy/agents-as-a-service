@@ -48,6 +48,19 @@ export const env = {
   get jobberReady() { return !!opt("JOBBER_CLIENT_ID") && !!opt("JOBBER_CLIENT_SECRET"); },
   get jobberApiVersion() { return opt("JOBBER_API_VERSION", "2025-04-16"); },
 
+  // Accounting (optional), for "Your team"'s bookkeeper: a free developer app with each provider.
+  //  Xero: developer.xero.com (granular scopes). FreeAgent: dev.freeagent.com. QuickBooks: developer.intuit.com.
+  get xeroClientId() { return req("XERO_CLIENT_ID"); },
+  get xeroClientSecret() { return req("XERO_CLIENT_SECRET"); },
+  get freeagentClientId() { return req("FREEAGENT_CLIENT_ID"); },
+  get freeagentClientSecret() { return req("FREEAGENT_CLIENT_SECRET"); },
+  get quickbooksClientId() { return req("QUICKBOOKS_CLIENT_ID"); },
+  get quickbooksClientSecret() { return req("QUICKBOOKS_CLIENT_SECRET"); },
+  accountingReady(kind: "xero" | "freeagent" | "quickbooks"): boolean {
+    const k = kind.toUpperCase();
+    return !!opt(`${k}_CLIENT_ID`) && !!opt(`${k}_CLIENT_SECRET`);
+  },
+
   // Checkatrade lead webhook (strategic accounts only): comma-separated source IPs allowed
   get checkatradeAllowedIps() { return opt("CHECKATRADE_ALLOWED_IPS").split(",").map((s) => s.trim()).filter(Boolean); },
 

@@ -17,6 +17,7 @@ export const CATEGORIES = {
   feedback_request: { label: "Feedback requests", example: "Asking the customer how it went, once the job is done" },
   rebooking_reminder: { label: "Rebooking reminders", example: "\"It's been about a year since your boiler service: shall we book the next one?\"" },
   win_back: { label: "Win-back check-ins", example: "A friendly hello to customers you haven't heard from in a while" },
+  invoice_reminder: { label: "Payment reminders", example: "\"Just a friendly reminder that invoice 1042 was due on 1 December\"" },
 } as const;
 export type Category = keyof typeof CATEGORIES;
 

@@ -4,7 +4,7 @@ import { useBiz } from "../ctx";
 import { Card, Empty, ErrorNote, Field, Loading, Page, Status, useAction, useLoad, when } from "../ui";
 
 const KIND: Record<string, string> = { gmail: "Gmail", google_calendar: "Google Calendar", whatsapp: "WhatsApp number", web_form: "Website form link", checkatrade_webhook: "Checkatrade leads link", sms_relay: "Text messages from a Mac",
-  facebook_page: "Facebook Page (Messenger)", instagram: "Instagram messages", outlook: "Outlook mail", outlook_calendar: "Outlook calendar", cliniko: "Cliniko", halaxy: "Halaxy", calendly: "Calendly", jobber: "Jobber", workable: "Workable" };
+  facebook_page: "Facebook Page (Messenger)", instagram: "Instagram messages", outlook: "Outlook mail", outlook_calendar: "Outlook calendar", cliniko: "Cliniko", halaxy: "Halaxy", calendly: "Calendly", jobber: "Jobber", workable: "Workable", xero: "Xero", freeagent: "FreeAgent", quickbooks: "QuickBooks", google_business: "Google Business Profile" };
 
 export function Connections() {
   const { id, canManage } = useBiz();
@@ -67,6 +67,7 @@ export function Connections() {
             : <p className="note">Waiting for the HeyWorkBot team to set up Jobber.</p>}
         </Card>}
         {data.integrations?.workable?.show && <Workable id={id} onDone={reload} hidden={data.integrations.workable.hiddenFromBusiness} />}
+        {(["xero", "freeagent", "quickbooks"] as const).some((k) => data.integrations?.[k]?.show) && <Accounting id={id} data={data} />}
         <Card title="Add a link for a website form, Checkatrade or texts">
           <div className="buttons">
             <button disabled={act.busy} onClick={() => act.run(async () => { await post(`/businesses/${id}/connections/webhook`, { kind: "web_form" }); reload(); })}>Website form</button>
@@ -277,6 +278,30 @@ function FacebookPage({ id, onDone, hidden, instagram }: { id: string; onDone: (
         {done && <p className="note good" role="status">Connected {done}.</p>}
         <button className="primary" disabled={busy}>Check and connect</button>
       </form>
+    </Card>
+  );
+}
+
+/** Xero, FreeAgent or QuickBooks, for the bookkeeper on Your team: read-only. The owner signs in through a link. */
+function Accounting({ id, data }: { id: string; data: any }) {
+  const [link, setLink] = useState<{ kind: string; url: string }>();
+  const act = useAction();
+  const names: Record<string, string> = { xero: "Xero", freeagent: "FreeAgent", quickbooks: "QuickBooks" };
+  const kinds = (["xero", "freeagent", "quickbooks"] as const).filter((k) => data.integrations?.[k]?.show);
+  return (
+    <Card title="Accounting (for your bookkeeper)">
+      {kinds.some((k) => data.integrations[k].hiddenFromBusiness) && <HiddenNote />}
+      <p className="muted">Lets the bookkeeper on Your team see overdue invoices, so it can write payment reminders, and send you a weekly money summary. Read-only: nothing in your accounts is changed. The owner signs in once; we never see their password.</p>
+      <div className="buttons">
+        {kinds.map((k) => (
+          <button key={k} disabled={act.busy || !data.accountingReady?.[k]} title={data.accountingReady?.[k] ? "" : `Waiting for the HeyWorkBot team to set up ${names[k]}`}
+            onClick={() => act.run(async () => setLink({ kind: k, url: (await get(`/businesses/${id}/connections/accounting-link/${k}`)).url }))}>
+            {names[k]}{data.accountingReady?.[k] ? "" : " (coming soon)"}
+          </button>
+        ))}
+      </div>
+      {link && <p>Open this to connect {names[link.kind]}: <code className="wrap">{link.url}</code> <button type="button" onClick={() => navigator.clipboard.writeText(link.url)}>Copy</button></p>}
+      <ErrorNote message={act.error} />
     </Card>
   );
 }

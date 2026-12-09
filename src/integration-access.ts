@@ -15,6 +15,9 @@ export const INTEGRATIONS = [
   { id: "calendly", name: "Calendly", group: "Booking systems", for: "anyone who books calls or appointments" },
   { id: "jobber", name: "Jobber", group: "Job and candidate systems", for: "trades" },
   { id: "workable", name: "Workable", group: "Job and candidate systems", for: "recruitment" },
+  { id: "xero", name: "Xero", group: "Accounting", for: "payment reminders and a weekly money summary" },
+  { id: "freeagent", name: "FreeAgent", group: "Accounting", for: "payment reminders and a weekly money summary" },
+  { id: "quickbooks", name: "QuickBooks", group: "Accounting", for: "payment reminders and a weekly money summary" },
 ] as const;
 export type IntegrationId = typeof INTEGRATIONS[number]["id"];
 export const INTEGRATION_IDS = INTEGRATIONS.map((i) => i.id) as IntegrationId[];

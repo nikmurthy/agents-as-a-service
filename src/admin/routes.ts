@@ -29,6 +29,8 @@ import { costUsd } from "../agents/pricing.js";
 import { feed, trail } from "./feed.js";
 import { weekNumbers } from "../workflows/weekly-summary.js";
 import { ownerReport, platformReport } from "../reports.js";
+import { accountingConnectLink } from "../accounting.js";
+import { ACCOUNTING_NAMES, type AccountingKind } from "../integrations/accounting.js";
 import { COS_KINDS, DEFAULT_MONTHLY_SEARCHES, MEMBER_NAMES, nextRunAt, searchBudget, type CosKind } from "../workflows/chief-of-staff.js";
 import { enqueue } from "../jobs/queue.js";
 import { tryEnquiry } from "../workflows/try-enquiry.js";
@@ -221,6 +223,7 @@ admin.get("/businesses/:id/cos", async (c) => {
     return {
       enabled: !!uc?.enabled, kinds: COS_KINDS, members: MEMBER_NAMES, budget: await searchBudget(db), status: (await loadTenant(db, tenantId)).status,
       automation: Object.fromEntries((await many<{ category: string; state: string }>(db, "select category, state from automations where category = any($1)", [["rebooking_reminder", "win_back", "invoice_reminder"]])).map((a) => [a.category, a.state])),
+      accounting: (await one<{ kind: string; label: string }>(db, "select kind, label from channel_connections where kind in ('xero', 'freeagent', 'quickbooks') and status = 'active' limit 1")) ?? null,
       jobs: await many(db, "select id, kind, title, brief, schedule, enabled, next_run_at, created_at from cos_jobs order by created_at"),
       reports: await many(db, `select r.id, r.job_id, r.kind, r.title, r.status, r.summary, r.error, r.searches, r.read_at, r.created_at, j.brief->>'role' as role
         from cos_reports r left join cos_jobs j on j.id = r.job_id order by r.created_at desc limit 40`),
@@ -550,7 +553,8 @@ admin.get("/businesses/:id/connections", async (c) => {
   // Integrations a platform admin has hidden aren't offered to the business. Admins still see them, marked.
   const shown = await integrationsFor(tenantId);
   const integrations = Object.fromEntries(INTEGRATION_IDS.map((i) => [i, { show: role === "admin" || shown[i], hiddenFromBusiness: !shown[i] }]));
-  return c.json({ connections, whatsappPeople: t?.people === "everyone" ? "everyone" : "new_and_customers", whatsappSignupReady: !!(env.metaAppId && env.metaSignupConfigId), jobberReady: env.jobberReady, microsoftReady: env.microsoftReady, integrations });
+  return c.json({ connections, whatsappPeople: t?.people === "everyone" ? "everyone" : "new_and_customers", whatsappSignupReady: !!(env.metaAppId && env.metaSignupConfigId), jobberReady: env.jobberReady, microsoftReady: env.microsoftReady, integrations,
+    accountingReady: { xero: env.accountingReady("xero"), freeagent: env.accountingReady("freeagent"), quickbooks: env.accountingReady("quickbooks") } });
 });
 
 admin.get("/businesses/:id/connections/whatsapp-link", (c) => {
@@ -675,6 +679,14 @@ admin.get("/businesses/:id/connections/microsoft-link", async (c) => {
   await mustBeShown(role, tenantId, "outlook");
   if (!env.microsoftReady) throw new HTTPException(503, { message: "Outlook isn't set up on the platform yet (it needs a Microsoft app registration)." });
   return c.json({ url: microsoftConnectLink(tenantId) });
+});
+
+admin.get("/businesses/:id/connections/accounting-link/:kind{xero|freeagent|quickbooks}", async (c) => {
+  const { tenantId, role } = tenantAccess(c, c.req.param("id"), "manage");
+  const kind = c.req.param("kind") as AccountingKind;
+  await mustBeShown(role, tenantId, kind);
+  if (!env.accountingReady(kind)) throw new HTTPException(503, { message: `${ACCOUNTING_NAMES[kind]} isn't set up on the platform yet (it needs a developer app).` });
+  return c.json({ url: accountingConnectLink(tenantId, kind) });
 });
 
 admin.get("/businesses/:id/connections/jobber-link", async (c) => {

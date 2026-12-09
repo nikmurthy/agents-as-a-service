@@ -11,6 +11,8 @@ import { ingest } from "./ingest.js";
 import { audit } from "./audit.js";
 import { googleConnectLink, googleRedirectUri, microsoftRedirectUri } from "./google-link.js";
 import { connectJobber, jobberRedirectUri } from "./lead-push.js";
+import { accountingRedirectUri, connectAccounting, isAccountingKind } from "./accounting.js";
+import { ACCOUNTING_NAMES } from "./integrations/accounting.js";
 import { whatsappConnectLink } from "./whatsapp-link.js";
 import { admin } from "./admin/routes.js";
 import { adminApp } from "./admin/static.js";
@@ -225,6 +227,32 @@ app.get("/oauth/jobber/callback", async (c) => {
   } catch (e: any) {
     console.error("jobber connect failed", state.t, String(e?.message ?? e).slice(0, 200));
     return c.html(page("Jobber didn't let us connect. Please try the link again."), 400);
+  }
+});
+
+// ---------------------------------------------------------------- Accounting: Xero, FreeAgent, QuickBooks (read-only)
+app.get("/connect/:kind{xero|freeagent|quickbooks}", (c) => {
+  const kind = c.req.param("kind");
+  if (!isAccountingKind(kind)) return c.html(page("Not found."), 404);
+  const s = c.req.query("s") ?? "";
+  if (!verify<{ t: string; exp?: number }>(s)) return c.html(page("This link has expired. Ask for a new one."), 400);
+  if (!env.accountingReady(kind)) return c.html(page(`Connecting ${ACCOUNTING_NAMES[kind]} isn't switched on yet.`), 503);
+  return c.redirect(clients.accounting[kind].authUrl(s, accountingRedirectUri(kind)));
+});
+
+app.get("/oauth/:kind{xero|freeagent|quickbooks}/callback", async (c) => {
+  const kind = c.req.param("kind");
+  if (!isAccountingKind(kind)) return c.html(page("Not found."), 404);
+  const state = verify<{ t: string; exp?: number }>(c.req.query("state") ?? "");
+  const code = c.req.query("code");
+  if (!state || !code) return c.html(page(`Something went wrong connecting ${ACCOUNTING_NAMES[kind]}. Please try the link again.`), 400);
+  try {
+    const tokens = await clients.accounting[kind].exchangeCode(code, accountingRedirectUri(kind), { realmId: c.req.query("realmId") });
+    const name = await connectAccounting(state.t, kind, tokens, "owner");
+    return c.html(page(`Connected ✓<br>Your bookkeeper can now see overdue invoices in ${escapeHtml(ACCOUNTING_NAMES[kind])} for ${escapeHtml(name)}. Nothing is changed in your accounts. You can close this page.`));
+  } catch (e: any) {
+    console.error(`${kind} connect failed`, state.t, String(e?.message ?? e).slice(0, 200));
+    return c.html(page(`${ACCOUNTING_NAMES[kind]} didn't let us connect. Please try the link again.`), 400);
   }
 });
 
