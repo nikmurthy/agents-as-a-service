@@ -163,3 +163,17 @@ li.you .tl-dot { background: var(--ink); box-shadow: 0 0 0 3px #C9D8D2; }
 .goals form.inline { display: inline-flex; gap: .5rem; } .goals form.inline input { width: 11rem; margin: 0; }
 .goals .m0 { margin: 0; }
 .goals > .ccard { margin-bottom: 1rem; } .goals > button.primary { margin-top: .25rem; }
+
+/* Show the working (Try it and watch mode) */
+details.working { margin-top: .4rem; }
+details.working summary { cursor: pointer; color: var(--green, #1F7A5C); font-size: .85rem; font-weight: 600; }
+details.working dl { margin: .5rem 0 0; display: grid; gap: .35rem; font-size: .85rem; }
+details.working dl > div { display: grid; grid-template-columns: minmax(120px, 34%) 1fr; gap: .75rem; }
+details.working dt { color: var(--muted, #5A6662); }
+details.working dd { margin: 0; color: var(--ink, #0F2A24); }
+.watched blockquote { margin: .5rem 0; padding: .5rem .75rem; border-left: 3px solid #DDE3DF; color: #3E4C48; white-space: pre-wrap; }
+.modes { display: grid; gap: .6rem; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); margin-top: .5rem; }
+.modes .mode { text-align: left; display: flex; flex-direction: column; gap: .3rem; padding: .9rem 1rem; border-radius: 12px; border: 1px solid #D5DBD7; background: #fff; color: #3E4C48; font-weight: 400; cursor: pointer; }
+.modes .mode strong { color: #0F2A24; }
+.modes .mode span { font-size: .85rem; line-height: 1.4; }
+.modes .mode.current { border: 2px solid #1F7A5C; background: #EEF6F2; cursor: default; opacity: 1; }

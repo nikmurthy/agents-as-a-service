@@ -1,3 +1,4 @@
+import { Working } from "../client/Working";
 import { useState, type ReactNode } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { get, post, put } from "../api";
@@ -419,7 +420,7 @@ function TryIt({ pack, canManage, setLit }: { pack: string; canManage: boolean; 
   });
   return (
     <Card title="Try it with a pretend message">
-      <p className="muted small">Watch what would happen to a message like this, using your real settings. <strong>Nothing is sent and your calendar isn't touched.</strong></p>
+      <p className="muted small">Watch what would happen to a message like this, using your real settings, and open <strong>Show the working</strong> on any step to see why. <strong>Nothing is sent and your calendar isn't touched.</strong></p>
       {!canManage ? <p className="note">Only owners can try messages.</p> : (<>
         <div className="chips" role="group" aria-label="Example messages">
           {samples.map((x, i) => <button key={i} className={`chip ${text === x ? "on" : ""}`} onClick={() => setText(x)}>Example {i + 1}</button>)}
@@ -435,11 +436,7 @@ function TryIt({ pack, canManage, setLit }: { pack: string; canManage: boolean; 
         {a.busy && <p className="muted small" aria-live="polite">Reading it, checking your calendar and writing a reply. This takes about half a minute.</p>}
         {out && (
           <div aria-live="polite">
-            <ol className="try-steps">
-              {out.steps.slice(0, shown).map((s: any) => (
-                <li key={s.key} className={s.flag ? "flag" : ""}><span className="tick" aria-hidden>{s.flag ? "!" : "✓"}</span><div><strong>{s.title}</strong><div className="small">{s.detail}</div></div></li>
-              ))}
-            </ol>
+            <Working steps={out.steps} shown={shown} />
             {out.reply && shown >= out.steps.length && (<>
               <h3>The reply Sam would get</h3>
               <p className="draft-body">{out.reply}</p>

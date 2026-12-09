@@ -1,9 +1,10 @@
+import { Working } from "./Working";
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import { get, post } from "../api";
 import { useBiz } from "../ctx";
 import { Icon } from "../icons";
-import { ErrorNote, Loading, today, useAction, useLoad } from "../ui";
+import { ErrorNote, Loading, today, useAction, useLoad, when } from "../ui";
 import { Offer } from "../pages/Queue";
 import { BY, FROM, KIND, dayLabel, firstName, greeting, hhmm } from "./words";
 
@@ -39,6 +40,7 @@ export function Today() {
           </p>
         )}
         {business.status === "paused" && <p className="note">Paused: messages are kept, but no replies are written. Resume it in <Link to={`/b/${id}/setup`}>Set-up</Link>.</p>}
+        {business.status === "watching" && <p className="note">Watch only: WorkBot shows what it would have done with each new enquiry, below. Nothing is sent. Switch it on in <Link to={`/b/${id}/setup`}>Set-up</Link> when you're ready.</p>}
         {business.status === "onboarding" && <p className="note">Still being set up, so nothing is written yet. See what's left in <Link to={`/b/${id}/setup`}>Set-up</Link>.</p>}
       </header>
 
@@ -50,6 +52,8 @@ export function Today() {
           ))}
         </div>
       )}
+
+      {business.status === "watching" && <Watched />}
 
       <div className="cgroup" data-tour="needs-ok">
         <h2 className="clabel">Needs your OK{waiting.length ? ` · ${waiting.length}` : ""}</h2>
@@ -121,3 +125,32 @@ export function NeedsOk({ d, onDone, onTrail }: { d: any; onDone: (n: { text: st
   );
 }
 
+
+/** Watch mode: what WorkBot would have done with each real enquiry, with its working. */
+function Watched() {
+  const { id } = useBiz();
+  const obs = useLoad(() => get(`/businesses/${id}/observations`), [id]);
+  const list: any[] = obs.data?.observations ?? [];
+  return (
+    <div className="cgroup" data-tour="watching">
+      <h2 className="clabel">What I'd have done</h2>
+      {!obs.data ? <p className="muted">Loading…</p> : !list.length
+        ? <p className="muted">Nothing yet. When the next enquiry arrives, you'll see here what I'd have done and why. Want to see now? Use <strong>Try it</strong> in Set-up → How WorkBot works.</p>
+        : list.map((o) => (
+          <article key={o.id} className="ccard watched">
+            <header className="row-top">
+              <strong>{o.from_name ?? "Someone"}</strong>
+              <span className="muted small">{when(o.received_at)} · {o.channel}</span>
+            </header>
+            {(o.subject || o.body) && <blockquote className="small">{o.subject ? <strong>{o.subject}. </strong> : null}{o.body}</blockquote>}
+            <Working steps={o.steps} />
+            {o.reply && (<>
+              <h3 className="small">The reply I'd have written</h3>
+              <p className="draft-body">{o.reply}</p>
+            </>)}
+            <p className="muted small">Not sent. <Link to={`/b/${id}/inbox/${o.conversation_id}`}>Open the conversation</Link> to reply yourself.</p>
+          </article>
+        ))}
+    </div>
+  );
+}

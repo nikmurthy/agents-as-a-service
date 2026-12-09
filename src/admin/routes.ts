@@ -176,18 +176,30 @@ admin.get("/businesses/:id/setup", async (c) => {
 
 admin.put("/businesses/:id/status", async (c) => {
   const { tenantId, role, actor } = tenantAccess(c, c.req.param("id"), "manage");
-  const { status } = await parse(c, z.object({ status: z.enum(["active", "paused", "closed"]) }));
+  const { status } = await parse(c, z.object({ status: z.enum(["watching", "active", "paused", "closed"]) }));
   const current = await withTenant(tenantId, (db) => one<{ status: string }>(db, "select status from tenants where id = app_current_tenant()"));
   if (!current) throw notFound();
   if (role !== "admin") {
-    if (status === "closed" || !["active", "paused"].includes(current.status)) {
+    // Owners move between watching, on and paused once the team has set them up; onboarding and closing are the team's.
+    if (status === "closed" || !["watching", "active", "paused"].includes(current.status)) {
       throw new HTTPException(403, { message: "Ask the HeyWorkBot team to change this" });
     }
   }
-  await setTenantStatus(tenantId, status as "active" | "paused");
+  await setTenantStatus(tenantId, status as "watching" | "active" | "paused");
   if (status === "closed") await withAdmin((db) => db.query("update tenants set status = 'closed' where id = $1", [tenantId]));
   await withTenant(tenantId, (db) => audit(db, { tenantId, actor: actor.audit, action: "tenant.status_changed", entity: "tenant", entityId: tenantId, detail: { from: current.status, to: status } }));
   return c.json({ status });
+});
+
+// ---------------------------------------------------------------- watch mode: what WorkBot would have done with real messages
+admin.get("/businesses/:id/observations", async (c) => {
+  const { tenantId } = tenantAccess(c, c.req.param("id"));
+  const rows = await withTenant(tenantId, (db) => many(db,
+    `select o.id, o.conversation_id, o.steps, o.reply, o.route, o.review, o.created_at,
+            m.channel, m.received_at, coalesce(m.from_name, ct.name) as from_name, m.subject, left(m.body, 600) as body
+     from observations o join messages m on m.id = o.message_id join conversations cv on cv.id = o.conversation_id
+     join contacts ct on ct.id = cv.contact_id order by o.created_at desc limit 30`));
+  return c.json({ observations: rows });
 });
 
 // ---------------------------------------------------------------- settings

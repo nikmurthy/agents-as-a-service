@@ -12,7 +12,7 @@ import { startTour, tourSeen } from "./tour";
 // The client panel's frame (heyworkbot.com/app). Four places only: Inbox, Diary, Audit, Set-up.
 // On a computer they sit in a light sidebar; on a phone, in a bar at the bottom within thumb reach.
 
-const STATUS_WORDS: Record<string, string> = { active: "Answering customers", paused: "Paused", onboarding: "Setting up", closed: "Closed" };
+const STATUS_WORDS: Record<string, string> = { watching: "Watch only", active: "Answering customers", paused: "Paused", onboarding: "Setting up", closed: "Closed" };
 
 export function ClientShell({ me }: { me: Me }) {
   const auth = useAuth();
