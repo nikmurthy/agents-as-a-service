@@ -4,19 +4,42 @@ import { del, get, post, put } from "../api";
 import { useBiz } from "../ctx";
 import { ErrorNote, Loading, useAction, useLoad, when } from "../ui";
 
-// "Your team" (internally the chief of staff): helpers who work in the background and report to the owner only.
+// "Your team" (internally the chief of staff): helpers who work in the background and report to the owner.
 
 const STATUS: Record<string, string> = { running: "Working on it…", done: "", failed: "Couldn't finish", skipped: "Skipped" };
 
-// Who on "Your team" does each job. The roles are a way to explain it: underneath, the office manager is the
-// chief_of_staff agent and the other two are the researcher agent, asked as marketing or sales.
-const MEMBERS = {
-  office: { name: "Office manager", line: "Gives you a morning update: what came in overnight, what needs you today, your diary and your goals." },
-  marketing: { name: "Marketing assistant", line: "Keeps tabs on your competitors and your reviews, and answers your marketing questions." },
-  sales: { name: "Salesperson", line: "Answers your questions about pricing: what others charge, what's included, and how you compare." },
-} as const;
+// Who on "Your team" does what. The roles explain it: underneath, the office manager is the chief_of_staff agent
+// and the others are the researcher agent, each asked as that role. Scheduled jobs ("duties") run on their own;
+// "asks" are one-off requests the owner types in.
+type Duty = { kind: string; label: string; addLabel: string };
+type AskDef = { kind: string; field: "question" | "items" | "need"; role?: string; title: string; example: string; placeholder: string };
+type MemberDef = { key: string; name: string; line: string; duties: Duty[]; asks: AskDef[] };
+const TEAM: MemberDef[] = [
+  { key: "office", name: "Office manager", line: "Gives you a morning update: what came in overnight, what needs you today, your diary in a sensible order and anything due for renewal.",
+    duties: [{ kind: "morning_brief", label: "Morning update, every day at 6am", addLabel: "Start my morning updates" }], asks: [] },
+  { key: "marketing", name: "Marketing assistant", line: "Keeps tabs on your competitors and your reviews, brings ideas for the month ahead, and answers your marketing questions.",
+    duties: [
+      { kind: "competitor_watch", label: "Keeps tabs on your competitors, every Monday", addLabel: "Keep tabs on my competitors" },
+      { kind: "reviews", label: "Checks your reviews, every Monday", addLabel: "Check my reviews each week" },
+      { kind: "seasonal_ideas", label: "Ideas for the month ahead, on the 1st", addLabel: "Send me ideas each month" },
+    ],
+    asks: [{ kind: "research", field: "question", role: "marketing", title: "Ask your marketing assistant", example: "For example: “What are other salons in Bristol offering for Christmas?”", placeholder: "Your question" }] },
+  { key: "sales", name: "Salesperson", line: "Finds new work nearby, checks how your prices compare, and answers your questions about pricing.",
+    duties: [
+      { kind: "find_work", label: "Finds new work nearby, every Monday", addLabel: "Look for new work each week" },
+      { kind: "price_check", label: "Checks your prices, on the 1st", addLabel: "Check my prices each month" },
+    ],
+    asks: [{ kind: "research", field: "question", role: "sales", title: "Ask your salesperson about pricing", example: "For example: “What do plumbers in BS7 charge for a boiler service?”", placeholder: "Your question" }] },
+  { key: "buyer", name: "Buyer", line: "Finds the best price and stock for the materials you need.", duties: [],
+    asks: [{ kind: "buying", field: "items", title: "What do you need?", example: "One item per line, e.g. “10 x 15mm copper elbows”.", placeholder: "Your list" }] },
+  { key: "recruiter", name: "Recruiter", line: "Writes an advert when you need help, and finds where to post it and what people charge.", duties: [],
+    asks: [{ kind: "hiring", field: "need", title: "Who do you need?", example: "For example: “A labourer for Saturdays in north Bristol”.", placeholder: "Who you need" }] },
+  { key: "funding", name: "Funding finder", line: "Looks for grants, schemes and support you might qualify for.",
+    duties: [{ kind: "funding", label: "Grants and funding, on the 1st", addLabel: "Look for funding each month" }], asks: [] },
+];
+const KIND_MEMBER: Record<string, string> = Object.fromEntries(TEAM.flatMap((m) => [...m.duties.map((d) => [d.kind, m.key]), ...m.asks.filter((a) => a.kind !== "research").map((a) => [a.kind, m.key])]));
 export const memberOf = (kind: string, role?: string | null) =>
-  kind === "morning_brief" ? MEMBERS.office : kind === "research" && role === "sales" ? MEMBERS.sales : MEMBERS.marketing;
+  TEAM.find((m) => m.key === (kind === "research" ? (role === "sales" ? "sales" : "marketing") : KIND_MEMBER[kind] ?? "marketing"))!;
 
 export function ChiefOfStaff() {
   const { id, canManage } = useBiz();
@@ -26,33 +49,27 @@ export function ChiefOfStaff() {
   const { enabled, jobs, reports, budget } = d.data;
   const brief = reports.find((r: any) => r.kind === "morning_brief" && r.status === "done");
   const job = (k: string) => jobs.find((j: any) => j.kind === k);
-  const asks = (role: string) => reports.filter((r: any) => r.kind === "research" && (r.role ?? "marketing") === role).slice(0, 3);
   const can = enabled && canManage;
   return (
     <section className="cos">
-      <header className="chead"><span className="mono">Works for you, not your customers</span><h1>Your team</h1></header>
-      <p className="lead-small">Three helpers who work in the background while you get on with the job. They only ever report to you: they never contact customers or post anything.</p>
+      <header className="chead"><span className="mono">Works for you</span><h1>Your team</h1></header>
+      <p className="lead-small">Helpers who work in the background while you get on with the job. They report to you. Anything that would go to a customer waits for your OK, unless you've chosen to let that kind go automatically.</p>
       {!enabled && <p className="note">The HeyWorkBot team switches your team on for your business.</p>}
 
-      <article className="ccard member">
-        <header><h2>{MEMBERS.office.name}</h2><p className="small muted">{MEMBERS.office.line}</p></header>
-        {brief ? <BriefCard id={id} r={brief} /> : <p className="small muted">No morning update yet.</p>}
-        <Duty id={id} j={job("morning_brief")} can={can} label="Morning update, every day at 6am" add={{ kind: "morning_brief" }} addLabel="Start my morning updates" onDone={d.reload} />
-      </article>
-
-      <article className="ccard member">
-        <header><h2>{MEMBERS.marketing.name}</h2><p className="small muted">{MEMBERS.marketing.line}</p></header>
-        <Competitors id={id} j={job("competitor_watch")} can={can} onDone={d.reload} />
-        <Duty id={id} j={job("reviews")} can={can} label="Checks your reviews, every Monday" add={{ kind: "reviews" }} addLabel="Check my reviews each week" onDone={d.reload} />
-        {can && <Ask id={id} role="marketing" title="Ask your marketing assistant" example="For example: “What are other salons in Bristol offering for Christmas?”" onDone={d.reload} />}
-        <Recent id={id} list={asks("marketing")} />
-      </article>
-
-      <article className="ccard member">
-        <header><h2>{MEMBERS.sales.name}</h2><p className="small muted">{MEMBERS.sales.line}</p></header>
-        {can && <Ask id={id} role="sales" title="Ask your salesperson about pricing" example="For example: “What do plumbers in BS7 charge for a boiler service?”" onDone={d.reload} />}
-        <Recent id={id} list={asks("sales")} />
-      </article>
+      {TEAM.map((m) => {
+        const recent = reports.filter((r: any) => memberOf(r.kind, r.role).key === m.key && r.kind !== "morning_brief").slice(0, 3);
+        return (
+          <article key={m.key} className="ccard member">
+            <header><h2>{m.name}</h2><p className="small muted">{m.line}</p></header>
+            {m.key === "office" && (brief ? <BriefCard id={id} r={brief} /> : <p className="small muted">No morning update yet.</p>)}
+            {m.duties.map((x) => x.kind === "competitor_watch"
+              ? <Competitors key={x.kind} id={id} j={job(x.kind)} can={can} onDone={d.reload} />
+              : <DutyRow key={x.kind} id={id} j={job(x.kind)} can={can} label={x.label} add={{ kind: x.kind }} addLabel={x.addLabel} onDone={d.reload} />)}
+            {can && m.asks.map((a) => <Ask key={a.title} id={id} def={a} onDone={d.reload} />)}
+            <Recent id={id} list={recent} />
+          </article>
+        );
+      })}
 
       <h2 className="clabel">Everything your team has sent you</h2>
       {!reports.length ? <p className="muted">Reports appear here each time someone on your team finishes one.</p> : (
@@ -74,8 +91,8 @@ export function ChiefOfStaff() {
   );
 }
 
-/** A regular job one team member does: shows when it next runs, with Run now / Pause, or a button to start it. */
-function Duty({ id, j, can, label, add, addLabel, onDone }: { id: string; j?: any; can: boolean; label: string; add: any; addLabel: string; onDone: () => void }) {
+/** A regular job: shows when it next runs, with Run now / Pause, or a button to start it. */
+function DutyRow({ id, j, can, label, add, addLabel, onDone }: { id: string; j?: any; can: boolean; label: string; add: any; addLabel: string; onDone: () => void }) {
   if (!j) return can ? <AddButton id={id} body={add} label={addLabel} onDone={onDone} /> : null;
   return <JobRow id={id} j={j} label={label} canManage={can} onDone={onDone} />;
 }
@@ -112,18 +129,18 @@ function BriefCard({ id, r }: { id: string; r: any }) {
   );
 }
 
-function Ask({ id, role, title, example, onDone }: { id: string; role: "marketing" | "sales"; title: string; example: string; onDone: () => void }) {
+function Ask({ id, def, onDone }: { id: string; def: AskDef; onDone: () => void }) {
   const [q, setQ] = useState("");
   const a = useAction();
   const [sent, setSent] = useState(false);
   return (
     <div className="cos-ask">
-      <h3>{title}</h3>
-      <p className="small muted">{example} They look it up online and answer with links to where they found things, usually within a few minutes.</p>
-      <textarea rows={2} value={q} onChange={(e) => { setQ(e.target.value); setSent(false); }} placeholder="Your question" aria-label={title} />
-      <button className="primary" disabled={a.busy || q.trim().length < 5} onClick={() => a.run(async () => {
-        await post(`/businesses/${id}/cos/jobs`, { kind: "research", brief: { question: q.trim(), role } }); setQ(""); setSent(true); onDone();
-      })}>{a.busy ? "Asking…" : "Ask"}</button>
+      <h3>{def.title}</h3>
+      <p className="small muted">{def.example} The answer comes back with links to where it was found, usually within a few minutes.</p>
+      <textarea rows={def.field === "items" ? 4 : 2} value={q} onChange={(e) => { setQ(e.target.value); setSent(false); }} placeholder={def.placeholder} aria-label={def.title} />
+      <button className="primary" disabled={a.busy || q.trim().length < 3} onClick={() => a.run(async () => {
+        await post(`/businesses/${id}/cos/jobs`, { kind: def.kind, brief: { [def.field]: q.trim(), ...(def.role ? { role: def.role } : {}) } }); setQ(""); setSent(true); onDone();
+      })}>{a.busy ? "Sending…" : "Ask"}</button>
       {sent && <p className="note good small" role="status">On it. The answer will appear here in a few minutes.</p>}
       <ErrorNote message={a.error} />
     </div>
