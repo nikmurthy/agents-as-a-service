@@ -30,6 +30,7 @@ import { feed, trail } from "./feed.js";
 import { weekNumbers } from "../workflows/weekly-summary.js";
 import { ownerReport, platformReport } from "../reports.js";
 import { createTestBusiness } from "../test-business.js";
+import { forgetSeoCache, seoOverrides, sitePages } from "../seo.js";
 import { FEATURES, featureModes, featuresFor, setFeatureMode, type FeatureId } from "../features.js";
 import { linkReferral, markPaying, referralEnquiries, referralSummary, rewardDue } from "../referrals.js";
 import { accountingConnectLink } from "../accounting.js";
@@ -1304,6 +1305,46 @@ admin.put("/platform/features/:feature", async (c) => {
   const { mode } = await parse(c, z.object({ mode: z.enum(["testing", "everyone"]) }));
   await setFeatureMode(id, mode, email);
   return c.json({ ok: true });
+});
+
+// ---------------------------------------------------------------- website SEO (platform admin): changes go live within a minute
+const WEB_ROOT = "./apps/web/out";
+const seoText = (max: number) => z.string().trim().max(max).optional().transform((v) => v || undefined);
+const seoFields = z.object({
+  title: seoText(70), description: seoText(200), shareTitle: seoText(100), shareDescription: seoText(300),
+  shareImage: z.string().uuid().optional(), shareImageAlt: seoText(200),
+});
+
+admin.get("/platform/seo", async (c) => {
+  requireAdmin(c);
+  const [pages, overrides] = await Promise.all([sitePages(WEB_ROOT), seoOverrides()]);
+  return c.json({ pages, overrides, imageBase: "/site-images/" });
+});
+
+admin.put("/platform/seo", async (c) => {
+  const { email } = requireAdmin(c);
+  const b = await parse(c, z.object({ path: z.string().max(300), fields: seoFields }));
+  if (b.path !== "*" && !(await sitePages(WEB_ROOT)).some((p) => p.path === b.path)) throw new HTTPException(400, { message: "There's no page at that address" });
+  const fields = Object.fromEntries(Object.entries(b.fields).filter(([, v]) => v));
+  await withAdmin(async (db) => {
+    await db.query(
+      `insert into platform_settings (key, value, updated_by) values ('seo', jsonb_build_object($1::text, $2::jsonb), $3)
+       on conflict (key) do update set value = case when $2::jsonb = '{}'::jsonb then platform_settings.value - $1::text
+         else platform_settings.value || jsonb_build_object($1::text, $2::jsonb) end, updated_by = $3, updated_at = now()`,
+      [b.path, JSON.stringify(fields), `admin:${email}`]);
+    await audit(db, { tenantId: null, actor: `admin:${email}`, action: "platform.seo_changed", entity: "page", entityId: b.path, detail: { fields: Object.keys(fields) } });
+  });
+  forgetSeoCache();
+  return c.json({ ok: true });
+});
+
+admin.post("/platform/seo/images", async (c) => {
+  const { email } = requireAdmin(c);
+  const { data } = await parse(c, z.object({ data: z.string().max(2_000_000).regex(/^[A-Za-z0-9+/=]+$/) }));
+  const bytes = Buffer.from(data, "base64");
+  if (bytes.length > 1_500_000 || bytes[0] !== 0xff || bytes[1] !== 0xd8 || bytes[2] !== 0xff) throw new HTTPException(400, { message: "That picture needs to be a JPEG under 1.5 MB" });
+  const row = await withAdmin((db) => one<{ id: string }>(db, "insert into site_images (content_type, data, created_by) values ('image/jpeg', $1, $2) returning id", [bytes, `admin:${email}`]));
+  return c.json({ id: row!.id }, 201);
 });
 
 // ---------------------------------------------------------------- referrals

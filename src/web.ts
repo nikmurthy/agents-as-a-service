@@ -1,8 +1,9 @@
 import { Hono } from "hono";
 import { readFile, stat } from "node:fs/promises";
-import { extname, join, normalize, resolve, sep } from "node:path";
+import { extname, join, normalize, relative, resolve, sep } from "node:path";
 import { one, withAdmin } from "./db.js";
 import { recordReferral } from "./referrals.js";
+import { applySeo, effective, pageOf, seoOverrides } from "./seo.js";
 
 /**
  * The HeyWorkBot website (apps/web, built to plain files by `npm run web:build`), served at the root: heyworkbot.com/
@@ -36,6 +37,17 @@ export function webSite(root: string) {
     return c.json(key && /^phc_[A-Za-z0-9]+$/.test(key) ? { posthogKey: key } : {});
   });
 
+  // Link-preview pictures uploaded on the Website SEO page.
+  site.get("/site-images/:file{[0-9a-f-]{36}\\.jpg}", async (c) => {
+    const id = c.req.param("file").slice(0, 36);
+    const img = await withAdmin((db) => one<{ data: Buffer }>(db, "select data from site_images where id = $1", [id])).catch(() => undefined);
+    if (!img) return c.notFound();
+    c.header("Content-Type", "image/jpeg");
+    c.header("X-Content-Type-Options", "nosniff");
+    c.header("Cache-Control", "public, max-age=31536000, immutable");   // a new picture gets a new id
+    return c.body(new Uint8Array(img.data));
+  });
+
   site.get("*", async (c, next) => {
     let path: string;
     try { path = decodeURIComponent(c.req.path); } catch { return next(); }
@@ -52,7 +64,14 @@ export function webSite(root: string) {
     c.header("Referrer-Policy", "strict-origin-when-cross-origin");
     c.header("X-Frame-Options", "DENY");
     c.header("Content-Type", IMAGES.has(path) ? "image/png" : TYPES[extname(found)] ?? "application/octet-stream");
-    c.header("Cache-Control", path.startsWith("/_next/static/") ? "public, max-age=31536000, immutable" : "public, max-age=300");
+    const kind = found.endsWith(".html") ? "html" : found.endsWith(".txt") ? "txt" : undefined;
+    // Pages and their data change when the team edits SEO settings, so browsers only keep them for a minute.
+    c.header("Cache-Control", path.startsWith("/_next/static/") ? "public, max-age=31536000, immutable" : kind ? "public, max-age=60" : "public, max-age=300");
+    const page = kind && pageOf(relative(base, found));
+    if (page) {
+      const f = effective(await seoOverrides(), page);
+      if (Object.values(f).some(Boolean)) return c.body(applySeo(await readFile(found, "utf8"), kind!, f));
+    }
     return c.body(await readFile(found));
   });
 
