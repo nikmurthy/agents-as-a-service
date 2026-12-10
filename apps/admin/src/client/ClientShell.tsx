@@ -28,13 +28,13 @@ export function ClientShell({ me }: { me: Me }) {
     ["reports", "Reports", "sort"], ["audit", "Audit", "list"], ["setup", "Set-up", "gear"]];
   // Set-up covers the pages it links to, so it stays lit on them.
   const setupPages = /\/(setup|goals|settings|flows|canvas|connections|people|data)(\/|$)/.test(pathname);
-  // First visit to a business's Inbox: show the tour once (after the page has drawn).
+  // First visit to a business's Inbox: show the tour once per person (after the page has drawn).
   const onHome = !!id && pathname.replace(/\/$/, "") === `/b/${id}`;
   useEffect(() => {
-    if (!onHome || !biz.data || tourSeen(me.email)) return;
+    if (!onHome || !biz.data || me.tourSeen || tourSeen(me.email)) return;
     const t = setTimeout(() => startTour(me.email), 700);
     return () => clearTimeout(t);
-  }, [onHome, !!biz.data, me.email]);
+  }, [onHome, !!biz.data, me.email, me.tourSeen]);
   const lit = (to: string) => ({ isActive }: { isActive: boolean }) =>
     (to === "setup" ? isActive || setupPages : to === "" ? isActive || /\/inbox(\/|$)/.test(pathname) : isActive) ? "active" : "";
   return (

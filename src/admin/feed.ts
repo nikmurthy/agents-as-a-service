@@ -187,6 +187,10 @@ export function describe(r: any, tz: string): FeedItem | undefined {
       return item("assistant", `Gave you the wording for ${name}, to send yourself by ${by}.`, "This route can't be sent automatically.");
     case "reply.failed":
       return item("assistant", `Couldn't send the ${kind} to ${name}. You were sent the wording to send yourself.`);
+    case "reply.retry":
+      return item("you", `${you} asked WorkBot to try sending the ${kind} to ${name} again.`);
+    case "reply.failed_dismissed":
+      return item("you", `${you} put away the ${kind} to ${name} that didn't send.`, "Marked as dealt with another way.");
     case "review.drafted":
       return item("assistant", `Your marketing assistant suggested a reply to ${r.detail?.stars ? `a ${r.detail.stars}-star` : "a"} Google review.`, r.detail?.forYou ? "This one needs your eye before it's posted." : undefined);
     case "google_business.connected":
