@@ -6,7 +6,6 @@ export function Footer() {
         <a href="/for" className="text-muted">Who it&apos;s for</a>
         <a href="/ai-cheat-sheet" className="text-muted">Free AI cheat sheet</a>
         <a href="/our-story" className="text-muted">Our story</a>
-        <a href="/pricing" className="text-muted">Pricing</a>
         <a href="/faq" className="text-muted">Questions</a>
         <a href="/blog" className="text-muted">Guides</a>
         <a href="/privacy" className="text-muted">Privacy</a>

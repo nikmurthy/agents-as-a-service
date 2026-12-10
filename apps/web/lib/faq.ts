@@ -100,8 +100,8 @@ export const FAQ: FaqGroup[] = [
       {
         q: "How much does HeyWorkBot cost?",
         a: [
-          "Two plans, both plus VAT: Starter is £49 a month for up to 40 enquiries, and Busy is £99 a month for up to 100 enquiries. Extra enquiries are £1 each. There's a 2-week free trial first, up to 20 enquiries, with no card needed. The 2 weeks start once you're set up.",
-          "Everything is included: the AI, your channels and the audit trail. You don't need your own AI account. See heyworkbot.com/pricing.",
+          "Trial for 2 weeks for free, up to 20 enquiries, with no card needed. The 2 weeks start once you're set up, and we'll talk you through the plans before the trial ends.",
+          "Everything is included: the AI, your channels and the audit trail. You don't need your own AI account.",
         ],
       },
       {

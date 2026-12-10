@@ -2,9 +2,14 @@
 // (or an AI assistant asked the same question) gets a straight answer first. No invented statistics, quotes or
 // customer stories. Keep anything about HeyWorkBot true to the product; prices are set by the owner.
 
+import { TRADES_POSTS } from "./posts-trades";
+import { SERVICES_POSTS } from "./posts-services";
+
 export type Block =
   | { p: string }
   | { h2: string }
+  | { h3: string }
+  | { faq: { q: string; a: string }[] }   // rendered as "Questions people ask", with FAQPage structured data
   | { list: string[] }
   | { steps: { title: string; body: string }[] }
   | { note: string };
@@ -14,12 +19,16 @@ export interface Post {
   title: string;
   description: string;        // one or two sentences: the answer in brief
   published: string;          // YYYY-MM-DD
+  updated?: string;           // YYYY-MM-DD, when the guide was last changed
   readMinutes: number;
   keyPoints: string[];
   body: Block[];
+  sources?: { label: string; url: string }[];   // pages the figures in the guide come from
 }
 
 export const POSTS: Post[] = [
+  ...TRADES_POSTS,
+  ...SERVICES_POSTS,
   {
     slug: "ai-for-tradespeople-uk",
     title: "AI for tradespeople: what it can (and shouldn't) do for a UK trade business",
@@ -182,18 +191,20 @@ export const POSTS: Post[] = [
       { h2: "6. Hand the routine replies to an assistant" },
       { p: "Once your answers, prices and rules are written down, routine replies don't need you to type them. A human or AI assistant can draft them in your style, and you check and send. The safe way to do this is to keep approval in your hands at first, and only let replies go automatically once you've seen enough of them to trust them." },
       { h2: "How HeyWorkBot helps" },
-      { p: "HeyWorkBot reads enquiries from email, WhatsApp, your website and lead sites, writes a reply in your tone from your prices and rules, and waits for your OK. It can offer real free times from your calendar and chase quotes that go quiet. Complaints and anything unusual come straight to you. Plans start at £49 a month plus VAT, and there's a 2-week free trial." },
+      { p: "HeyWorkBot reads enquiries from email, WhatsApp, your website and lead sites, writes a reply in your tone from your prices and rules, and waits for your OK. It can offer real free times from your calendar and chase quotes that go quiet. Complaints and anything unusual come straight to you. Try it for 2 weeks for free." },
     ],
   },
   {
     slug: "ai-receptionist-vs-chatbot-vs-virtual-assistant",
     title: "AI receptionist, chatbot or virtual assistant: which does a sole trader need?",
     description:
-      "The differences between a website chatbot, a virtual assistant and an AI front office, what each costs and suits, and the questions to ask before you choose one for a small UK business.",
+      "The differences between a website chatbot, a phone answering service, a virtual assistant and an AI front office, what each suits, and the questions to ask before you choose one for a small UK business.",
     published: "2026-12-07",
-    readMinutes: 5,
+    updated: "2026-12-10",
+    readMinutes: 7,
     keyPoints: [
       "A website chatbot answers visitors on your site, usually from a script. It doesn't see your WhatsApp or email.",
+      "A phone answering service picks up your calls, but usually not your messages, and doesn't know your prices or how you talk.",
       "A human virtual assistant can handle anything, but costs more per hour and isn't there evenings and weekends unless you pay for it.",
       "An AI front office works across your channels, writes in your voice and checks your diary, with you approving replies.",
       "Whatever you choose, check: which channels it covers, whether you approve replies, where data is stored, and what it does with complaints.",
@@ -203,6 +214,9 @@ export const POSTS: Post[] = [
       { h2: "Website chatbot" },
       { p: "A box on your website that answers visitors' questions, usually from a set of rules or your FAQ page, and sometimes collects their details." },
       { list: ["Good for: busy websites where the same questions come up and visitors want an instant answer.", "Limits: only works on your site; can't see messages on WhatsApp, email or Checkatrade; often can't check your real availability; can feel robotic."] },
+      { h2: "Phone answering service" },
+      { p: "A team of people who answer your business calls in your name, take details and pass them on, or book appointments into your diary if you give them access." },
+      { list: ["Good for: businesses where most customers still ring, and calls that need a person straight away.", "Limits: usually covers calls only, not WhatsApp, email or lead sites; the person answering doesn't know your prices, regulars or way of talking; you still have to reply to the details they pass on."] },
       { h2: "Virtual assistant (a person)" },
       { p: "A freelance assistant who works remotely, often paid by the hour, answering messages and managing your diary." },
       { list: ["Good for: complicated, varied admin and anything that needs a human judgement call.", "Limits: hourly costs add up; cover outside their hours costs extra; they need training in how you talk and price; handing over logins needs care."] },
@@ -218,8 +232,17 @@ export const POSTS: Post[] = [
         { title: "Can I see what it did?", body: "A record of every step (what arrived, what was sent, who approved it) protects you if a customer disputes something." },
         { title: "What does it really cost?", body: "Check what's included: AI usage, channels, extra messages, and whether you need your own AI account." },
       ] },
+      { h2: "Which one suits you?" },
+      { p: "Look at where last month's enquiries came from. If most were phone calls, an answering service or simply better call back slots may be enough. If most were messages across WhatsApp, email, your website and lead sites, an AI front office covers more of them for less. If your admin is varied and needs judgement, a virtual assistant for a few hours a week may be worth it. Many small businesses combine two: for example, a booking page for simple appointments and an assistant for everything else." },
       { h2: "Where HeyWorkBot fits" },
-      { p: "HeyWorkBot is an AI front office for sole traders and small teams. It covers email, WhatsApp, website forms, lead sites and social messages; you approve replies; complaints come to you; data is stored in London; and every step is in an audit trail you can export. Starter is £49 a month plus VAT for up to 40 enquiries." },
+      { p: "HeyWorkBot is an AI front office for sole traders and small teams. It covers email, WhatsApp, website forms, lead sites and social messages; you approve replies; complaints come to you; data is stored in London; and every step is in an audit trail you can export. It doesn't answer phone calls yet: when a reply should be a call, it tells you who to ring and what to say." },
+      { p: "Trial for 2 weeks for free." },
+      { faq: [
+        { q: "What's the difference between an AI receptionist and a virtual assistant?", a: "An AI receptionist or front office is software that answers enquiries in writing, at any time, from your prices and rules. A virtual assistant is a person, usually paid by the hour, who can handle more varied admin but isn't available around the clock unless you pay for it." },
+        { q: "How much does a virtual receptionist cost in the UK?", a: "Prices vary a lot by type. Answering services usually charge per month or per call, virtual assistants per hour, and AI tools a monthly fee. Compare what each one covers, especially which channels, rather than the headline price." },
+        { q: "Can AI answer phone calls for my business?", a: "Some AI tools answer calls, and others work in writing across messages and email. Check which channels matter most to your customers before you choose." },
+        { q: "Can I try before committing?", a: "Look for a free trial with no card needed, so you can see real replies to your own enquiries before you pay anything." },
+      ] },
     ],
   },
   {
