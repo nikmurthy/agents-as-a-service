@@ -32,7 +32,7 @@ export const taskList: TaskList = {
 
   // ---- scheduled (see crontab in worker.ts)
   /** Chief of staff: queue the jobs that are due (morning briefs at 06:00, weekly jobs on Mondays). */
-  /** Website sign-ups: the welcome emails that are due (also queued straight after someone confirms their email). */
+  /** Website sign-ups: the welcome emails that are due (also queued straight after someone signs up). */
   welcome_emails: async () => { await sendDueWelcomes(); },
   cos_due: async () => {
     for (const j of await dueCosJobs()) await enqueue("cos_run", j, { jobKey: `cos:${j.jobId}`, maxAttempts: 1 });

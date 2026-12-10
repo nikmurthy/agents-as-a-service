@@ -71,8 +71,10 @@ export const env = {
   get supabaseAnonKey() { return opt("SUPABASE_ANON_KEY"); },
   get supabaseJwtSecret() { return opt("SUPABASE_JWT_SECRET"); },
 
-  /** Website sign-ups: codes and welcome emails from hello@heyworkbot.com (Resend). Unset = sign-ups are saved without a code, as before. */
+  /** Website sign-ups: welcome emails from hello@heyworkbot.com (Resend). Unset = sign-ups are saved and get no emails. */
   get emailReady() { return !!opt("RESEND_API_KEY").trim(); },
+  /** Website sign-up forms must pass the human check (Cloudflare Turnstile). Unset = no check, as before. */
+  get humanCheckReady() { return !!opt("TURNSTILE_SECRET_KEY").trim(); },
   /** The public website, for links in emails (unsubscribe). */
   get siteUrl() { return opt("SITE_URL", "https://heyworkbot.com").replace(/\/$/, ""); },
 

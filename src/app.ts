@@ -17,7 +17,7 @@ import { ACCOUNTING_NAMES } from "./integrations/accounting.js";
 import { whatsappConnectLink } from "./whatsapp-link.js";
 import { admin } from "./admin/routes.js";
 import { adminApp } from "./admin/static.js";
-import { joinWaitlist, tooMany, unsubscribe, verifyWaitlist, webSite } from "./web.js";
+import { joinWaitlist, tooMany, unsubscribe, webSite } from "./web.js";
 
 export const app = new Hono();
 
@@ -33,19 +33,10 @@ app.post("/waitlist", async (c) => {
   const body = await c.req.json().catch(() => null);
   if (!body || typeof body !== "object") return c.json({ ok: false, reason: "invalid" }, 400);
   if ((body as any).company) return c.json({ ok: true }); // the hidden field only bots fill in
-  const r = await joinWaitlist(body as Record<string, unknown>);
+  const r = await joinWaitlist(body as Record<string, unknown>, ip || undefined);
   if (r === "invalid") return c.json({ ok: false, reason: "invalid" }, 400);
-  if (r === "error") return c.json({ ok: false, reason: "error" }, 503);
-  // check: a 6-digit code is on its way (the same answer whether or not they were already on the list).
-  return c.json(r === "check_email" ? { ok: true, check: true } : { ok: true });
-});
-app.post("/waitlist/verify", async (c) => {
-  const ip = c.req.header("fly-client-ip") ?? (c.req.header("x-forwarded-for") ?? "").split(",")[0].trim();
-  if (tooMany(`verify:${ip || "unknown"}`, Date.now(), 10)) return c.json({ ok: false, reason: "busy" }, 429);
-  const body = await c.req.json().catch(() => null);
-  if (!body || typeof body !== "object") return c.json({ ok: false, reason: "wrong" }, 400);
-  const r = await verifyWaitlist(body as Record<string, unknown>);
-  return r === "verified" ? c.json({ ok: true }) : c.json({ ok: false, reason: "wrong" }, 400);
+  if (r === "not_human") return c.json({ ok: false, reason: "human" }, 400);
+  return c.json({ ok: true });
 });
 // The unsubscribe link in welcome emails. Opening it only shows a button, so link checkers in mail apps can't
 // unsubscribe anyone by visiting it; mail apps' own one-click unsubscribe (RFC 8058) posts here directly.
