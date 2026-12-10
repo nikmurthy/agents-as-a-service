@@ -1197,8 +1197,10 @@ admin.get("/agents", async (c) => {
 // Platform-wide, not tenant data, so it's read through withAdmin. Only the team sees it; emails are never logged.
 admin.get("/platform/signups", async (c) => {
   requireAdmin(c);
-  const rows = await withAdmin((db) => many<{ email: string; utm_source: string | null; utm_medium: string | null; utm_campaign: string | null; created_at: string; referred_by: string | null }>(db,
-    `select w.email, w.utm_source, w.utm_medium, w.utm_campaign, w.created_at, t.name as referred_by
+  const rows = await withAdmin((db) => many<{ email: string; utm_source: string | null; utm_medium: string | null; utm_campaign: string | null; created_at: string; referred_by: string | null;
+      verify_required: boolean; verified_at: string | null; welcome_step: number; unsubscribed_at: string | null }>(db,
+    `select w.email, w.utm_source, w.utm_medium, w.utm_campaign, w.created_at, t.name as referred_by,
+            w.verify_required, w.verified_at, w.welcome_step, w.unsubscribed_at
      from waitlist w left join referrals r on r.waitlist_id = w.id left join tenants t on t.id = r.tenant_id order by w.created_at desc limit 500`));
   const linked = new Set((await withAdmin((db) => many<{ email: string }>(db, "select distinct lower(email) as email from tenant_members where email is not null"))).map((r) => r.email));
   return c.json({ signups: rows.map((r) => ({ ...r, hasBusiness: linked.has(r.email) })) });
@@ -1398,7 +1400,7 @@ admin.put("/platform/integrations/:integration", async (c) => {
 
 admin.post("/platform/test/:service", async (c) => {
   const { email } = requireAdmin(c);
-  const service = z.enum(["claude", "google", "whatsapp", "whatsapp_signup", "jobber", "microsoft"]).parse(c.req.param("service"));
+  const service = z.enum(["claude", "google", "whatsapp", "whatsapp_signup", "jobber", "microsoft", "email"]).parse(c.req.param("service"));
   const result = await testService(service);
   await withAdmin((db) => audit(db, { tenantId: null, actor: `admin:${email}`, action: "platform.key_tested", entity: "service", entityId: service, detail: { ok: result.ok } }));
   return c.json(result);

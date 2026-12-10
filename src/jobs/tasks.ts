@@ -12,6 +12,7 @@ import { enqueue } from "./queue.js";
 import { pushLead } from "../lead-push.js";
 import { dueCosJobs, runCosJob } from "../workflows/chief-of-staff.js";
 import { BookingSystemError } from "../integrations/booking.js";
+import { sendDueWelcomes } from "../web.js";
 
 export const taskList: TaskList = {
   process_inbound: async (p: any) => answerEnquiry(p.tenantId, p.messageId),
@@ -31,6 +32,8 @@ export const taskList: TaskList = {
 
   // ---- scheduled (see crontab in worker.ts)
   /** Chief of staff: queue the jobs that are due (morning briefs at 06:00, weekly jobs on Mondays). */
+  /** Website sign-ups: the welcome emails that are due (also queued straight after someone confirms their email). */
+  welcome_emails: async () => { await sendDueWelcomes(); },
   cos_due: async () => {
     for (const j of await dueCosJobs()) await enqueue("cos_run", j, { jobKey: `cos:${j.jobId}`, maxAttempts: 1 });
   },
@@ -95,4 +98,5 @@ export const crontab = [
   "0 9 * * * chase_quotes",
   "0 10 * * * ask_feedback",
   "*/15 * * * * cos_due",
+  "*/5 * * * * welcome_emails",
 ].join("\n");

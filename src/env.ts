@@ -71,5 +71,10 @@ export const env = {
   get supabaseAnonKey() { return opt("SUPABASE_ANON_KEY"); },
   get supabaseJwtSecret() { return opt("SUPABASE_JWT_SECRET"); },
 
+  /** Website sign-ups: codes and welcome emails from hello@heyworkbot.com (Resend). Unset = sign-ups are saved without a code, as before. */
+  get emailReady() { return !!opt("RESEND_API_KEY").trim(); },
+  /** The public website, for links in emails (unsubscribe). */
+  get siteUrl() { return opt("SITE_URL", "https://heyworkbot.com").replace(/\/$/, ""); },
+
   get holdHours() { return Number(opt("HOLD_HOURS", "48")); },
 };

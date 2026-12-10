@@ -16,9 +16,9 @@ export function CheatSheetForm() {
     const form = new FormData(e.currentTarget);
     if (form.get("company")) { setState("done"); return; } // the hidden field only bots fill in
     setState("sending");
-    const r = await joinWaitlist(String(form.get("email") ?? ""));
-    setState(r === "joined" ? "done" : r);
-    if (r === "joined") track("cheat_sheet_requested"); // counts requests; never the email
+    const r = await joinWaitlist(String(form.get("email") ?? ""), "cheat_sheet");
+    setState(r === "joined" || r === "check" ? "done" : r);
+    if (r === "joined" || r === "check") track("cheat_sheet_requested"); // counts requests; never the email
   }
 
   if (state === "done") {

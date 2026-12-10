@@ -48,10 +48,12 @@ export async function platformReport(weeks: number, now = new Date()) {
     const statuses = await many<{ status: string; n: number }>(db, "select status, count(*)::int as n from tenants where not is_test group by 1");
     const signups = await one<any>(db,
       `select count(*)::int as total, count(*) filter (where created_at > $2::timestamptz - interval '7 days')::int as last_week,
-              count(*) filter (where created_at > $1)::int as in_period from waitlist`, [since, now]);
+              count(*) filter (where created_at > $1)::int as in_period from waitlist
+       where not verify_required or verified_at is not null`  /* unconfirmed emails don't count */, [since, now]);
     const perWeek = await many<{ week: string; signups: number; enquiries: number }>(db,
       `select to_char(w, 'YYYY-MM-DD') as week,
-              (select count(*)::int from waitlist s where s.created_at >= w and s.created_at < w + interval '7 days') as signups,
+              (select count(*)::int from waitlist s where s.created_at >= w and s.created_at < w + interval '7 days'
+                 and (not s.verify_required or s.verified_at is not null)) as signups,
               (select count(*)::int from conversations c where c.created_at >= w and c.created_at < w + interval '7 days') as enquiries
        from generate_series(date_trunc('week', $1::timestamptz), date_trunc('week', $2::timestamptz), interval '7 days') w order by w`, [since, now]);
     const businesses = await many<any>(db,

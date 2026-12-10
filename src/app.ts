@@ -17,7 +17,7 @@ import { ACCOUNTING_NAMES } from "./integrations/accounting.js";
 import { whatsappConnectLink } from "./whatsapp-link.js";
 import { admin } from "./admin/routes.js";
 import { adminApp } from "./admin/static.js";
-import { joinWaitlist, tooMany, webSite } from "./web.js";
+import { joinWaitlist, tooMany, unsubscribe, verifyWaitlist, webSite } from "./web.js";
 
 export const app = new Hono();
 
@@ -34,7 +34,36 @@ app.post("/waitlist", async (c) => {
   if (!body || typeof body !== "object") return c.json({ ok: false, reason: "invalid" }, 400);
   if ((body as any).company) return c.json({ ok: true }); // the hidden field only bots fill in
   const r = await joinWaitlist(body as Record<string, unknown>);
-  return r === "joined" ? c.json({ ok: true }) : c.json({ ok: false, reason: "invalid" }, 400);
+  if (r === "invalid") return c.json({ ok: false, reason: "invalid" }, 400);
+  if (r === "error") return c.json({ ok: false, reason: "error" }, 503);
+  // check: a 6-digit code is on its way (the same answer whether or not they were already on the list).
+  return c.json(r === "check_email" ? { ok: true, check: true } : { ok: true });
+});
+app.post("/waitlist/verify", async (c) => {
+  const ip = c.req.header("fly-client-ip") ?? (c.req.header("x-forwarded-for") ?? "").split(",")[0].trim();
+  if (tooMany(`verify:${ip || "unknown"}`, Date.now(), 10)) return c.json({ ok: false, reason: "busy" }, 429);
+  const body = await c.req.json().catch(() => null);
+  if (!body || typeof body !== "object") return c.json({ ok: false, reason: "wrong" }, 400);
+  const r = await verifyWaitlist(body as Record<string, unknown>);
+  return r === "verified" ? c.json({ ok: true }) : c.json({ ok: false, reason: "wrong" }, 400);
+});
+// The unsubscribe link in welcome emails. Opening it only shows a button, so link checkers in mail apps can't
+// unsubscribe anyone by visiting it; mail apps' own one-click unsubscribe (RFC 8058) posts here directly.
+const unsubPage = (msg: string, token?: string) => `<!doctype html><html lang="en-GB"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>Unsubscribe · HeyWorkBot</title>
+<body style="margin:0;background:#F4F6F3;font-family:Inter,system-ui,sans-serif;color:#3E4C48"><main style="max-width:32rem;margin:4rem auto;padding:0 1.25rem;line-height:1.55">
+<p style="font-size:22px;font-weight:700;letter-spacing:-0.03em;margin:0 0 1.5rem"><span style="color:#0F2A24">HeyWork</span><span style="color:#1F7A5C">Bot</span></p>
+<p style="font-size:17px">${msg}</p>${token ? `<form method="post"><input type="hidden" name="t" value="${token.replace(/"/g, "&quot;")}"><button style="height:48px;padding:0 20px;border:0;border-radius:10px;background:#1F7A5C;color:#fff;font-size:16px;font-weight:600;cursor:pointer">Unsubscribe</button></form>` : ""}
+</main></body></html>`;
+app.get("/waitlist/unsubscribe", (c) => {
+  const t = c.req.query("t") ?? "";
+  c.header("Referrer-Policy", "no-referrer");
+  return c.html(unsubPage("Stop getting HeyWorkBot welcome emails? Your free trial sign-up stays in place, and you can still reply to us any time.", t));
+});
+app.post("/waitlist/unsubscribe", async (c) => {
+  const form = await c.req.parseBody().catch(() => ({} as Record<string, unknown>));
+  const t = c.req.query("t") ?? (typeof form.t === "string" ? form.t : "");
+  const ok = await unsubscribe(t);
+  return c.html(unsubPage(ok ? "Done. You won't get any more welcome emails from us." : "That link doesn't look right. Reply to any of our emails and we'll take you off by hand."), ok ? 200 : 400);
 });
 app.route("/", adminApp);
 
