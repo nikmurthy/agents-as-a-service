@@ -723,3 +723,21 @@ test("the client panel is served at /app with the same headers and sign-in setti
   assert.equal(go.status, 302);
   assert.equal(go.headers.get("location"), "/app/");
 });
+
+test("website SEO settings: only the team can change them; pictures must be JPEGs", async () => {
+  assert.equal((await api("ownerA", "GET", "/platform/seo")).status, 403);
+  assert.equal((await api("ownerA", "PUT", "/platform/seo", { path: "*", fields: { shareTitle: "x" } })).status, 403);
+  assert.equal((await api("admin", "PUT", "/platform/seo", { path: "/no-such-page", fields: { title: "x" } })).status, 400);
+  assert.equal((await api("admin", "PUT", "/platform/seo", { path: "*", fields: { title: "x".repeat(71) } })).status, 400);
+  assert.equal((await api("admin", "POST", "/platform/seo/images", { data: Buffer.from("not a picture").toString("base64") })).status, 400);
+  const img = await api("admin", "POST", "/platform/seo/images", { data: Buffer.from([0xff, 0xd8, 0xff, 0xe0, 1, 2, 3]).toString("base64") });
+  assert.equal(img.status, 201);
+  assert.equal((await api("admin", "PUT", "/platform/seo", { path: "*", fields: { shareTitle: "HeyWorkBot", shareImage: img.json.id } })).status, 200);
+  let s = await api("admin", "GET", "/platform/seo");
+  assert.deepEqual(s.json.overrides["*"], { shareTitle: "HeyWorkBot", shareImage: img.json.id });
+  const pic = await app.request(`/site-images/${img.json.id}.jpg`);
+  assert.equal(pic.status, 200); assert.equal(pic.headers.get("content-type"), "image/jpeg");
+  assert.equal((await api("admin", "PUT", "/platform/seo", { path: "*", fields: {} })).status, 200);
+  s = await api("admin", "GET", "/platform/seo");
+  assert.equal(s.json.overrides["*"], undefined, "clearing every field goes back to the original");
+});

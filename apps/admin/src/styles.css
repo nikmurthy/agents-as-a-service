@@ -461,3 +461,22 @@ details.card[open] > summary { margin-bottom: .75rem; }
 .cv-panel h2 { margin: 0; font-size: 1.1rem; }
 .cv-board .react-flow__controls button { padding: 0; min-height: 0; width: 26px; height: 26px; border-radius: 0; border: 0; border-bottom: 1px solid #E1E6E2; background: #fff; }
 .cv-board .react-flow__controls { border-radius: 8px; overflow: hidden; border: 1px solid #E1E6E2; box-shadow: none; }
+
+/* Website SEO */
+.row-head { display: flex; justify-content: space-between; align-items: center; gap: 1rem; }
+.small.warn { color: var(--warn); }
+.seo-row { background: #fff; border: 1px solid var(--line, #E1E6E2); border-radius: 12px; margin-bottom: .5rem; }
+.seo-head { all: unset; box-sizing: border-box; cursor: pointer; display: flex; justify-content: space-between; align-items: center; gap: 1rem; width: 100%; padding: .85rem 1rem; }
+.seo-head:focus-visible { outline: 2px solid var(--brand); outline-offset: -2px; border-radius: 12px; }
+.seo-edit { padding: 0 1rem 1rem; max-width: 640px; }
+.card .seo-edit { padding: 1rem 0 0; }
+.seo-edit h3 { font-size: 1rem; margin: 1rem 0 .5rem; }
+.serp { display: flex; flex-direction: column; gap: .15rem; padding: .85rem 1rem; border: 1px solid #E1E6E2; border-radius: 10px; background: #fff; font-family: Arial, sans-serif; margin-bottom: .5rem; }
+.serp-url { font-size: .8rem; color: #3E4C48; }
+.serp-title { font-size: 1.15rem; color: #1a0dab; }
+.serp-desc { font-size: .85rem; color: #4d5156; line-height: 1.4; }
+.share-card { display: flex; flex-direction: column; border: 1px solid #E1E6E2; border-radius: 10px; overflow: hidden; max-width: 420px; background: #F4F6F3; margin: .25rem 0 1rem; }
+.share-card img { width: 100%; aspect-ratio: 1200 / 630; object-fit: cover; display: block; }
+.share-card div { display: flex; flex-direction: column; gap: .2rem; padding: .65rem .8rem; }
+.file-button { display: inline-flex; align-items: center; padding: .5rem .9rem; border: 1px solid #D5DBD7; border-radius: 8px; background: #fff; cursor: pointer; font-weight: 500; }
+.file-button:focus-within { outline: 2px solid var(--brand); outline-offset: 1px; }

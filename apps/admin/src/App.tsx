@@ -24,6 +24,7 @@ import { Canvas } from "./client/Canvas";
 import { ChiefOfStaff, CosReport } from "./client/ChiefOfStaff";
 import { Refer } from "./client/Refer";
 import { Referrals, Testing } from "./pages/Testing";
+import { Seo } from "./pages/Seo";
 import { WorkforceMap } from "./pages/Map";
 import { panel, panelUrl } from "./panel";
 import { ClientShell } from "./client/ClientShell";
@@ -151,6 +152,7 @@ function Signed() {
           <Route path="ai-models" element={<Navigate to="/agents" replace />} />
           <Route path="signups" element={<Signups />} />
           <Route path="testing" element={<Testing />} />
+          <Route path="seo" element={<Seo />} />
           <Route path="referrals" element={<Referrals />} />
           <Route path="reports" element={<TeamReports />} />
           <Route path="map" element={<WorkforceMap />} />
@@ -223,6 +225,7 @@ function Shell({ me }: { me: Me }) {
             <NavLink to="/signups"><Icon name="people" size={20} />Sign-ups</NavLink>
             <NavLink to="/referrals"><Icon name="star" size={20} />Referrals</NavLink>
             <NavLink to="/testing"><Icon name="play" size={20} />Try new things</NavLink>
+            <NavLink to="/seo"><Icon name="search" size={20} />Website SEO</NavLink>
             <NavLink to="/reports"><Icon name="sort" size={20} />Reports</NavLink>
             <NavLink to="/map"><Icon name="map" size={20} />Map</NavLink>
             <NavLink to="/agents"><Icon name="bot" size={20} />Agents and AI</NavLink>
