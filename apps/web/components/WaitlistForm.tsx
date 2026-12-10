@@ -3,12 +3,14 @@
 import { useEffect, useId, useRef, useState } from "react";
 import { joinWaitlist, readRef, readUtm } from "@/lib/waitlist";
 import { track } from "@/lib/analytics";
+import { useHumanCheck } from "@/lib/human-check";
 
 type State = { kind: "idle" } | { kind: "sending" } | { kind: "joined" } | { kind: "problem"; message: string };
 
 const PROBLEMS = {
   invalid: "That email address doesn't look quite right. Could you check it?",
   error: "Sorry, that didn't go through. Please try again in a moment.",
+  human: "We couldn't check you're a person. Please tick the box below, or refresh the page and try again.",
 };
 
 const SHARE_TEXT = "Thought of you: HeyWorkBot answers customer enquiries the way you would, and checks in with you on anything tricky. There's a 2-week free trial:";
@@ -56,6 +58,7 @@ export function WaitlistForm({ tone, id }: { tone: "light" | "dark"; id?: string
   const noteId = useId();
   const thanks = useRef<HTMLDivElement>(null);
   const dark = tone === "dark";
+  const check = useHumanCheck(tone);
 
   useEffect(() => { if (state.kind === "joined") thanks.current?.focus(); }, [state.kind]);
   // Remember a referral code or campaign tags from the link they arrived on, in case they look around first.
@@ -66,7 +69,8 @@ export function WaitlistForm({ tone, id }: { tone: "light" | "dark"; id?: string
     const form = new FormData(e.currentTarget);
     if (form.get("company")) { setState({ kind: "joined" }); return; } // the hidden field only bots fill in
     setState({ kind: "sending" });
-    const r = await joinWaitlist(String(form.get("email") ?? ""));
+    const r = await joinWaitlist(String(form.get("email") ?? ""), { human: await check.getToken() });
+    check.reset();
     setState(r === "joined" ? { kind: "joined" } : { kind: "problem", message: PROBLEMS[r] });
     if (r === "joined") track("waitlist_joined", { form: tone, ...readUtm() }); // counts sign-ups; never the email
   }
@@ -110,6 +114,8 @@ export function WaitlistForm({ tone, id }: { tone: "light" | "dark"; id?: string
         </button>
       </form>
       <div id={noteId} className="flex flex-col gap-2">
+        {/* The human check: invisible unless Cloudflare needs a tick. */}
+        <div ref={check.box} className="empty:hidden" />
         <p role="alert" className={`m-0 text-[15px] font-medium empty:hidden ${dark ? "text-mint" : "text-[#9A2B1F]"}`}>
           {state.kind === "problem" ? state.message : ""}
         </p>

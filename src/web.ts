@@ -1,7 +1,13 @@
 import { Hono } from "hono";
 import { readFile, stat } from "node:fs/promises";
 import { extname, join, normalize, relative, resolve, sep } from "node:path";
-import { one, withAdmin } from "./db.js";
+import { many, one, withAdmin } from "./db.js";
+import { env } from "./env.js";
+import { audit } from "./audit.js";
+import { sign, verify } from "./crypto.js";
+import { clients } from "./integrations/index.js";
+import { welcomeEmail, WELCOME_DELAYS_DAYS } from "./signup-emails.js";
+import { enqueue } from "./jobs/queue.js";
 import { recordReferral } from "./referrals.js";
 import { applySeo, effective, pageOf, seoOverrides } from "./seo.js";
 
@@ -37,6 +43,14 @@ export function webSite(root: string) {
     return c.json(key && /^phc_[A-Za-z0-9]+$/.test(key) ? { posthogKey: key } : {});
   });
 
+  // The human check's site key (Cloudflare Turnstile; public by design). Kept in TURNSTILE_SITE_KEY rather than the
+  // code; with none set, the forms send no check and the server doesn't ask for one unless TURNSTILE_SECRET_KEY is set.
+  site.get("/human-check.json", (c) => {
+    const key = process.env.TURNSTILE_SITE_KEY?.trim();
+    c.header("Cache-Control", "public, max-age=300");
+    return c.json(key && /^[0-9A-Za-z_-]{10,100}$/.test(key) ? { siteKey: key } : {});
+  });
+
   // Link-preview pictures uploaded on the Website SEO page.
   site.get("/site-images/:file{[0-9a-f-]{36}\\.jpg}", async (c) => {
     const id = c.req.param("file").slice(0, 36);
@@ -59,7 +73,7 @@ export function webSite(root: string) {
 
     // Next.js puts small inline scripts and styles in each page; the site has no user content, so they're allowed here.
     c.header("Content-Security-Policy",
-      "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self' https://eu.i.posthog.com; frame-ancestors 'none'; base-uri 'none'; form-action 'self'");
+      "default-src 'self'; script-src 'self' 'unsafe-inline' https://challenges.cloudflare.com; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self' https://eu.i.posthog.com https://challenges.cloudflare.com; frame-src https://challenges.cloudflare.com; frame-ancestors 'none'; base-uri 'none'; form-action 'self'");
     c.header("X-Content-Type-Options", "nosniff");
     c.header("Referrer-Policy", "strict-origin-when-cross-origin");
     c.header("X-Frame-Options", "DENY");
@@ -93,21 +107,104 @@ export function tooMany(ip: string, now = Date.now(), limit = 5, windowMs = 60_0
   return times.length > limit;
 }
 
-export type JoinOutcome = "joined" | "invalid";
+export type JoinOutcome = "joined" | "invalid" | "not_human";
 
 /**
  * Adds an email to the waitlist. Someone already on it gets the same answer as a new sign-up, so the form can't be
  * used to find out who has signed up. Only the email and the link's UTM tags are kept; the database sets the times.
  * Email addresses are never logged.
+ *
+ * With the human check set up (TURNSTILE_SECRET_KEY), the form's check token must pass first. With email sending set up
+ * (RESEND_API_KEY), a new free-trial sign-up gets the welcome emails (sendDueWelcomes). The AI cheat sheet form shares the
+ * list but isn't a free-trial sign-up, so it gets no welcome emails.
  */
-export async function joinWaitlist(body: Record<string, unknown>): Promise<JoinOutcome> {
+export async function joinWaitlist(body: Record<string, unknown>, ip?: string): Promise<JoinOutcome> {
   const email = typeof body.email === "string" ? body.email.trim().toLowerCase() : "";
   if (!email || email.length > 254 || !EMAIL.test(email)) return "invalid";
+  if (env.humanCheckReady) {
+    const token = typeof body.human === "string" ? body.human : "";
+    if (!token || !(await clients.humanCheck.verify(token, ip).catch((e) => {
+      console.error("waitlist: human check failed to run", String(e?.message ?? e).slice(0, 200));
+      return false;
+    }))) return "not_human";
+  }
   const ref = typeof body.ref === "string" && /^[a-z0-9]{6,12}$/.test(body.ref) ? body.ref : null;
+  const welcome = env.emailReady && body.from !== "cheat_sheet";
   const row = await withAdmin((db) => one<{ id: string }>(db,
-    `insert into waitlist (email, utm_source, utm_medium, utm_campaign, ref) values ($1, $2, $3, $4, $5) on conflict (email) do nothing returning id`,
-    [email, tag(body.utm_source), tag(body.utm_medium), tag(body.utm_campaign), ref]));
+    `insert into waitlist (email, utm_source, utm_medium, utm_campaign, ref, welcome_next_at)
+     values ($1, $2, $3, $4, $5, case when $6 then now() end)
+     on conflict (email) do nothing returning id`,
+    [email, tag(body.utm_source), tag(body.utm_medium), tag(body.utm_campaign), ref, welcome]));
   // A sign-up from another business's link: recorded against that business (only new sign-ups count).
   if (row && ref) await recordReferral(row.id, ref, email);
+  // Send the first welcome now rather than at the next sweep. If the queue is down, the sweep still gets it.
+  if (row && welcome) await enqueue("welcome_emails", {}, { jobKey: "welcome_emails", maxAttempts: 1 }).catch(() => {});
   return "joined";
+}
+
+/** The link in every welcome email. No expiry: an unsubscribe link should always work. */
+export const unsubscribeUrl = (waitlistId: string) => `${env.siteUrl}/waitlist/unsubscribe?t=${encodeURIComponent(sign({ k: "unsub", w: waitlistId }))}`;
+
+/**
+ * The unsubscribe page's two choices. "emails": no more emails from us (the sign-up stays, so we can still set them up).
+ * "list": no more emails, and off the free-trial list altogether (the sign-up is deleted; a referral it came through
+ * keeps no link to it). True if the link was genuine, even if they'd already done it.
+ */
+export async function unsubscribe(token: string, what: "emails" | "list" = "emails"): Promise<boolean> {
+  const p = verify<{ k?: string; w?: string; exp?: number }>(token);
+  if (p?.k !== "unsub" || typeof p.w !== "string" || !/^[0-9a-f-]{36}$/.test(p.w)) return false;
+  await withAdmin(async (db) => {
+    if (what === "list") {
+      const r = await one(db, "delete from waitlist where id = $1 returning id", [p.w]);
+      if (r) await audit(db, { actor: "website", action: "waitlist.removed", entity: "waitlist", entityId: p.w });
+      return;
+    }
+    const r = await one(db, "update waitlist set unsubscribed_at = now(), welcome_next_at = null where id = $1 and unsubscribed_at is null returning id", [p.w]);
+    if (r) await audit(db, { actor: "website", action: "waitlist.unsubscribed", entity: "waitlist", entityId: p.w });
+  });
+  return true;
+}
+
+/**
+ * Sends the welcome emails that are due (run every few minutes by the worker, and straight after someone signs up).
+ * Each one is claimed for 15 minutes first, so two workers never send the same email; a failed send is tried again
+ * when the claim runs out. The series stops for anyone who has unsubscribed or is already on a business.
+ */
+export async function sendDueWelcomes(limit = 50): Promise<{ sent: number; stopped: number; failed: number }> {
+  const out = { sent: 0, stopped: 0, failed: 0 };
+  if (!env.emailReady) return out;
+  const due = await withAdmin((db) => many<{ id: string; email: string; welcome_step: number; set_up: boolean }>(db,
+    `update waitlist w set welcome_next_at = now() + interval '15 minutes'
+     where w.id in (select id from waitlist where welcome_next_at <= now() and unsubscribed_at is null and welcome_step < 3
+                    order by welcome_next_at limit $1 for update skip locked)
+     returning w.id, w.email, w.welcome_step,
+       exists (select 1 from tenant_members m where lower(m.email) = w.email) as set_up`, [limit]));
+  for (const w of due) {
+    if (w.set_up) {
+      await withAdmin(async (db) => {
+        await db.query("update waitlist set welcome_next_at = null where id = $1", [w.id]);
+        await audit(db, { actor: "system", action: "waitlist.welcome_stopped", entity: "waitlist", entityId: w.id, detail: { reason: "set_up", step: w.welcome_step } });
+      });
+      out.stopped++;
+      continue;
+    }
+    const step = (w.welcome_step + 1) as 1 | 2 | 3;
+    try {
+      await clients.email.send(welcomeEmail(step, w.email, unsubscribeUrl(w.id)));
+    } catch (e: any) {
+      console.error("waitlist: welcome email failed", step, String(e?.message ?? e).slice(0, 200)); // never the address
+      out.failed++;
+      continue;
+    }
+    const nextDays = (WELCOME_DELAYS_DAYS as readonly number[])[step]; // undefined after the last one
+    await withAdmin(async (db) => {
+      await db.query(
+        `update waitlist set welcome_step = $2,
+           welcome_next_at = case when $3::int is null then null else greatest(created_at + make_interval(days => $3::int), now()) end
+         where id = $1`, [w.id, step, nextDays ?? null]);
+      await audit(db, { actor: "system", action: "waitlist.welcome_sent", entity: "waitlist", entityId: w.id, detail: { step } });
+    });
+    out.sent++;
+  }
+  return out;
 }

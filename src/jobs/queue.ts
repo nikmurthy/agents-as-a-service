@@ -10,7 +10,7 @@ export async function queue(): Promise<WorkerUtils> {
 }
 export async function releaseQueue() { await utils?.release(); utils = undefined; }
 
-export type JobName = "process_inbound" | "send_outbox" | "push_lead" | "cos_run";
+export type JobName = "process_inbound" | "send_outbox" | "push_lead" | "cos_run" | "welcome_emails";
 
 export async function enqueue(name: JobName, payload: Record<string, unknown>, opts: { jobKey?: string; maxAttempts?: number } = {}) {
   const q = await queue();

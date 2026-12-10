@@ -3,20 +3,23 @@
 import { useId, useState } from "react";
 import { joinWaitlist } from "@/lib/waitlist";
 import { track } from "@/lib/analytics";
+import { useHumanCheck } from "@/lib/human-check";
 
-type State = "idle" | "sending" | "done" | "invalid" | "error";
+type State = "idle" | "sending" | "done" | "invalid" | "human" | "error";
 
 /** Email first, then the cheat sheet. Uses the same list (and consent) as the free-trial sign-up. */
 export function CheatSheetForm() {
   const [state, setState] = useState<State>("idle");
   const inputId = useId();
+  const check = useHumanCheck("light");
 
   async function submit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
     const form = new FormData(e.currentTarget);
     if (form.get("company")) { setState("done"); return; } // the hidden field only bots fill in
     setState("sending");
-    const r = await joinWaitlist(String(form.get("email") ?? ""));
+    const r = await joinWaitlist(String(form.get("email") ?? ""), { human: await check.getToken(), from: "cheat_sheet" });
+    check.reset();
     setState(r === "joined" ? "done" : r);
     if (r === "joined") track("cheat_sheet_requested"); // counts requests; never the email
   }
@@ -44,8 +47,9 @@ export function CheatSheetForm() {
           {state === "sending" ? "Sending…" : "Get the cheat sheet"}
         </button>
       </form>
+      <div ref={check.box} className="empty:hidden" />
       <p role="alert" className="m-0 text-[15px] font-medium text-[#9A2B1F] empty:hidden">
-        {state === "invalid" ? "That email address doesn't look right. Could you check it?" : state === "error" ? "Something went wrong. Please try again in a moment." : ""}
+        {state === "invalid" ? "That email address doesn't look right. Could you check it?" : state === "human" ? "We couldn't check you're a person. Please tick the box above, or refresh the page and try again." : state === "error" ? "Something went wrong. Please try again in a moment." : ""}
       </p>
       <p className="m-0 text-[13px] text-muted">
         We&apos;ll also email you now and then about HeyWorkBot. Unsubscribe any time. <a href="/privacy" className="underline">How we use your data</a>

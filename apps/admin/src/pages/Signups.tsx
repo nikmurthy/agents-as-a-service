@@ -12,6 +12,8 @@ export function Signups() {
   const all: any[] = data.signups;
   const todo = all.filter((s) => !s.hasBusiness);
   const week = all.filter((s) => Date.now() - new Date(s.created_at).getTime() < 7 * 864e5).length;
+  // Welcome emails from hello@heyworkbot.com (free-trial sign-ups since 10 Dec 2026; earlier ones and the cheat sheet get none).
+  const welcome = (s: any) => s.unsubscribed_at ? " · unsubscribed from welcome emails" : s.welcome_step || s.welcome_next_at ? ` · welcome emails: ${s.welcome_step} of 3 sent` : "";
   const copy = async () => { await navigator.clipboard.writeText(todo.map((s) => s.email).join(", ")); setCopied(true); setTimeout(() => setCopied(false), 2000); };
   return (
     <Page title="Sign-ups" eyebrow="Team" actions={todo.length ? <button onClick={copy}>{copied ? "Copied" : `Copy ${todo.length} to set up`}</button> : undefined}>
@@ -22,7 +24,7 @@ export function Signups() {
             <div key={s.email} className="row">
               <div>
                 <strong>{s.email}</strong>
-                <div className="muted small">{when(s.created_at)}{[s.utm_source, s.utm_medium, s.utm_campaign].some(Boolean) ? ` · from ${[s.utm_source, s.utm_medium, s.utm_campaign].filter(Boolean).join(" / ")}` : ""}{s.referred_by ? ` · referred by ${s.referred_by}` : ""}</div>
+                <div className="muted small">{when(s.created_at)}{[s.utm_source, s.utm_medium, s.utm_campaign].some(Boolean) ? ` · from ${[s.utm_source, s.utm_medium, s.utm_campaign].filter(Boolean).join(" / ")}` : ""}{s.referred_by ? ` · referred by ${s.referred_by}` : ""}{welcome(s)}</div>
               </div>
               <span className={`pill ${s.hasBusiness ? "good" : "warn"}`}>{s.hasBusiness ? "Has a business" : "To set up"}</span>
             </div>

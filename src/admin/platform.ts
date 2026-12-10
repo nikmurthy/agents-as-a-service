@@ -6,7 +6,7 @@ import { googleRedirectUri } from "../google-link.js";
 // Platform keys live in Bitwarden and reach the app as environment variables (see README, "Deploying to Fly.io").
 // The admin app may only learn whether each one is set and whether it works. Never return a value.
 
-export type Service = "claude" | "google" | "whatsapp" | "whatsapp_signup" | "jobber" | "microsoft";
+export type Service = "claude" | "google" | "whatsapp" | "whatsapp_signup" | "jobber" | "microsoft" | "email" | "human_check";
 
 const SERVICES: { id: Service; name: string; purpose: string; keys: string[]; where: string }[] = [
   {
@@ -32,6 +32,18 @@ const SERVICES: { id: Service; name: string; purpose: string; keys: string[]; wh
     purpose: "Lets a sole trader connect the one number they already use in the WhatsApp Business app (Meta Embedded Signup). Needs Meta Tech Provider approval.",
     keys: ["META_APP_ID", "META_SIGNUP_CONFIG_ID"],
     where: "Meta for Developers → your app → App settings → Basic for the App ID; Facebook Login for Business → Configurations for the configuration ID.",
+  },
+  {
+    id: "email", name: "Sign-up emails (hello@heyworkbot.com)",
+    purpose: "Sends free-trial sign-ups the welcome emails. Until it's set, sign-ups are saved and get no emails.",
+    keys: ["RESEND_API_KEY"],
+    where: "resend.com → API Keys (choose Sending access, for heyworkbot.com only). heyworkbot.com must be verified under Domains first.",
+  },
+  {
+    id: "human_check", name: "Website human check (Cloudflare Turnstile)",
+    purpose: "Stops bots signing up on heyworkbot.com. Mostly invisible: people only see a tick box if Cloudflare isn't sure. Until it's set, the forms have no check (just the hidden bot trap).",
+    keys: ["TURNSTILE_SITE_KEY", "TURNSTILE_SECRET_KEY"],
+    where: "dash.cloudflare.com → Turnstile → Add widget (hostname heyworkbot.com, mode Managed). It gives a site key and a secret key.",
   },
   {
     id: "microsoft", name: "Microsoft 365 / Outlook (optional)",
@@ -71,6 +83,9 @@ export async function testService(id: Service): Promise<{ ok: boolean; detail: s
     }
     if (id === "google") return await clients.google.checkClient(googleRedirectUri());
     // Both WhatsApp keys are only checked by Meta: the secret on each webhook, the verify token when the webhook is set up.
+    if (id === "email") return await clients.email.check();
+    // A made-up token: Cloudflare answers "invalid response" if the secret works, "invalid secret" if not.
+    if (id === "human_check") return await checkTurnstileSecret();
     if (id === "microsoft") return { ok: true, detail: "Both are set. Microsoft checks them when a business signs in." };
     if (id === "jobber") return { ok: true, detail: "Both are set. Jobber checks them when a business signs in." };
     return { ok: true, detail: id === "whatsapp_signup" ? "Both are set. Meta checks them when a business connects its number." : "Both are set. Meta checks them on each message it sends here." };
@@ -83,4 +98,13 @@ export async function testService(id: Service): Promise<{ ok: boolean; detail: s
     }
     return { ok: false, detail: msg.slice(0, 300) };
   }
+}
+
+async function checkTurnstileSecret(): Promise<{ ok: boolean; detail: string }> {
+  const res = await fetch("https://challenges.cloudflare.com/turnstile/v0/siteverify", {
+    method: "POST", body: new URLSearchParams({ secret: process.env.TURNSTILE_SECRET_KEY!.trim(), response: "test" }), signal: AbortSignal.timeout(10_000) });
+  const r: any = await res.json().catch(() => ({}));
+  const codes: string[] = r?.["error-codes"] ?? [];
+  if (codes.includes("invalid-input-secret")) return { ok: false, detail: "Cloudflare didn't accept the secret key. Copy it again from the Turnstile widget's settings." };
+  return { ok: true, detail: "Cloudflare accepted the secret key. Open heyworkbot.com and sign up to check the site key." };
 }

@@ -3,7 +3,7 @@
  * The server gives the same answer whether or not the email was already on the list.
  */
 
-export type JoinResult = "joined" | "invalid" | "error";
+export type JoinResult = "joined" | "invalid" | "human" | "error";
 
 const UTM_KEYS = ["utm_source", "utm_medium", "utm_campaign"] as const;
 type Utm = Partial<Record<(typeof UTM_KEYS)[number], string>>;
@@ -42,17 +42,21 @@ export function looksLikeEmail(email: string) {
   return email.length <= 254 && /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email);
 }
 
-export async function joinWaitlist(rawEmail: string): Promise<JoinResult> {
+/**
+ * human: the token from the human check (useHumanCheck), if the site has one.
+ * from "cheat_sheet": the AI cheat sheet form, which isn't a free-trial sign-up, so it gets no welcome emails.
+ */
+export async function joinWaitlist(rawEmail: string, opts: { human?: string; from?: "cheat_sheet" } = {}): Promise<JoinResult> {
   const email = normaliseEmail(rawEmail);
   if (!looksLikeEmail(email)) return "invalid";
   try {
     const res = await fetch("/waitlist", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ email, ...readUtm(), ref: readRef() }),
+      body: JSON.stringify({ email, ...readUtm(), ref: readRef(), human: opts.human, from: opts.from }),
     });
     if (res.ok) return "joined";
-    if (res.status === 400) return "invalid";
+    if (res.status === 400) return (await res.json().catch(() => ({})))?.reason === "human" ? "human" : "invalid";
     // Local preview (`npm run web:dev`, no platform server): behave as if it worked, so the page can be checked.
     if (res.status === 404 && process.env.NODE_ENV !== "production") {
       console.info("[waitlist] No platform server: pretending to save", { email, ...readUtm() });

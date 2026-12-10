@@ -9,31 +9,31 @@ export const metadata: Metadata = {
 };
 
 /**
- * Model privacy notice for heyworkbot.com and the waitlist (UK GDPR, PECR), written from what the site actually does.
- * Only the owner can supply the parts in [square brackets]; remove the banner once they're filled in.
- * If the site changes (a new tool, emails start going out, the product launches), update this page in the same change.
+ * Privacy notice for heyworkbot.com and the free-trial list (UK GDPR, PECR), written from what the site actually does.
+ * If the site changes (a new tool, new emails, the product launches), update this page in the same change.
+ * The owner chose (10 Dec 2026) not to name service providers or show the registered office address: the notice
+ * describes each provider and invites people to ask for details.
+ * TODO (owner): add the ICO registration number to "Who we are" once registered; check that each provider's agreement
+ * includes the UK International Data Transfer Addendum (or the provider is certified under the UK Extension to the DPF).
  */
 
 function H2({ children }: { children: React.ReactNode }) {
   return <h2 className="mt-10 mb-3 text-[24px] tracking-[-0.02em] text-ink">{children}</h2>;
 }
 
-const CONTACT = "[CONTACT EMAIL]";
+const CONTACT = "hello@heyworkbot.com";
 
 export default function Privacy() {
   return (
     <>
       <Header />
       <main id="main" className="max-w-[720px] pt-6 pb-16 text-[17px] leading-[1.6] text-body [&_p]:my-4 [&_ul]:my-4 [&_ul]:list-disc [&_ul]:pl-6 [&_li]:mb-2 [&_strong]:text-ink">
-        <p role="note" className="m-0 mb-8 rounded-[10px] border border-[#E3C77A] bg-[#FFF6DB] px-4 py-3 text-[15px] text-ink">
-          <strong>Nearly final.</strong> Our business details, in [square brackets], are still being added.
-        </p>
         <h1 className="m-0 text-[40px] font-bold leading-[1.1] tracking-[-0.03em] text-ink">Privacy notice</h1>
-        <p className="mt-3 text-muted">heyworkbot.com and the HeyWorkBot waitlist · Last updated 2 December 2026</p>
+        <p className="mt-3 text-muted">heyworkbot.com and the HeyWorkBot free trial · Last updated 10 December 2026</p>
 
         <p>
-          This notice explains what happens to your information when you visit heyworkbot.com or join the waitlist. We
-          collect very little, so it&apos;s short.
+          This notice explains what happens to your information when you visit heyworkbot.com or sign up for the free
+          trial. We collect very little, so it&apos;s short.
         </p>
         <p>
           It covers this website only. When HeyWorkBot opens to businesses, we&apos;ll publish a separate notice for the
@@ -42,17 +42,17 @@ export default function Privacy() {
 
         <H2>The short version</H2>
         <ul>
-          <li>If you join the waitlist, we keep your email address and use it only to tell you about HeyWorkBot.</li>
+          <li>If you sign up, we keep your email address and use it only to set you up and to email you about HeyWorkBot.</li>
           <li>We count visits to the site, without cookies and without knowing who you are.</li>
-          <li>Everything is stored in London, apart from visit counts, which are stored in Frankfurt.</li>
+          <li>Sign-ups are stored in London. Visit counts are stored in Frankfurt, and records of the emails we send are kept in the US for 30 days.</li>
           <li>We never sell your information, and you can ask us to delete it at any time.</li>
         </ul>
 
         <H2>Who we are</H2>
         <p>
-          HeyWorkBot is run by <strong>[LEGAL NAME OR COMPANY NAME]</strong>, [REGISTERED ADDRESS]. We&apos;re the
-          &ldquo;controller&rdquo; of your information: we decide how it&apos;s used, and we&apos;re responsible for it.
-          We&apos;re registered with the Information Commissioner&apos;s Office, number [ICO NUMBER].
+          HeyWorkBot is run by <strong>Health &amp; Technology Advisory Limited</strong>, a company registered in England
+          and Wales (company number 17347699). We&apos;re the &ldquo;controller&rdquo; of your information: we decide how
+          it&apos;s used, and we&apos;re responsible for it.
         </p>
         <p>For anything about your information, email <strong>{CONTACT}</strong>.</p>
 
@@ -64,12 +64,12 @@ export default function Privacy() {
             </thead>
             <tbody>
               <tr>
-                <td><strong>Your email address</strong>, if you join the waitlist</td>
-                <td data-label="Why:">To tell you when you can start using HeyWorkBot, and to send the occasional update on our progress.</td>
+                <td><strong>Your email address</strong>, if you sign up for the free trial or the AI cheat sheet</td>
+                <td data-label="Why:">To get in touch and set you up for your free trial. If you signed up for the free trial, we also send three welcome emails over your first week, and the occasional update after that.</td>
                 <td data-label="Legal reason:">Your consent, given when you join (UK GDPR Article 6(1)(a), and PECR for emails).</td>
               </tr>
               <tr>
-                <td><strong>When you joined</strong></td>
+                <td><strong>When you signed up</strong></td>
                 <td data-label="Why:">A record that you asked to hear from us.</td>
                 <td data-label="Legal reason:">Our legal duty to be able to show consent (Article 6(1)(c)).</td>
               </tr>
@@ -90,8 +90,18 @@ export default function Privacy() {
               </tr>
               <tr>
                 <td><strong>Your IP address</strong>, for one minute</td>
-                <td data-label="Why:">To stop automated programs filling the waitlist with fake sign-ups.</td>
+                <td data-label="Why:">To stop automated programs filling the list with fake sign-ups.</td>
                 <td data-label="Legal reason:">Our legitimate interest in keeping the site secure (Article 6(1)(f)).</td>
+              </tr>
+              <tr>
+                <td><strong>A check that you&apos;re a person</strong>, when you use a sign-up form: technical details of your browser and device, and your IP address</td>
+                <td data-label="Why:">To tell people apart from automated programs. Most people never see it; a few are asked to tick a box. It isn&apos;t used to track you.</td>
+                <td data-label="Legal reason:">Our legitimate interest in keeping the site secure (Article 6(1)(f)).</td>
+              </tr>
+              <tr>
+                <td><strong>Records of the emails we send you</strong>: when each was sent and whether it was delivered</td>
+                <td data-label="Why:">To make sure our emails arrive, and to stop sending if you unsubscribe or an address doesn&apos;t work.</td>
+                <td data-label="Legal reason:">Our legitimate interest in sending emails reliably (Article 6(1)(f)).</td>
               </tr>
             </tbody>
           </table>
@@ -102,13 +112,16 @@ export default function Privacy() {
         </p>
         <p>
           You can withdraw your consent at any time: use the unsubscribe link in any email from us, or email{" "}
-          <strong>{CONTACT}</strong>. We&apos;ll stop straight away. You can also object to anything we do on the basis of
+          <strong>{CONTACT}</strong>. We&apos;ll stop straight away. The unsubscribe page also lets you come off the
+          free-trial list altogether, which deletes your sign-up. You can also object to anything we do on the basis of
           legitimate interests, and we&apos;ll stop unless we have a strong reason to carry on.
         </p>
 
         <H2>Cookies and your device</H2>
         <p>
-          This site doesn&apos;t use cookies. It keeps one thing on your device: the campaign tag or referral code from
+          This site doesn&apos;t use cookies for tracking or advertising. Our check that you&apos;re a person may store
+          what it needs to work on your device, only while you use a sign-up form. The site itself keeps one thing on your
+          device: the campaign tag or referral code from
           the link you followed, so we know which link brought you if you sign up. It&apos;s kept only while the tab is open and is
           deleted when you close it.
         </p>
@@ -120,19 +133,17 @@ export default function Privacy() {
         <H2>Who else handles it</H2>
         <p>We use a few companies to run the site. They act only on our instructions and can&apos;t use your information for themselves.</p>
         <ul>
-          <li><strong>Supabase</strong> stores the waitlist, in its London data centre.</li>
-          <li><strong>Fly.io</strong> runs this website, in its London data centre.</li>
-          <li><strong>PostHog</strong> counts visits, in its EU data centre in Frankfurt, Germany. It never receives your email address and doesn&apos;t record your screen.</li>
+          <li><strong>A database provider</strong> stores sign-ups, in its London data centre.</li>
+          <li><strong>A hosting provider</strong> runs this website, in its London data centre.</li>
+          <li><strong>A visit-counting service</strong> counts visits, in its EU data centre in Frankfurt, Germany. It never receives your email address and doesn&apos;t record your screen.</li>
+          <li><strong>An email service</strong> sends our emails. It receives your email address and the email itself, and keeps a record of each email for 30 days, in the US.</li>
+          <li><strong>A bot-check service</strong> checks that sign-ups come from people. It never receives your email address.</li>
         </ul>
+        <p>For more details about the companies we use, please contact us at <strong>{CONTACT}</strong>.</p>
         <p>
-          We don&apos;t send any emails yet. Before we send the first one, we&apos;ll add the email service we use to this
-          list.
-        </p>
-        <p>
-          The EU is recognised in UK law as protecting personal data to UK standards. All three companies are based in the
-          US. If their staff ever need to access data from there, it&apos;s covered by the UK&apos;s approved safeguards in
-          our agreements with them. [Check that the agreement with each company includes the UK International Data Transfer
-          Addendum.]
+          The EU is recognised in UK law as protecting personal data to UK standards. Most of these companies are based in
+          the US. Where your information is stored in the US, or their staff need to access it from there, it&apos;s covered
+          by the UK&apos;s approved safeguards in our agreements with them.
         </p>
         <p>
           We&apos;d only share your information with anyone else if the law required it, for example a court order.
@@ -141,16 +152,18 @@ export default function Privacy() {
         <H2>How long we keep it</H2>
         <ul>
           <li>
-            <strong>Your email address:</strong> until you unsubscribe or ask us to delete it. If HeyWorkBot has launched and
-            you haven&apos;t started using it within 12 months, we delete it then.
+            <strong>Your email address:</strong> until you take yourself off the list or ask us to delete it. If you
+            haven&apos;t started using HeyWorkBot within 12 months of signing up, we delete it then. If you only unsubscribe
+            from emails, we keep your sign-up so we can still set you up if you get in touch.
           </li>
           <li><strong>Visit counts:</strong> up to 12 months, then deleted.</li>
+          <li><strong>Records of the emails we send:</strong> 30 days.</li>
           <li><strong>Your IP address for stopping fake sign-ups:</strong> one minute.</li>
         </ul>
 
         <H2>Keeping it safe</H2>
         <p>
-          The waitlist can only be read by us. It isn&apos;t reachable from the website, and every connection is
+          The list of sign-ups can only be read by us. It isn&apos;t reachable from the website, and every connection is
           encrypted.
         </p>
 
@@ -165,7 +178,7 @@ export default function Privacy() {
         </ul>
         <p>
           Email <strong>{CONTACT}</strong>. It&apos;s free, and we&apos;ll reply within one month. We may ask you to confirm
-          the request from the email address on the waitlist, so we know it&apos;s you.
+          the request from the email address you signed up with, so we know it&apos;s you.
         </p>
         <p>
           If you&apos;re unhappy with how we&apos;ve handled your information, please tell us first so we can put it right.
@@ -175,7 +188,7 @@ export default function Privacy() {
         </p>
 
         <H2>Children</H2>
-        <p>HeyWorkBot is for businesses. The waitlist isn&apos;t meant for anyone under 18, and we&apos;ll delete a sign-up we learn is from a child.</p>
+        <p>HeyWorkBot is for businesses. Signing up isn&apos;t meant for anyone under 18, and we&apos;ll delete a sign-up we learn is from a child.</p>
 
         <H2>Changes</H2>
         <p>
