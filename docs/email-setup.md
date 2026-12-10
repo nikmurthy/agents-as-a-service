@@ -26,7 +26,7 @@ Free-trial sign-ups get three welcome emails:
 | About 5 days later | What WorkBot does for you | How it works: your words, your OK on every reply, everything written down |
 
 The series stops as soon as their email is on a business (People), or if they unsubscribe (every email has a link,
-and mail apps get a one-click unsubscribe). Replies go to hello@heyworkbot.com, which forwards to the team's inbox.
+and mail apps get a one-click unsubscribe). The unsubscribe page offers two choices: stop the emails, or stop them and come off the free-trial list (their sign-up is deleted. Replies go to hello@heyworkbot.com, which forwards to the team's inbox.
 The wording lives in `src/signup-emails.ts`. Sign-ups shows how many each person has had.
 
 - People who signed up before this change get no emails. Neither does the AI cheat sheet form.

@@ -145,11 +145,20 @@ export async function joinWaitlist(body: Record<string, unknown>, ip?: string): 
 /** The link in every welcome email. No expiry: an unsubscribe link should always work. */
 export const unsubscribeUrl = (waitlistId: string) => `${env.siteUrl}/waitlist/unsubscribe?t=${encodeURIComponent(sign({ k: "unsub", w: waitlistId }))}`;
 
-/** Stops the welcome emails for good. True if the link was genuine (even if they'd already unsubscribed). */
-export async function unsubscribe(token: string): Promise<boolean> {
+/**
+ * The unsubscribe page's two choices. "emails": no more emails from us (the sign-up stays, so we can still set them up).
+ * "list": no more emails, and off the free-trial list altogether (the sign-up is deleted; a referral it came through
+ * keeps no link to it). True if the link was genuine, even if they'd already done it.
+ */
+export async function unsubscribe(token: string, what: "emails" | "list" = "emails"): Promise<boolean> {
   const p = verify<{ k?: string; w?: string; exp?: number }>(token);
   if (p?.k !== "unsub" || typeof p.w !== "string" || !/^[0-9a-f-]{36}$/.test(p.w)) return false;
   await withAdmin(async (db) => {
+    if (what === "list") {
+      const r = await one(db, "delete from waitlist where id = $1 returning id", [p.w]);
+      if (r) await audit(db, { actor: "website", action: "waitlist.removed", entity: "waitlist", entityId: p.w });
+      return;
+    }
     const r = await one(db, "update waitlist set unsubscribed_at = now(), welcome_next_at = null where id = $1 and unsubscribed_at is null returning id", [p.w]);
     if (r) await audit(db, { actor: "website", action: "waitlist.unsubscribed", entity: "waitlist", entityId: p.w });
   });

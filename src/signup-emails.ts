@@ -10,7 +10,7 @@ type Block = { p: string } | { list: string[] };
 
 function render(blocks: Block[], footer: string, unsubscribeUrl?: string): { text: string; html: string } {
   const text = blocks.map((b) => ("p" in b ? b.p : b.list.map((x, i) => `${i + 1}. ${x}`).join("\n"))).join("\n\n")
-    + `\n\n--\n${footer}${unsubscribeUrl ? `\nUnsubscribe: ${unsubscribeUrl}` : ""}\n`;
+    + `\n\n--\n${footer}${unsubscribeUrl ? `\nTo unsubscribe, go to: ${unsubscribeUrl}` : ""}\n`;
   const body = blocks.map((b) =>
     "p" in b ? `<p style="margin:0 0 16px;font-size:16px;line-height:1.55;color:#3E4C48">${esc(b.p)}</p>`
     : `<ol style="margin:0 0 16px;padding-left:22px;font-size:16px;line-height:1.55;color:#3E4C48">${b.list.map((x) => `<li style="margin:0 0 6px">${esc(x)}</li>`).join("")}</ol>`).join("");
@@ -18,13 +18,13 @@ function render(blocks: Block[], footer: string, unsubscribeUrl?: string): { tex
 <div style="max-width:560px;margin:0 auto;padding:32px 20px;font-family:Inter,-apple-system,'Segoe UI',Roboto,Arial,sans-serif">
 <p style="margin:0 0 24px;font-size:22px;font-weight:700;letter-spacing:-0.03em"><span style="color:#0F2A24">HeyWork</span><span style="color:#1F7A5C">Bot</span></p>
 <div style="background:#FFFFFF;border:1px solid #E1E6E2;border-radius:12px;padding:28px 24px">${body}</div>
-<p style="margin:20px 4px 0;font-size:13px;line-height:1.5;color:#5A6662">${esc(footer)}${unsubscribeUrl ? ` <a href="${esc(unsubscribeUrl)}" style="color:#5A6662">Unsubscribe</a>` : ""}</p>
+<p style="margin:20px 4px 0;font-size:13px;line-height:1.5;color:#5A6662">${esc(footer)}${unsubscribeUrl ? ` <a href="${esc(unsubscribeUrl)}" style="color:#5A6662">Click here to unsubscribe</a>.` : ""}</p>
 </div></body></html>`;
   return { text, html };
 }
 
 const SIGN_OFF = "The HeyWorkBot team";
-const WHY = "You're getting this because you signed up for a free trial at heyworkbot.com.";
+const WHY = "You're receiving this because you signed up to the HeyWorkBot free trial at heyworkbot.com.";
 
 /** The welcome series, in order: right away, about 2 days later, about 5 days later. */
 export const WELCOME_DELAYS_DAYS = [0, 2, 5] as const;

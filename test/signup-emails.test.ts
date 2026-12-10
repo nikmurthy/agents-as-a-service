@@ -124,6 +124,20 @@ test("welcome series: three emails, spaced out, with a working unsubscribe link;
   const ray = await row("ray@example.co.uk");
   assert.ok(ray.unsubscribed_at); assert.equal(ray.welcome_next_at, null);
   assert.equal((await app.request("/waitlist/unsubscribe?t=abc.def", { method: "POST" })).status, 400);
+  assert.match(first.text, /You're receiving this because you signed up to the HeyWorkBot free trial/);
+
+  // The page's second choice: off the free-trial list altogether (the sign-up is deleted).
+  await join("eve@example.co.uk");
+  await sendDueWelcomes();
+  const eve = new URL(lastTo("eve@example.co.uk")!.headers!["List-Unsubscribe"].slice(1, -1));
+  const page = await (await app.request(`${eve.pathname}${eve.search}`)).text();
+  assert.match(page, /Unsubscribe from emails/); assert.match(page, /take me off the free-trial list/);
+  const t = eve.searchParams.get("t")!;
+  const gone = await app.request("/waitlist/unsubscribe", { method: "POST", headers: { "content-type": "application/x-www-form-urlencoded" },
+    body: new URLSearchParams({ t, what: "list" }).toString() });
+  assert.equal(gone.status, 200);
+  assert.match(await gone.text(), /off the free-trial list/);
+  assert.equal(await row("eve@example.co.uk"), undefined, "sign-up deleted");
 
   const audits = await withAdmin((db) => many<any>(db, "select action, detail from audit_log where entity = 'waitlist'"));
   assert.ok(audits.some((a) => a.action === "waitlist.welcome_sent"));

@@ -38,23 +38,37 @@ app.post("/waitlist", async (c) => {
   if (r === "not_human") return c.json({ ok: false, reason: "human" }, 400);
   return c.json({ ok: true });
 });
-// The unsubscribe link in welcome emails. Opening it only shows a button, so link checkers in mail apps can't
-// unsubscribe anyone by visiting it; mail apps' own one-click unsubscribe (RFC 8058) posts here directly.
-const unsubPage = (msg: string, token?: string) => `<!doctype html><html lang="en-GB"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>Unsubscribe · HeyWorkBot</title>
+// The unsubscribe link in welcome emails. Opening it only shows the choices, so link checkers in mail apps can't
+// unsubscribe anyone by visiting it. Mail apps' own one-click unsubscribe (RFC 8058) posts here directly and only
+// stops the emails; taking someone off the free-trial list is always their own choice on the page.
+const unsubPage = (msg: string, token?: string) => {
+  const button = (what: string, label: string, primary: boolean) =>
+    `<button name="what" value="${what}" style="display:block;width:100%;min-height:48px;margin:0 0 12px;padding:10px 20px;border-radius:10px;font:600 16px Inter,system-ui,sans-serif;cursor:pointer;${primary ? "border:0;background:#1F7A5C;color:#fff" : "border:1px solid #D5DBD7;background:#fff;color:#0F2A24"}">${label}</button>`;
+  const form = token ? `<form method="post" style="margin-top:1.5rem"><input type="hidden" name="t" value="${token.replace(/&/g, "&amp;").replace(/"/g, "&quot;")}">
+${button("emails", "Unsubscribe from emails", true)}
+<p style="margin:0 0 1.25rem;font-size:14px;color:#5A6662">You stay signed up for your free trial, so we can still set you up if you get in touch.</p>
+${button("list", "Unsubscribe and take me off the free-trial list", false)}
+<p style="margin:0;font-size:14px;color:#5A6662">We delete your sign-up. You can sign up again on heyworkbot.com any time.</p></form>` : "";
+  return `<!doctype html><html lang="en-GB"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>Unsubscribe · HeyWorkBot</title>
 <body style="margin:0;background:#F4F6F3;font-family:Inter,system-ui,sans-serif;color:#3E4C48"><main style="max-width:32rem;margin:4rem auto;padding:0 1.25rem;line-height:1.55">
 <p style="font-size:22px;font-weight:700;letter-spacing:-0.03em;margin:0 0 1.5rem"><span style="color:#0F2A24">HeyWork</span><span style="color:#1F7A5C">Bot</span></p>
-<p style="font-size:17px">${msg}</p>${token ? `<form method="post"><input type="hidden" name="t" value="${token.replace(/"/g, "&quot;")}"><button style="height:48px;padding:0 20px;border:0;border-radius:10px;background:#1F7A5C;color:#fff;font-size:16px;font-weight:600;cursor:pointer">Unsubscribe</button></form>` : ""}
+<p style="font-size:17px;margin:0">${msg}</p>${form}
 </main></body></html>`;
+};
 app.get("/waitlist/unsubscribe", (c) => {
-  const t = c.req.query("t") ?? "";
   c.header("Referrer-Policy", "no-referrer");
-  return c.html(unsubPage("Stop getting HeyWorkBot welcome emails? Your free trial sign-up stays in place, and you can still reply to us any time.", t));
+  return c.html(unsubPage("What would you like to do?", c.req.query("t") ?? ""));
 });
 app.post("/waitlist/unsubscribe", async (c) => {
   const form = await c.req.parseBody().catch(() => ({} as Record<string, unknown>));
   const t = c.req.query("t") ?? (typeof form.t === "string" ? form.t : "");
-  const ok = await unsubscribe(t);
-  return c.html(unsubPage(ok ? "Done. You won't get any more welcome emails from us." : "That link doesn't look right. Reply to any of our emails and we'll take you off by hand."), ok ? 200 : 400);
+  const what = form.what === "list" ? "list" : "emails";
+  const ok = await unsubscribe(t, what);
+  c.header("Referrer-Policy", "no-referrer");
+  if (!ok) return c.html(unsubPage("That link doesn't look right. Reply to any of our emails and we'll take you off by hand."), 400);
+  return c.html(unsubPage(what === "list"
+    ? "Done. You won't get any more emails from us, and you're off the free-trial list."
+    : "Done. You won't get any more emails from us. You're still signed up for your free trial."));
 });
 app.route("/", adminApp);
 
