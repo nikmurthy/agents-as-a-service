@@ -8,7 +8,7 @@ export function FinalCta() {
       </h2>
       <p className="m-0 max-w-[600px] text-[17px] text-on-dark">We&apos;ll help you set it up. Only let it see what you choose, and nothing goes out without your OK.</p>
       <WaitlistForm tone="dark" />
-      <p className="m-0 text-[13px] text-on-dark-muted">Free for 14 days from when you&apos;re set up, up to 20 enquiries. No card needed. After that, plans start at £49 a month plus VAT: <a href="/pricing" className="text-mint underline hover:text-white">see pricing</a>.</p>
+      <p className="m-0 text-[13px] text-on-dark-muted">Trial for 2 weeks for free. Up to 20 enquiries, no card needed, and the 2 weeks start once you&apos;re set up.</p>
     </section>
   );
 }

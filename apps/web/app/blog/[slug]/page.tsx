@@ -32,21 +32,32 @@ export default async function PostPage({ params }: { params: Promise<{ slug: str
     <>
       <JsonLd data={{
         "@context": "https://schema.org", "@type": "BlogPosting", headline: post.title, description: post.description,
-        datePublished: post.published, dateModified: post.published, url: `https://heyworkbot.com/blog/${post.slug}`,
+        datePublished: post.published, dateModified: post.updated ?? post.published, url: `https://heyworkbot.com/blog/${post.slug}`,
         mainEntityOfPage: `https://heyworkbot.com/blog/${post.slug}`, author: ORG, publisher: ORG, inLanguage: "en-GB",
       }} />
+      {(() => { const faq = post.body.flatMap((b) => ("faq" in b ? b.faq : [])); return faq.length > 0 && (
+        <JsonLd data={{
+          "@context": "https://schema.org", "@type": "FAQPage",
+          mainEntity: faq.map((f) => ({ "@type": "Question", name: f.q, acceptedAnswer: { "@type": "Answer", text: f.a } })),
+        }} />); })()}
       <Header />
       <main id="main" className="pt-6 pb-16">
         <article className={`max-w-[720px] ${proseClass}`}>
           <a href="/blog" className="text-[15px] no-underline">← All guides</a>
           <h1 className="mt-4 mb-0 text-[36px] font-bold leading-[1.1] tracking-[-0.03em] text-ink sm:text-[40px]">{post.title}</h1>
-          <p className="font-mono text-[13px] text-muted">{longDate(post.published)} · {post.readMinutes} min read</p>
+          <p className="font-mono text-[13px] text-muted">{longDate(post.published)}{post.updated && post.updated !== post.published ? ` · updated ${longDate(post.updated)}` : ""} · {post.readMinutes} min read</p>
           <p className="text-[19px]">{post.description}</p>
           <section aria-labelledby="key-points" className="my-8 rounded-2xl border border-card-line bg-white p-6">
             <h2 id="key-points" className="m-0 text-[13px] font-semibold uppercase tracking-[0.08em] text-green">In short</h2>
             <ul className="mb-0">{post.keyPoints.map((k) => <li key={k}>{k}</li>)}</ul>
           </section>
           <Blocks blocks={post.body} />
+          {post.sources && post.sources.length > 0 && (
+            <section aria-labelledby="sources" className="mt-10 border-t border-rule pt-6 text-[15px]">
+              <h2 id="sources" className="m-0 text-[13px] font-semibold uppercase tracking-[0.08em] text-green">Sources</h2>
+              <ul>{post.sources.map((s) => <li key={s.url}><a href={s.url} rel="noopener">{s.label}</a></li>)}</ul>
+            </section>
+          )}
           {(() => { const ind = INDUSTRIES.find((x) => x.guide === post.slug); return ind && (
             <p className="rounded-2xl border border-card-line bg-white px-5 py-4 text-[16px]">
               <strong>Worked example:</strong> <a href={`/for/${ind.slug}`}>see how HeyWorkBot would work for {ind.example.role}</a>.
