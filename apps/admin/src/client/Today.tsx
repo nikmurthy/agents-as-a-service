@@ -22,7 +22,7 @@ export function Today() {
   const dayAgo = Date.now() - 36 * 3600e3;
   const done: any[] = (feed.data?.items ?? []).filter((e: any) => e.who === "assistant" && new Date(e.at).getTime() > dayAgo).slice(0, 8);
   const problems = a ? [
-    ...a.failedSends.map((d: any) => ({ key: d.id, text: "A reply didn't send. Open it to send it yourself or try again.", to: `/b/${id}/inbox/${d.conversation_id}` })),
+    ...a.failedSends.map((d: any) => ({ key: d.id, text: "A reply didn't send. Open it to try again, or tell WorkBot you've dealt with it.", to: `/b/${id}/inbox/${d.conversation_id}` })),
     ...a.brokenConnections.map((c: any) => ({ key: c.id, text: `${c.label ?? c.kind.replace("_", " ")} has stopped working: ${c.last_error ?? "it needs reconnecting"}.`, to: `/b/${id}/connections` })),
     ...a.failedRuns.map((r: any) => ({ key: r.id, text: "A message couldn't be read. The HeyWorkBot team has been told.", to: `/b/${id}/audit` })),
   ] : [];

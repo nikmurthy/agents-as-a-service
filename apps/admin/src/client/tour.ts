@@ -1,19 +1,27 @@
 import { driver, type DriveStep } from "driver.js";
 import "driver.js/dist/driver.css";
 import "./tour.css";
+import { post } from "../api";
 
 // The first-visit tour of the client panel: overlays that point at each part of the screen in turn.
 // Built on Driver.js (MIT, github.com/kamranahmedse/driver.js). Steps point at data-tour attributes, and any
 // step whose element isn't on screen (a phone layout, a section not shown yet) is skipped.
-// "Seen" is remembered per person in this browser only; "Show me around" in the sidebar replays it.
+// It opens by itself once per person: "seen" is saved against their login as soon as it opens (so a
+// refresh half-way through, a new phone or a private window doesn't bring it back), with a copy in this
+// browser in case that save fails. "Show me around" in the sidebar replays it.
 
 const SEEN = (email: string) => `hwb.tour.v1.${email}`;
 
+let shownThisVisit = false; // covers a browser with storage blocked, until the page is next loaded
+
 export function tourSeen(email: string): boolean {
-  try { return localStorage.getItem(SEEN(email)) === "1"; } catch { return true; } // storage blocked: don't nag
+  if (shownThisVisit) return true;
+  try { return localStorage.getItem(SEEN(email)) === "1"; } catch { return false; } // storage blocked: their login remembers
 }
 function markSeen(email: string) {
+  shownThisVisit = true;
   try { localStorage.setItem(SEEN(email), "1"); } catch { /* storage blocked */ }
+  post("/me/tour-seen").catch(() => { /* the browser copy still holds here */ });
 }
 
 const STEPS: (DriveStep & { need?: string })[] = [
@@ -29,6 +37,7 @@ const STEPS: (DriveStep & { need?: string })[] = [
 ];
 
 export function startTour(email: string, onDone?: () => void) {
+  markSeen(email);
   const steps = STEPS.filter((s) => !s.need || isShown(document.querySelector(s.need)));
   const d = driver({
     steps,
@@ -41,7 +50,7 @@ export function startTour(email: string, onDone?: () => void) {
     overlayOpacity: 0.55,
     stagePadding: 6,
     stageRadius: 12,
-    onDestroyed: () => { markSeen(email); onDone?.(); },
+    onDestroyed: () => onDone?.(),
   });
   d.drive();
 }

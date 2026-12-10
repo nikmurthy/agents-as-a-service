@@ -38,6 +38,7 @@ export interface Me {
   email: string;
   isAdmin: boolean;
   adminNeedsTwoFactor: boolean;
+  tourSeen?: boolean; // the first-visit tour has already been shown to this person, on any device
   businesses: { id: string; name: string; slug: string; status: string; role: "owner" | "staff" | "admin" }[];
 }
 

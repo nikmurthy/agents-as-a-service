@@ -10,7 +10,7 @@ import { addWebhook, connectWhatsApp, createTenant, HOOK_PATH, setTenantStatus, 
 import { googleConnectLink, microsoftConnectLink } from "../google-link.js";
 import { whatsappConnectLink } from "../whatsapp-link.js";
 import { ignorePerson, stopIgnoring } from "../whatsapp-business.js";
-import { approveDraft, editAndApproveDraft, rejectDraft, setRejectReason, REJECT_REASONS, type DecisionResult } from "../decisions.js";
+import { approveDraft, dismissFailedSend, editAndApproveDraft, rejectDraft, retryFailedSend, setRejectReason, REJECT_REASONS, type DecisionResult } from "../decisions.js";
 import { addContactDetails } from "../leads.js";
 import { answerOffer, automationState, CATEGORIES, DEFAULT_LEARN_AFTER, learnAfter, unchangedStreak } from "../automation.js";
 import { CHASE_AFTER_DAYS } from "../workflows/chase-quotes.js";
@@ -78,12 +78,24 @@ const uuid = (s: string) => { if (!/^[0-9a-f-]{36}$/.test(s)) throw notFound(); 
 const limitOf = (c: Context, def = 50, max = 200) => Math.min(Math.max(Number(c.req.query("limit")) || def, 1), max);
 
 // ---------------------------------------------------------------- who am I
-admin.get("/me", (c) => {
+admin.get("/me", async (c) => {
   const a = c.get("access");
+  // Per person, not per business, so it isn't tenant data: see the user_prefs migration.
+  const prefs = await withAdmin((db) => one(db, "select tour_seen_at from user_prefs where user_id = $1", [a.userId]));
   return c.json({
+    tourSeen: !!prefs?.tour_seen_at,
     email: a.email, isAdmin: a.isAdmin, adminNeedsTwoFactor: a.needsTwoFactor, needsTwoFactor: a.needsTwoFactor,
     businesses: a.memberships.map((m) => ({ id: m.tenantId, name: m.name, slug: m.slug, status: m.status, role: m.role })),
   });
+});
+
+// The first-visit tour has been shown to this person: don't open it by itself again, on any device.
+admin.post("/me/tour-seen", async (c) => {
+  const a = c.get("access");
+  await withAdmin((db) => db.query(
+    `insert into user_prefs (user_id, tour_seen_at) values ($1, now())
+     on conflict (user_id) do update set tour_seen_at = coalesce(user_prefs.tour_seen_at, excluded.tour_seen_at)`, [a.userId]));
+  return c.json({ ok: true });
 });
 
 // ---------------------------------------------------------------- businesses (platform admin)
@@ -127,7 +139,14 @@ admin.get("/businesses/:id", async (c) => {
          (select count(*)::int from holds where status = 'held') as times_held,
          (select count(*)::int from holds where status = 'confirmed' and start_at > now()) as upcoming_bookings`);
     const attention = {
-      failedSends: await many(db, "select id, conversation_id, created_at from drafts where status = 'failed' order by created_at desc limit 20"),
+      // Only what the owner can still act on. Not a test business (it never sends, by design), not once the
+      // customer has had a later reply, and not for ever: after a week it's history, still shown in the conversation.
+      failedSends: business.is_test ? [] : await many(db,
+        `select d.id, d.conversation_id, d.created_at from drafts d
+         where d.status = 'failed' and d.created_at > now() - interval '7 days'
+           and not exists (select 1 from messages m where m.conversation_id = d.conversation_id and m.direction = 'out'
+                             and m.draft_id is distinct from d.id and m.received_at > coalesce(d.decided_at, d.created_at))
+         order by d.created_at desc limit 20`),
       flaggedDrafts: await many(db, "select id, conversation_id, attention_reason, created_at from drafts where status = 'pending_approval' and needs_attention order by created_at desc limit 20"),
       brokenConnections: await many(db, "select id, kind, label, last_error from channel_connections where status = 'error'"),
       failedRuns: await many(db, "select id, error, created_at from runs where status = 'failed' and created_at > now() - interval '7 days' order by created_at desc limit 20"),
@@ -1037,6 +1056,15 @@ admin.post("/businesses/:id/drafts/:draftId/approve", async (c) => {
 admin.post("/businesses/:id/drafts/:draftId/reject", async (c) => {
   const { tenantId, actor } = tenantAccess(c, c.req.param("id"));
   return decisionResponse(c, await rejectDraft(tenantId, actor, uuid(c.req.param("draftId"))));
+});
+// A reply that didn't send: try again, or put it away because it's been dealt with another way.
+admin.post("/businesses/:id/drafts/:draftId/retry", async (c) => {
+  const { tenantId, actor } = tenantAccess(c, c.req.param("id"));
+  return decisionResponse(c, await retryFailedSend(tenantId, actor, uuid(c.req.param("draftId"))));
+});
+admin.post("/businesses/:id/drafts/:draftId/dismiss", async (c) => {
+  const { tenantId, actor } = tenantAccess(c, c.req.param("id"));
+  return decisionResponse(c, await dismissFailedSend(tenantId, actor, uuid(c.req.param("draftId"))));
 });
 admin.post("/businesses/:id/drafts/:draftId/reject-reason", async (c) => {
   const { tenantId, actor } = tenantAccess(c, c.req.param("id"));
