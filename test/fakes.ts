@@ -49,9 +49,14 @@ export function fakeWhatsApp() {
     accountNumbers: async () => ["BIZ_APP_NUMBER"],
     numberInfo: async (from) => {
       if (from.phoneNumberId.startsWith("999")) throw new Error("Meta 400: Unsupported get request");
-      return ({ displayPhone: "+44 7700 900777", verifiedName: "Sole Trader", onBusinessApp: from.phoneNumberId !== "NOT_ON_APP" });
+      return ({ displayPhone: "+44 7700 900777", verifiedName: "Sole Trader", onBusinessApp: !from.phoneNumberId.endsWith("NOT_ON_APP") });
     },
     requestContactSync: async (from) => { signup.push(`sync:${from.phoneNumberId}`); return { requestId: "req-1" }; },
+    registerNumber: async (from, pin) => {
+      if (!/^\d{6}$/.test(pin)) throw new Error("Meta 400: PIN must be 6 digits");
+      if (from.phoneNumberId.startsWith("REJECTED")) throw new Error("Meta 400: Unsupported post request");
+      signup.push(`register:${from.phoneNumberId}`);
+    },
   };
   const signup: string[] = [];
   return { client, sent, signup, last: (to: string) => [...sent].reverse().find((s) => s.to === to) };

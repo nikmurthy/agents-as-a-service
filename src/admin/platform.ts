@@ -28,8 +28,8 @@ const SERVICES: { id: Service; name: string; purpose: string; keys: string[]; wh
     where: "Meta for Developers → your app → App settings → Basic for the app secret. The verify token is the one you chose for the webhook.",
   },
   {
-    id: "whatsapp_signup", name: "WhatsApp Business app numbers",
-    purpose: "Lets a sole trader connect the one number they already use in the WhatsApp Business app (Meta Embedded Signup). Needs Meta Tech Provider approval.",
+    id: "whatsapp_signup", name: "Customers' own WhatsApp numbers",
+    purpose: "Lets a sole trader connect their own number, either the one they already use in the WhatsApp Business app or a new one (Meta Embedded Signup). Needs Meta Tech Provider approval.",
     keys: ["META_APP_ID", "META_SIGNUP_CONFIG_ID"],
     where: "Meta for Developers → your app → App settings → Basic for the App ID; Facebook Login for Business → Configurations for the configuration ID.",
   },

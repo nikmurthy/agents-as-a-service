@@ -19,6 +19,8 @@ export interface WhatsAppClient {
   numberInfo(from: WaSender): Promise<{ displayPhone?: string; verifiedName?: string; onBusinessApp: boolean }>;
   /** One-off: Meta sends the contacts saved in the WhatsApp Business app to the webhook (smb_app_state_sync). */
   requestContactSync(from: WaSender): Promise<{ requestId?: string }>;
+  /** Registers a new Cloud API number so it can send and receive. The PIN becomes its two-step verification PIN. Not for Business-app numbers. */
+  registerNumber(from: WaSender, pin: string): Promise<void>;
 }
 
 const toWa = (e164: string) => e164.replace(/^\+/, "");
@@ -73,6 +75,9 @@ export const whatsAppCloud: WhatsAppClient = {
   async requestContactSync(from) {
     const j = await graphCall(`${from.phoneNumberId}/smb_app_data`, from.accessToken, { method: "POST", body: { messaging_product: "whatsapp", sync_type: "smb_app_state_sync" } });
     return { requestId: j.request_id };
+  },
+  async registerNumber(from, pin) {
+    await graphCall(`${from.phoneNumberId}/register`, from.accessToken, { method: "POST", body: { messaging_product: "whatsapp", pin } });
   },
   sendText: (from, to, text) => graph(from, { to: toWa(to), type: "text", text: { body: text.slice(0, 4096), preview_url: false } }),
   sendButtons: (from, to, body, buttons) =>
