@@ -16,8 +16,17 @@ export default async function Image() {
     (
       <div style={{ width: "100%", height: "100%", display: "flex", background: "#F4F6F3", padding: 72, gap: 56, fontFamily: "Inter", color: "#0F2A24" }}>
         <div style={{ flex: 1, display: "flex", flexDirection: "column", justifyContent: "space-between" }}>
-          <div style={{ display: "flex", fontSize: 44, fontWeight: 700, letterSpacing: "-0.03em" }}>
-            HeyWork<span style={{ color: "#1F7A5C" }}>Bot</span>
+          <div style={{ display: "flex", alignItems: "center", gap: 18, fontSize: 44, fontWeight: 700, letterSpacing: "-0.03em" }}>
+            <svg width="60" height="60" viewBox="0 0 1024 1024">
+              <rect width="1024" height="1024" rx="224" fill="#0F2A24" />
+              <path d="M342 232H682A130 130 0 0 1 812 362V562A130 130 0 0 1 682 692H470L300 812L332 692H342A130 130 0 0 1 212 562V362A130 130 0 0 1 342 232Z" fill="#8FD6B4" />
+              <rect x="306" y="402" width="54" height="120" rx="27" fill="#0F2A24" />
+              <rect x="396" y="337" width="54" height="250" rx="27" fill="#0F2A24" />
+              <rect x="486" y="297" width="54" height="330" rx="27" fill="#0F2A24" />
+              <rect x="576" y="362" width="54" height="200" rx="27" fill="#0F2A24" />
+              <rect x="666" y="392" width="54" height="140" rx="27" fill="#0F2A24" />
+            </svg>
+            <div style={{ display: "flex" }}>HeyWork<span style={{ color: "#1F7A5C" }}>Bot</span></div>
           </div>
           <div style={{ display: "flex", fontSize: 60, fontWeight: 700, lineHeight: 1.05, letterSpacing: "-0.03em" }}>
             Handles things the way you would, and checks in when it counts.
