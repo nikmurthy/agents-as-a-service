@@ -233,7 +233,6 @@ details.working dd { margin: 0; color: var(--ink, #0F2A24); }
 /* Your team: people, not a settings list */
 .tavatar { display: inline-block; position: relative; flex: none; border-radius: 50%; overflow: hidden; background: var(--soft); line-height: 0; }
 .tavatar img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; border-radius: 50%; }
-.cos-hello { font-size: 1.15rem; color: var(--ink); margin: 0 0 .5rem; }
 .crew { list-style: none; margin: 1rem 0 1.5rem; padding: 0; display: flex; gap: .5rem; overflow-x: auto; padding-bottom: .25rem; }
 .crew-one { position: relative; display: flex; flex-direction: column; align-items: center; gap: .15rem; min-width: 5.5rem; padding: .7rem .5rem; background: var(--card); border: 1px solid var(--line); border-radius: 16px; cursor: pointer; font: inherit; color: inherit; }
 .crew-one:hover { border-color: var(--brand); }
@@ -247,3 +246,12 @@ details.working dd { margin: 0; color: var(--ink, #0F2A24); }
 .member-head .says { margin: 0 0 .4rem; font-size: 1.02rem; color: var(--ink); font-style: italic; }
 .report-from { display: inline-flex; align-items: center; gap: .5rem; }
 @media (max-width: 640px) { .member-head { flex-wrap: wrap; } .member-head .tag { order: -1; } }
+
+/* Your team: hello note, activity line, rename */
+.cos-hello { display: flex; align-items: center; gap: .9rem; margin: 0 0 .75rem; }
+.cos-hello p { margin: 0; font-size: 1.05rem; color: var(--ink); background: var(--card); border: 1px solid var(--line); border-radius: 4px 16px 16px 16px; padding: .75rem 1rem; }
+.member-head .activity { margin: .2rem 0 0; color: var(--brand); }
+.member-head h2 { display: flex; flex-wrap: wrap; align-items: baseline; gap: .35rem; }
+.rename { font-weight: 400; }
+.rename-form { display: inline-flex; flex-wrap: wrap; align-items: center; gap: .4rem; font-weight: 400; }
+.rename-form input { width: 9rem; }
