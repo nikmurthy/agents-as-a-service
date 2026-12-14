@@ -1206,6 +1206,43 @@ admin.get("/platform/signups", async (c) => {
   return c.json({ signups: rows.map((r) => ({ ...r, hasBusiness: linked.has(r.email) })) });
 });
 
+// ---------------------------------------------------------------- scoreboard (platform admin): live trials against the January goal
+// "Live" is the outreach plan's definition: one inbound channel connected and one real enquiry handled (a reply approved or sent).
+// Platform-wide, so it's read through withAdmin; test businesses and closed ones don't count. Only counts and names, no message text.
+const GOAL = { target: 100, deadline: "2027-01-31", label: "live on the free trial" };
+const INBOX_KINDS = ["gmail", "outlook", "facebook_page", "instagram", "whatsapp", "web_form", "checkatrade_webhook", "sms_relay"];
+export type ScoreStage = "live" | "waiting" | "needs_channel" | "needs_details";
+export function scoreStage(b: { details_done: boolean; channel: boolean; handled: boolean }): ScoreStage {
+  return b.channel && b.handled ? "live" : b.channel ? "waiting" : b.details_done ? "needs_channel" : "needs_details";
+}
+admin.get("/platform/scoreboard", async (c) => {
+  requireAdmin(c);
+  const rows = await withAdmin((db) => many<{ id: string; name: string; slug: string; created_at: string; details_done: boolean; channel: boolean; handled: boolean; first_handled_at: string | null }>(db,
+    `select t.id, t.name, t.slug, t.created_at,
+            (coalesce(jsonb_array_length(case when jsonb_typeof(t.settings->'services') = 'array' then t.settings->'services' end), 0) > 0
+              and coalesce(t.settings->>'signOff', '') <> '' and coalesce(t.settings->>'tone', '') <> '') as details_done,
+            exists (select 1 from channel_connections c where c.tenant_id = t.id and c.status = 'active' and c.kind = any($1)) as channel,
+            exists (select 1 from drafts d where d.tenant_id = t.id and d.status in ('approved', 'sent')) as handled,
+            (select min(d.decided_at) from drafts d where d.tenant_id = t.id and d.status in ('approved', 'sent')) as first_handled_at
+     from tenants t where not t.is_test and t.status <> 'closed' order by t.created_at`, [INBOX_KINDS]));
+  const signups = await withAdmin(async (db) => ({
+    total: (await one<{ n: number }>(db, "select count(*)::int as n from waitlist"))!.n,
+    notSetUp: (await one<{ n: number }>(db, "select count(*)::int as n from waitlist w where not exists (select 1 from tenant_members m where lower(m.email) = lower(w.email))"))!.n,
+  }));
+  const businesses = rows.map((r) => ({ id: r.id, name: r.name, slug: r.slug, createdAt: r.created_at, stage: scoreStage(r), firstHandledAt: r.first_handled_at }));
+  const live = businesses.filter((b) => b.stage === "live").length;
+  const daysLeft = Math.max(0, Math.ceil((Date.parse(`${GOAL.deadline}T23:59:59Z`) - Date.now()) / 864e5));
+  const weeksLeft = daysLeft / 7;
+  return c.json({
+    goal: { ...GOAL, live, daysLeft, perWeekNeeded: live >= GOAL.target ? 0 : weeksLeft > 0 ? Math.ceil((GOAL.target - live) / weeksLeft) : null },
+    funnel: {
+      signups: signups.total, signupsNotSetUp: signups.notSetUp, businesses: businesses.length,
+      detailsDone: rows.filter((r) => r.details_done).length, channelConnected: rows.filter((r) => r.channel).length, live,
+    },
+    businesses,
+  });
+});
+
 // ---------------------------------------------------------------- AI models (platform admin): which provider runs each agent
 admin.get("/platform/agent-models", async (c) => {
   requireAdmin(c);

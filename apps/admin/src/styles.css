@@ -480,3 +480,10 @@ details.card[open] > summary { margin-bottom: .75rem; }
 .share-card div { display: flex; flex-direction: column; gap: .2rem; padding: .65rem .8rem; }
 .file-button { display: inline-flex; align-items: center; padding: .5rem .9rem; border: 1px solid #D5DBD7; border-radius: 8px; background: #fff; cursor: pointer; font-weight: 500; }
 .file-button:focus-within { outline: 2px solid var(--brand); outline-offset: 1px; }
+
+/* First customers scoreboard */
+.score-figure { margin: 0 0 .6rem; font-size: 1.1rem; } .score-figure strong { font-size: 2.4rem; letter-spacing: -0.02em; color: var(--ink); }
+.score-bar { height: 10px; border-radius: 99px; background: var(--soft); overflow: hidden; margin-bottom: .6rem; }
+.score-bar span { display: block; height: 100%; background: var(--brand); border-radius: 99px; }
+.flush-card { padding: .25rem 1.5rem; } .flush-card .row { padding: .75rem 0; border-bottom: 1px solid var(--line); } .flush-card .row:last-child { border-bottom: 0; }
+.score-label { font-size: .78rem; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); margin: 1.5rem 0 .75rem; }
