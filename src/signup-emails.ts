@@ -29,7 +29,11 @@ const WHY = "You're receiving this because you signed up to the HeyWorkBot free 
 /** The welcome series, in order: right away, about 2 days later, about 5 days later. */
 export const WELCOME_DELAYS_DAYS = [0, 2, 5] as const;
 
-export function welcomeEmail(step: 1 | 2 | 3, to: string, unsubscribeUrl: string): OutgoingEmail {
+/** The quiet-fortnight offer runs until the end of 4 January 2027 (UK time is UTC in winter). */
+export const QUIET_FORTNIGHT_ENDS = Date.UTC(2027, 0, 5);
+const QUIET_FORTNIGHT_LINE = "Over Christmas and New Year, from 21 December to 4 January, we're holding set-up slots, so you can be ready for January. Say which days suit you when you reply.";
+
+export function welcomeEmail(step: 1 | 2 | 3, to: string, unsubscribeUrl: string, now: Date = new Date()): OutgoingEmail {
   const series: Record<1 | 2 | 3, { subject: string; blocks: Block[] }> = {
     1: {
       subject: "Welcome to HeyWorkBot",
@@ -42,6 +46,7 @@ export function welcomeEmail(step: 1 | 2 | 3, to: string, unsubscribeUrl: string
           "On the call, we'll connect where your enquiries come in and show WorkBot how you like to reply.",
           "Your 2 weeks free start once you're set up, for up to 20 enquiries. No card needed.",
         ] },
+        ...(now.getTime() < QUIET_FORTNIGHT_ENDS ? [{ p: QUIET_FORTNIGHT_LINE }] : []),
         { p: "Any questions before then, just reply. A real person reads every email." },
         { p: SIGN_OFF },
       ],
