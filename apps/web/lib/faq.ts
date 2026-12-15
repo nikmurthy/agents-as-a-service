@@ -131,7 +131,7 @@ export const FAQ: FaqGroup[] = [
       {
         q: "Where is my data stored?",
         a: [
-          "Messages, contacts and the audit trail are stored in London. To read messages and write replies, HeyWorkBot sends the message text to its AI provider, Anthropic (the makers of Claude), which may process it in the United States under UK GDPR transfer safeguards. Anthropic doesn't use it to train its models.",
+          "To read messages and write replies, HeyWorkBot sends the message text to its AI provider, Anthropic (the makers of Claude), which may process it in the United States under UK GDPR transfer safeguards. Anthropic doesn't use it to train its models.",
           "Before anything reaches the AI, customers' email addresses and phone numbers are taken out.",
         ],
       },

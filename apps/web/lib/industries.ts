@@ -107,7 +107,7 @@ export const INDUSTRIES: Industry[] = [
     connects: ["Gmail", "Outlook", "Your website", "WhatsApp", "Google Calendar", "Cliniko", "Halaxy", "Calendly"],
     faqs: [
       { q: "Will it give health advice?", a: "No. Anything clinical, including symptoms, medication and test results, comes to you. WorkBot handles the admin around bookings." },
-      { q: "Is health information safe?", a: "Messages and contacts are stored in London. NHS, bank and card numbers are masked before the AI sees a message and never stored, and you can export or erase one person's data when they ask." },
+      { q: "Is health information safe?", a: "NHS, bank and card numbers are masked before the AI sees a message and never stored, and you can export or erase one person's data when they ask." },
       { q: "Does it work with Cliniko or Halaxy?", a: "Yes. It can offer free times from your practice diary, so nothing is double-booked." },
     ],
     guide: "ai-for-physios-and-therapists",
@@ -192,7 +192,7 @@ export const INDUSTRIES: Industry[] = [
     faqs: [
       { q: "Will it give advice to clients?", a: "No. It answers questions about your services and process, and passes anything needing professional judgement to you." },
       { q: "Can it book discovery calls?", a: "Yes. It offers free times from your calendar or Calendly and confirms the one they pick." },
-      { q: "Is client data kept confidential?", a: "Messages and contacts are stored in London, the AI never sees email addresses or phone numbers, and every step is recorded." },
+      { q: "Is client data kept confidential?", a: "The AI never sees email addresses or phone numbers, and every step is recorded." },
     ],
     guide: "ai-for-accountants-and-consultants",
   },
