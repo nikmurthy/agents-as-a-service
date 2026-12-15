@@ -2,9 +2,9 @@
 // No statistics: we only say what owners already know from their own week.
 const reasons: { title: string; body: string }[] = [
   { title: "Customers expect a quick answer.", body: "People often message a few businesses and go with whoever replies first. While you're up a ladder or with a client, that's rarely you." },
-  { title: "Nobody wants a robot reply.", body: "Customers can spot a canned auto-reply. WorkBot answers in your words, the way you'd say it." },
-  { title: "Every customer is different.", body: "Each reply is written for that enquiry, using your free times and your rules, not pasted from a template." },
-  { title: "You don't have to do it all yourself.", body: "WorkBot keeps on top of your messages while you're busy, and you still decide what gets said." },
+  { title: "Nobody wants a robot reply.", body: "Customers can spot a canned auto-reply. We built this so you can make every answer your own, in your words, the way you'd say it." },
+  { title: "Every customer is different.", body: "You choose how it replies: your words, your free times, your rules. Each answer is written for that enquiry, not pasted from a template." },
+  { title: "You don't have to do it all yourself.", body: "It keeps on top of your messages while you're busy, and you still decide what gets said." },
 ];
 
 export function WhyNow() {
