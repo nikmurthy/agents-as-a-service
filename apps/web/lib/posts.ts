@@ -86,7 +86,7 @@ export const POSTS: Post[] = [
       { p: "A good system doesn't just avoid answering these; it recognises them and tells you straight away, so the client isn't left waiting." },
       { h2: "Health data and UK GDPR" },
       { p: "Information about someone's health is special category data. You need a lawful basis to process it, and you should collect and keep no more than you need. In practice, that means choosing a tool that:" },
-      { list: ["Stores data in the UK.", "Masks identifiers such as NHS numbers before the AI sees a message, and doesn't store them.", "Keeps a record of what was sent and who approved it.", "Lets you export or erase one person's data when they ask.", "Tells you which AI provider is used, so you can list it in your privacy notice."] },
+      { list: ["Stores messages and contacts in the UK.", "Masks identifiers such as NHS numbers before the AI sees a message, and doesn't store them.", "Keeps a record of what was sent and who approved it.", "Lets you export or erase one person's data when they ask.", "Tells you which AI provider is used, so you can list it in your privacy notice."] },
       { h2: "A safe way to start" },
       { steps: [
         { title: "Write down the basics", body: "Services, prices, what an initial appointment involves, your cancellation policy and the questions you ask new clients." },
@@ -95,7 +95,7 @@ export const POSTS: Post[] = [
         { title: "Then decide what can go on its own", body: "Simple replies you always send as written can go automatically, with spot checks." },
       ] },
       { h2: "How HeyWorkBot helps" },
-      { p: "HeyWorkBot answers new client enquiries in your words, offers times from your diary or Cliniko or Halaxy, and hands every clinical question to you. Data is stored in London and NHS numbers are never stored. See how it would work for a physio on our page for health practitioners, or try it free for 2 weeks." },
+      { p: "HeyWorkBot answers new client enquiries in your words, offers times from your diary or Cliniko or Halaxy, and hands every clinical question to you. Messages and contacts are stored in London and NHS numbers are never stored. See how it would work for a physio on our page for health practitioners, or try it free for 2 weeks." },
     ],
   },
   {
@@ -235,7 +235,7 @@ export const POSTS: Post[] = [
       { h2: "Which one suits you?" },
       { p: "Look at where last month's enquiries came from. If most were phone calls, an answering service or simply better call back slots may be enough. If most were messages across WhatsApp, email, your website and lead sites, an AI front office covers more of them for less. If your admin is varied and needs judgement, a virtual assistant for a few hours a week may be worth it. Many small businesses combine two: for example, a booking page for simple appointments and an assistant for everything else." },
       { h2: "Where HeyWorkBot fits" },
-      { p: "HeyWorkBot is an AI front office for sole traders and small teams. It covers email, WhatsApp, website forms, lead sites and social messages; you approve replies; complaints come to you; data is stored in London; and every step is in an audit trail you can export. It doesn't answer phone calls yet: when a reply should be a call, it tells you who to ring and what to say." },
+      { p: "HeyWorkBot is an AI front office for sole traders and small teams. It covers email, WhatsApp, website forms, lead sites and social messages; you approve replies; complaints come to you; messages and contacts are stored in London; and every step is in an audit trail you can export. It doesn't answer phone calls yet: when a reply should be a call, it tells you who to ring and what to say." },
       { p: "Trial for 2 weeks for free." },
       { faq: [
         { q: "What's the difference between an AI receptionist and a virtual assistant?", a: "An AI receptionist or front office is software that answers enquiries in writing, at any time, from your prices and rules. A virtual assistant is a person, usually paid by the hour, who can handle more varied admin but isn't available around the clock unless you pay for it." },

@@ -56,7 +56,7 @@ export default function OurStoryPage() {
         <ul>
           <li>You stay in charge. Nothing goes out without your OK until you decide otherwise.</li>
           <li>AI does the busywork, not everything. You choose what it helps with.</li>
-          <li>Your customers&apos; details stay private, stored in London.</li>
+          <li>Your customers&apos; details stay private. Messages and contacts are stored in London.</li>
           <li>Plain prices, and 2 weeks free while we help you set up.</li>
         </ul>
         <p>We&apos;d love you to try it, and to hear what would make it more useful for your business.</p>
