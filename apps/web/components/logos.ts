@@ -13,6 +13,7 @@ export const LOGOS: { name: string; colour: string; path: string }[] = [
 export const IMAGE_LOGOS: Record<string, { src: string; wordmark?: boolean }> = {
   Outlook: { src: "/logos/outlook.png" },
   Cliniko: { src: "/logos/cliniko.png" },
+  Jobber: { src: "/logos/jobber.png" },
   Halaxy: { src: "/logos/halaxy.png", wordmark: true }, // full wordmark, so the name is not repeated as text
 };
 
