@@ -19,7 +19,7 @@ const worries: { worry: string; fix: string; how: string }[] = [
   {
     worry: "“What can the AI actually see?”",
     fix: "Only what it needs.",
-    how: "You choose which accounts it connects to. It never sees phone numbers, email addresses or home addresses, and NHS, bank and card numbers are never stored. Data stays in London.",
+    how: "You choose what accounts and data it connects to, and you see a full audit trail of everything it does. It never sees phone numbers, email addresses or home addresses, and NHS, bank and card numbers are never stored. Data stays in London.",
   },
 ];
 
