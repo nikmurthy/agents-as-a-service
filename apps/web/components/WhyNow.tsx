@@ -14,7 +14,7 @@ export function WhyNow() {
         <span className="font-mono text-[13px] uppercase tracking-[0.06em] text-green">Why now</span>
         <h2 id="why-title" className="m-0 text-[30px] tracking-[-0.02em] md:text-[36px]">Tired of always feeling like you can&apos;t keep on top of things?</h2>
       </div>
-      <ul className="m-0 grid list-none grid-cols-[repeat(auto-fit,minmax(min(280px,100%),1fr))] gap-x-10 gap-y-6 p-0">
+      <ul className="m-0 grid list-none grid-cols-1 gap-x-6 gap-y-6 sm:grid-cols-2 lg:grid-cols-4 p-0">
         {reasons.map((r) => (
           <li key={r.title} className="flex flex-col gap-2 border-t-2 border-green pt-4">
             <h3 className="m-0 text-[20px] leading-snug text-ink">{r.title}</h3>
