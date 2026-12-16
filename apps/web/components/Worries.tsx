@@ -14,12 +14,12 @@ const worries: { worry: string; fix: string; how: string }[] = [
   {
     worry: "“I wouldn't know where to start.”",
     fix: "Start with your inbox.",
-    how: "Connect your email or WhatsApp and tell WorkBot your prices and hours. It starts drafting replies for you to check. We set businesses up one at a time, so you're not on your own.",
+    how: "Connect your email or WhatsApp and tell WorkBot your prices and hours. It starts drafting replies for you to check.",
   },
   {
     worry: "“What can the AI actually see?”",
     fix: "Only what it needs.",
-    how: "You choose what accounts and data it connects to, and you see a full audit trail of everything it does. It never sees phone numbers, email addresses or home addresses, and NHS, bank and card numbers are never stored.",
+    how: "You choose what accounts and data it connects to, and you see a full audit trail of everything it does.",
   },
 ];
 
