@@ -138,8 +138,8 @@ export const FAQ: FaqGroup[] = [
       {
         q: "Is HeyWorkBot GDPR compliant?",
         a: [
-          "HeyWorkBot is built for UK GDPR. Each business's data is kept separate from every other's, connection passwords and tokens are stored encrypted, message text is deleted after a period you choose, and you can export or erase everything held about one person. You stay in control of what is sent.",
-          "For health practitioners, health details are kept for less time by default and are never written to the audit trail.",
+          "HeyWorkBot is built for UK GDPR. Each business's data is kept separate, message text is deleted after a period you choose, and you can export or erase everything held about one person. You stay in control of what is sent.",
+          "For health practitioners, health details get extra care.",
         ],
       },
       {
