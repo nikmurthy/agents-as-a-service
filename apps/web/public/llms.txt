@@ -8,7 +8,7 @@ Key facts:
 - Channels: email (Gmail and Outlook), WhatsApp (including the number already used in the WhatsApp Business app), website enquiry forms, trade directory and lead sites such as Checkatrade, Instagram and Facebook messages, and Google Calendar for bookings.
 - Control: replies wait for the owner's OK by default. Once the owner has approved several replies of one kind without changes, HeyWorkBot may offer to send that kind automatically, with spot checks. Complaints, emergencies, health questions and new directory leads always go to the owner.
 - Bookings: offers up to three real free times from Google Calendar and books the one the customer picks, or sends the owner's own booking link (e.g. Cliniko, Halaxy, Fresha, Calendly).
-- Data: message text is processed by Anthropic's Claude to write replies (possibly in the US, under UK GDPR transfer safeguards; not used for training). Email addresses and phone numbers are removed before anything reaches the AI. Export or erase one person's data on request.
+- Data: message text is processed by an AI provider to write replies, under UK GDPR transfer safeguards (not used for training). Email addresses and phone numbers are removed before anything reaches the AI. Export or erase one person's data on request.
 - Price: 2-week free trial (up to 20 enquiries), no card needed; we set each business up personally. No AI account needed. Plans are shared with each business during its trial.
 - Status: opening to businesses in stages; sign up for a 2-week free trial at https://heyworkbot.com/#join
 

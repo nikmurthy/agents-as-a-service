@@ -350,7 +350,7 @@ export const POSTS: Post[] = [
       { h2: "10. Extra care for health information" },
       { p: "Health details are special category data. If you're a practitioner, make sure clinical questions come to you rather than getting an automatic answer, that health details aren't kept longer than needed, and that you've considered a data protection impact assessment (DPIA)." },
       { h2: "How HeyWorkBot approaches this" },
-      { p: "To write replies HeyWorkBot uses Anthropic's Claude, which may process message text in the US under UK GDPR transfer safeguards and doesn't train on it. Email addresses and phone numbers are taken out before anything reaches the AI. Each business's data is kept apart, tokens are encrypted, message text is deleted after the period you set, and you can export or erase one person's data. Health questions always come to you." },
+      { p: "To write replies HeyWorkBot sends message text to its AI provider under UK GDPR transfer safeguards, and it isn't used for training. Email addresses and phone numbers are taken out before anything reaches the AI. Each business's data is kept apart, tokens are encrypted, message text is deleted after the period you set, and you can export or erase one person's data. Health questions always come to you." },
     ],
   },
 ];
