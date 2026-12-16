@@ -9,7 +9,7 @@ export function Hero() {
         By day you&apos;re flat out.
       </h1>
       <p className="m-0 max-w-[620px] text-[19px] leading-normal text-body">
-        We built HeyWorkBot to help you keep on top of things, so you get #YourNightsBack.
+        Get someone to help keep things going behind the scenes.
       </p>
       <WaitlistForm tone="light" id="join" />
       <span className="text-[13px] text-muted">2 weeks free, up to 20 enquiries. We&apos;ll help you set up. No card needed.</span>
