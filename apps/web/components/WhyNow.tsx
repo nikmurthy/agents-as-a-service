@@ -1,10 +1,10 @@
 // The reasoning behind HeyWorkBot: why small businesses can't leave messages until the evening any more.
 // No statistics: we only say what owners already know from their own week.
 const reasons: { title: string; body: string }[] = [
-  { title: "Customers expect a quick answer.", body: "People often message a few businesses and go with whoever replies first. While you're up a ladder or with a client, that's rarely you." },
+  { title: "Customers expect a quick answer.", body: "People often message a few businesses and go with whoever replies first." },
   { title: "Nobody wants a robot reply.", body: "Customers can spot a canned auto-reply. We built this so you can make every answer your own, in your words, the way you'd say it." },
-  { title: "Every customer is different.", body: "You choose how it replies: your words, your free times, your rules. Each answer is written for that enquiry, not pasted from a template." },
-  { title: "You don't have to do it all yourself.", body: "It keeps on top of your messages while you're busy, and you still decide what gets said." },
+  { title: "Every customer is different.", body: "You choose how to reply: your words, your free times, your rules. Each answer is written for that enquiry, not pasted from a template." },
+  { title: "You don't have to do it all yourself.", body: "Get help to keep on top of your messages while you're busy, and you still decide what gets said." },
 ];
 
 export function WhyNow() {
