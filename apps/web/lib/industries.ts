@@ -30,7 +30,7 @@ export const INDUSTRIES: Industry[] = [
     slug: "trades",
     name: "Trades and home services",
     short: "trades",
-    who: ["Plumbers and heating engineers", "Electricians", "Builders and joiners", "Flooring fitters", "Painters and decorators", "Cleaners"],
+    who: ["Plumbers and heating engineers", "Electricians", "Builders", "Flooring fitters", "Painters and decorators", "Cleaners"],
     title: "AI assistant for plumbers, electricians and tradespeople",
     h1: "Answer every enquiry without putting the tools down.",
     description: "HeyWorkBot answers enquiries from WhatsApp, email, your website and Checkatrade in your words, asks for photos and postcodes, books visits into your calendar and chases quotes. You approve every reply.",
