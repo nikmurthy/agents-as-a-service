@@ -9,7 +9,7 @@ export function Hero() {
         Flat out day and night?<br />Wish there were two of you?
       </h1>
       <p className="m-0 max-w-[620px] text-[19px] leading-normal text-body">
-        We built HeyWorkBot to work like you: the tasks you choose, in the voice you choose, so you get #YourNightsBack.
+        We built HeyWorkBot because we wanted our nights back too. You pick the tasks you want help with, and tell it how you&apos;d handle things. #GetYourNightsBack
       </p>
       <WaitlistForm tone="light" id="join" />
       <span className="text-[13px] text-muted">2 weeks free, up to 20 enquiries. We&apos;ll help you set up. No card needed.</span>
