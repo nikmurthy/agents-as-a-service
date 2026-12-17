@@ -189,8 +189,10 @@ export async function sendDueWelcomes(limit = 50): Promise<{ sent: number; stopp
       continue;
     }
     const step = (w.welcome_step + 1) as 1 | 2 | 3;
+    const msg = welcomeEmail(step, w.email, unsubscribeUrl(w.id));
+    let providerId: string | null = null;
     try {
-      await clients.email.send(welcomeEmail(step, w.email, unsubscribeUrl(w.id)));
+      providerId = (await clients.email.send(msg)).id ?? null;
     } catch (e: any) {
       console.error("waitlist: welcome email failed", step, String(e?.message ?? e).slice(0, 200)); // never the address
       out.failed++;
@@ -202,6 +204,10 @@ export async function sendDueWelcomes(limit = 50): Promise<{ sent: number; stopp
         `update waitlist set welcome_step = $2,
            welcome_next_at = case when $3::int is null then null else greatest(created_at + make_interval(days => $3::int), now()) end
          where id = $1`, [w.id, step, nextDays ?? null]);
+      // Keep a copy of what was sent (the unsubscribe link is in it; the page is admin-only).
+      await db.query(
+        `insert into waitlist_emails (waitlist_id, step, subject, body_text, body_html, provider_id) values ($1, $2, $3, $4, $5, $6)
+         on conflict (waitlist_id, step) do nothing`, [w.id, step, msg.subject, msg.text, msg.html, providerId]);
       await audit(db, { actor: "system", action: "waitlist.welcome_sent", entity: "waitlist", entityId: w.id, detail: { step } });
     });
     out.sent++;

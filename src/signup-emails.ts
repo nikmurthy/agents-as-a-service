@@ -11,14 +11,30 @@ type Block = { p: string } | { list: string[] };
 function render(blocks: Block[], footer: string, unsubscribeUrl?: string): { text: string; html: string } {
   const text = blocks.map((b) => ("p" in b ? b.p : b.list.map((x, i) => `${i + 1}. ${x}`).join("\n"))).join("\n\n")
     + `\n\n--\n${footer}${unsubscribeUrl ? `\nTo unsubscribe, go to: ${unsubscribeUrl}` : ""}\n`;
+  // Classes carry the colours so the dark-mode rules below can override them; the inline styles are the light look.
   const body = blocks.map((b) =>
-    "p" in b ? `<p style="margin:0 0 16px;font-size:16px;line-height:1.55;color:#3E4C48">${esc(b.p)}</p>`
-    : `<ol style="margin:0 0 16px;padding-left:22px;font-size:16px;line-height:1.55;color:#3E4C48">${b.list.map((x) => `<li style="margin:0 0 6px">${esc(x)}</li>`).join("")}</ol>`).join("");
-  const html = `<!doctype html><html lang="en-GB"><body style="margin:0;padding:0;background:#F4F6F3">
-<div style="max-width:560px;margin:0 auto;padding:32px 20px;font-family:Inter,-apple-system,'Segoe UI',Roboto,Arial,sans-serif">
-<p style="margin:0 0 24px;font-size:22px;font-weight:700;letter-spacing:-0.03em"><span style="color:#0F2A24">HeyWork</span><span style="color:#1F7A5C">Bot</span></p>
-<div style="background:#FFFFFF;border:1px solid #E1E6E2;border-radius:12px;padding:28px 24px">${body}</div>
-<p style="margin:20px 4px 0;font-size:13px;line-height:1.5;color:#5A6662">${esc(footer)}${unsubscribeUrl ? ` <a href="${esc(unsubscribeUrl)}" style="color:#5A6662">Click here to unsubscribe</a>.` : ""}</p>
+    "p" in b ? `<p class="body" style="margin:0 0 16px;font-size:16px;line-height:1.55;color:#3E4C48">${esc(b.p)}</p>`
+    : `<ol class="body" style="margin:0 0 16px;padding-left:22px;font-size:16px;line-height:1.55;color:#3E4C48">${b.list.map((x) => `<li style="margin:0 0 6px">${esc(x)}</li>`).join("")}</ol>`).join("");
+  // Dark mode: mail apps that follow the phone/computer setting use these colours (on-dark palette from the brand rules).
+  // Apps that don't read them (Gmail's own dark mode) invert the light colours themselves.
+  const html = `<!doctype html><html lang="en-GB"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark"><meta name="supported-color-schemes" content="light dark">
+<style>
+:root{color-scheme:light dark;supported-color-schemes:light dark}
+@media (prefers-color-scheme:dark){
+  .page{background:#0F2A24 !important}
+  .card{background:#16372F !important;border-color:#24473F !important}
+  .body,.body li{color:#E4EEEA !important}
+  .logo-a{color:#E4EEEA !important}
+  .logo-b{color:#8FD6B4 !important}
+  .foot,.foot a{color:#C9D8D2 !important}
+}
+</style></head><body class="page" bgcolor="#F4F6F3" style="margin:0;padding:0;background:#F4F6F3">
+<div class="page" style="max-width:560px;margin:0 auto;padding:32px 20px;font-family:Inter,-apple-system,'Segoe UI',Roboto,Arial,sans-serif">
+<p style="margin:0 0 24px;font-size:22px;font-weight:700;letter-spacing:-0.03em"><span class="logo-a" style="color:#0F2A24">HeyWork</span><span class="logo-b" style="color:#1F7A5C">Bot</span></p>
+<div class="card" style="background:#FFFFFF;border:1px solid #E1E6E2;border-radius:12px;padding:28px 24px">${body}</div>
+<p class="foot" style="margin:20px 4px 0;font-size:13px;line-height:1.5;color:#5A6662">${esc(footer)}${unsubscribeUrl ? ` <a href="${esc(unsubscribeUrl)}" style="color:#5A6662">Click here to unsubscribe</a>.` : ""}</p>
 </div></body></html>`;
   return { text, html };
 }
