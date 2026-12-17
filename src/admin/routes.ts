@@ -38,6 +38,7 @@ import { googleBusinessConnectLink } from "../google-business.js";
 import { ACCOUNTING_NAMES, type AccountingKind } from "../integrations/accounting.js";
 import { COS_KINDS, DEFAULT_MONTHLY_SEARCHES, MEMBER_NAMES, nextRunAt, searchBudget, type CosKind } from "../workflows/chief-of-staff.js";
 import { enqueue } from "../jobs/queue.js";
+import { welcomeEmail } from "../signup-emails.js";
 import { tryEnquiry } from "../workflows/try-enquiry.js";
 import { connectBookingSystem } from "../booking-systems.js";
 import { BOOKING_KINDS, BookingSystemError } from "../integrations/booking.js";
@@ -1204,6 +1205,28 @@ admin.get("/platform/signups", async (c) => {
      from waitlist w left join referrals r on r.waitlist_id = w.id left join tenants t on t.id = r.tenant_id order by w.created_at desc limit 500`));
   const linked = new Set((await withAdmin((db) => many<{ email: string }>(db, "select distinct lower(email) as email from tenant_members where email is not null"))).map((r) => r.email));
   return c.json({ signups: rows.map((r) => ({ ...r, hasBusiness: linked.has(r.email) })) });
+});
+
+// The welcome emails one sign-up has been sent, as sent (text and HTML), plus the ones still to come.
+admin.get("/platform/signups/emails", async (c) => {
+  requireAdmin(c);
+  const email = normaliseEmail(c.req.query("email") ?? "");
+  if (!email) throw new HTTPException(400, { message: "Which email?" });
+  const w = await withAdmin((db) => one<{ id: string; welcome_step: number; welcome_next_at: string | null }>(db,
+    "select id, welcome_step, welcome_next_at from waitlist where email = $1", [email]));
+  if (!w) throw new HTTPException(404, { message: "Not on the list." });
+  const sent = await withAdmin((db) => many<{ step: number; subject: string; body_text: string; body_html: string; provider_id: string | null; sent_at: string }>(db,
+    "select step, subject, body_text, body_html, provider_id, sent_at from waitlist_emails where waitlist_id = $1 order by step", [w.id]));
+  const byStep = new Map(sent.map((r) => [r.step, r]));
+  const emails = ([1, 2, 3] as const).map((step) => {
+    const r = byStep.get(step);
+    if (r) return { step, status: "sent", subject: r.subject, text: r.body_text, html: r.body_html, sentAt: r.sent_at, providerId: r.provider_id };
+    // Sent before copies were kept: show today's wording, clearly marked as not necessarily what went out.
+    const e = welcomeEmail(step, "preview@example.com", `${env.siteUrl}/waitlist/unsubscribe`);
+    if (step <= w.welcome_step) return { step, status: "no_copy", subject: e.subject, text: e.text, html: e.html, sentAt: null, providerId: null };
+    return { step, status: "pending", subject: e.subject, text: e.text, html: e.html, sentAt: null, providerId: null, due: step === w.welcome_step + 1 ? w.welcome_next_at : null };
+  });
+  return c.json({ emails });
 });
 
 // ---------------------------------------------------------------- AI models (platform admin): which provider runs each agent
