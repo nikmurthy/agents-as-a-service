@@ -1,0 +1,26 @@
+# Checks the backlog files are valid and that QUEUE.md matches them.
+name: Backlog
+
+on:
+  pull_request:
+    paths: ["backlog/**"]
+  push:
+    branches: [main]
+    paths: ["backlog/**"]
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node backlog/rank.mjs --check
+      - name: QUEUE.md is up to date
+        run: |
+          node backlog/rank.mjs
+          git diff --exit-code backlog/QUEUE.md
