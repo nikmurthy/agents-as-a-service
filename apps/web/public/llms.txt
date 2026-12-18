@@ -18,6 +18,7 @@ Key facts:
 - [Who it's for](https://heyworkbot.com/for): trades and home services, health practitioners, salons and beauty, professional services, each with a worked example
 - [Free AI cheat sheet](https://heyworkbot.com/ai-cheat-sheet): how to use AI in a small business, on one page
 - [Our story](https://heyworkbot.com/our-story): why we built it, as small business owners and parents short on time
+- [How it keeps you in control](https://heyworkbot.com/trust): nothing is sent without the owner's OK, how awkward enquiries are handled, the log, and how data is looked after
 - [Questions and answers](https://heyworkbot.com/faq): what it is, channels, approvals, bookings, the free trial, data and GDPR
 - [Privacy notice](https://heyworkbot.com/privacy)
 
