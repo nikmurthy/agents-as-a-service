@@ -165,3 +165,15 @@ test("referrals still count on sign-up", async () => {
   await join("pat@example.co.uk", { ref: code });
   assert.equal((await referralSummary(A)).signed_up, 1);
 });
+
+test("quiet-fortnight line: in the first welcome email until 4 January, then gone", async () => {
+  const { welcomeEmail } = await import("../src/signup-emails.js");
+  const during = welcomeEmail(1, "a@b.example", "https://heyworkbot.example/u", new Date("2026-12-20T09:00:00Z"));
+  assert.match(during.text, /21 December to 4 January/);
+  assert.doesNotMatch(during.text + during.html, /£/, "no prices");
+  const lastDay = welcomeEmail(1, "a@b.example", "https://heyworkbot.example/u", new Date("2027-01-04T23:00:00Z"));
+  assert.match(lastDay.text, /21 December to 4 January/);
+  const after = welcomeEmail(1, "a@b.example", "https://heyworkbot.example/u", new Date("2027-01-05T00:00:00Z"));
+  assert.doesNotMatch(after.text, /21 December/, "the offer ends");
+  assert.match(after.text, /2 weeks free/, "the rest is unchanged");
+});

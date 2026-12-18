@@ -1,3 +1,4 @@
+import { QuietFortnight } from "@/components/QuietFortnight";
 import { Header } from "@/components/Header";
 import { Hero } from "@/components/Hero";
 import { ChatDemo } from "@/components/ChatDemo";
@@ -30,6 +31,7 @@ export default function Home() {
   return (
     <>
       <JsonLd data={product} />
+      <QuietFortnight />
       <Header />
       <main id="main">
         <Hero />
