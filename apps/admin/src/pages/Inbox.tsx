@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { Link, useParams, useSearchParams } from "react-router-dom";
 import { get, post, put } from "../api";
 import { useBiz } from "../ctx";
+import { FailedSend } from "../client/FailedSend";
 import { Card, Empty, ErrorNote, Loading, Page, Status, today, useAction, useLoad, when } from "../ui";
 
 const CHANNEL: Record<string, string> = { whatsapp: "WhatsApp", email: "email", checkatrade: "Checkatrade", checkatrade_message: "Checkatrade", web_form: "website form", sms: "text", phone: "phone", facebook: "Messenger", instagram: "Instagram", google_review: "Google (public reply)" };
@@ -69,12 +70,7 @@ export function Conversation() {
             <p>{d.body}</p>
           </div>
         ))}
-        {failed.map((d: any) => (
-          <div key={d.id} className="bubble out failed" role="alert">
-            <div className="small"><strong>Couldn't send</strong>{d.send_error ? `: ${d.send_error}` : ""}</div>
-            <p>{d.body}</p>
-          </div>
-        ))}
+        {failed.map((d: any) => <FailedSend key={d.id} d={{ ...d, conversation_id: data.conversation.id }} onChange={reload} />)}
       </div>
       {data.lead && <CheckatradeLead lead={data.lead} contact={data.contact} convId={data.conversation.id} bizId={id} onChange={reload} replyWaiting={data.drafts.some((d: any) => d.status === "pending_approval")} />}
       <Quote conv={data.conversation} bizId={id} onChange={reload} />

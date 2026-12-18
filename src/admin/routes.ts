@@ -10,7 +10,8 @@ import { addWebhook, connectWhatsApp, createTenant, HOOK_PATH, setTenantStatus, 
 import { googleConnectLink, microsoftConnectLink } from "../google-link.js";
 import { whatsappConnectLink } from "../whatsapp-link.js";
 import { ignorePerson, stopIgnoring } from "../whatsapp-business.js";
-import { approveDraft, editAndApproveDraft, rejectDraft, setRejectReason, REJECT_REASONS, type DecisionResult } from "../decisions.js";
+import { approveDraft, editAndApproveDraft, rejectDraft, retryFailedDraft, setRejectReason, REJECT_REASONS, type DecisionResult } from "../decisions.js";
+import { explainSendError } from "../send-errors.js";
 import { addContactDetails } from "../leads.js";
 import { answerOffer, automationState, CATEGORIES, DEFAULT_LEARN_AFTER, learnAfter, unchangedStreak } from "../automation.js";
 import { CHASE_AFTER_DAYS } from "../workflows/chase-quotes.js";
@@ -128,7 +129,9 @@ admin.get("/businesses/:id", async (c) => {
          (select count(*)::int from holds where status = 'held') as times_held,
          (select count(*)::int from holds where status = 'confirmed' and start_at > now()) as upcoming_bookings`);
     const attention = {
-      failedSends: await many(db, "select id, conversation_id, created_at from drafts where status = 'failed' order by created_at desc limit 20"),
+      failedSends: (await many(db, `select d.id, d.conversation_id, d.created_at, d.reply_route, (select o.error from outbox o where o.draft_id = d.id) as send_error
+                                    from drafts d where d.status = 'failed' order by d.created_at desc limit 20`))
+        .map((d: any) => ({ ...d, problem: explainSendError(d.send_error, d.reply_route) })),
       flaggedDrafts: await many(db, "select id, conversation_id, attention_reason, created_at from drafts where status = 'pending_approval' and needs_attention order by created_at desc limit 20"),
       brokenConnections: await many(db, "select id, kind, label, last_error from channel_connections where status = 'error'"),
       failedRuns: await many(db, "select id, error, created_at from runs where status = 'failed' and created_at > now() - interval '7 days' order by created_at desc limit 20"),
@@ -928,7 +931,8 @@ admin.get("/businesses/:id/conversations/:convId", async (c) => {
       drafts: await many(db,
         `select id, kind, category, auto_sent, reply_route, body, original_body, (body <> original_body) as edited, review, needs_attention, attention_reason, status, reject_reason, created_at, decided_at,
            (select o.error from outbox o where o.draft_id = drafts.id) as send_error
-         from drafts where conversation_id = $1 order by created_at`, [convId]),
+         from drafts where conversation_id = $1 order by created_at`, [convId])
+        .then((rows) => rows.map((d: any) => ({ ...d, problem: d.status === "failed" ? explainSendError(d.send_error, d.reply_route) : undefined }))),
       lead: (await one(db, "select job_ref, job_url, suggestion, suggestion_reason, decision, decided_at, details_added_at from checkatrade_leads where conversation_id = $1 order by created_at desc limit 1", [convId])) ?? null,
       contact: await one(db,
         `select (select value from contact_identities i where i.contact_id = v.contact_id and kind = 'email' limit 1) as email,
@@ -1034,6 +1038,13 @@ function decisionResponse(c: Context, r: DecisionResult) {
 admin.post("/businesses/:id/drafts/:draftId/approve", async (c) => {
   const { tenantId, actor } = tenantAccess(c, c.req.param("id"));
   return decisionResponse(c, await approveDraft(tenantId, actor, uuid(c.req.param("draftId"))));
+});
+admin.post("/businesses/:id/drafts/:draftId/retry", async (c) => {
+  const { tenantId, actor } = tenantAccess(c, c.req.param("id"));
+  const r = await retryFailedDraft(tenantId, actor, uuid(c.req.param("draftId")));
+  if (r.ok) return c.json({ ok: true });
+  if (r.reason === "not_found") throw notFound();
+  return c.json({ ok: false, error: r.message }, 409);
 });
 admin.post("/businesses/:id/drafts/:draftId/reject", async (c) => {
   const { tenantId, actor } = tenantAccess(c, c.req.param("id"));

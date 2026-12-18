@@ -7,6 +7,7 @@ import { Icon } from "../icons";
 import { ErrorNote, Loading, today, useAction, useLoad, when } from "../ui";
 import { Offer } from "../pages/Queue";
 import { BY, FROM, KIND, dayLabel, firstName, greeting, hhmm } from "./words";
+import { FixLink, type SendProblem } from "./FailedSend";
 
 // The client's home: what needs their OK, then what WorkBot did for them. Nothing else.
 export function Today() {
@@ -21,8 +22,15 @@ export function Today() {
   const waiting: any[] = queue.data?.waiting ?? [];
   const dayAgo = Date.now() - 36 * 3600e3;
   const done: any[] = (feed.data?.items ?? []).filter((e: any) => e.who === "assistant" && new Date(e.at).getTime() > dayAgo).slice(0, 8);
-  const problems = a ? [
-    ...a.failedSends.map((d: any) => ({ key: d.id, text: "A reply didn't send. Open it to send it yourself or try again.", to: `/b/${id}/inbox/${d.conversation_id}` })),
+  // One banner per conversation, saying why, so two failures on the same job aren't two identical lines.
+  const failedByJob = new Map<string, any[]>();
+  for (const d of a?.failedSends ?? []) failedByJob.set(d.conversation_id, [...(failedByJob.get(d.conversation_id) ?? []), d]);
+  const problems: { key: string; text: string; to: string; fix?: SendProblem["fix"]; conversationId?: string }[] = a ? [
+    ...[...failedByJob.entries()].map(([convId, ds]) => {
+      const p: SendProblem | undefined = ds[0].problem;
+      return { key: convId, to: `/b/${id}/inbox/${convId}`, fix: p?.fix, conversationId: convId,
+        text: `${p?.title ?? "A reply didn't send"}${ds.length > 1 ? `: ${ds.length} replies are waiting` : ": one reply is waiting"}. Open it to try again or send it yourself.` };
+    }),
     ...a.brokenConnections.map((c: any) => ({ key: c.id, text: `${c.label ?? c.kind.replace("_", " ")} has stopped working: ${c.last_error ?? "it needs reconnecting"}.`, to: `/b/${id}/connections` })),
     ...a.failedRuns.map((r: any) => ({ key: r.id, text: "A message couldn't be read. The HeyWorkBot team has been told.", to: `/b/${id}/audit` })),
   ] : [];
@@ -48,7 +56,12 @@ export function Today() {
         <div className="cgroup">
           <h2 className="clabel">Needs fixing</h2>
           {problems.map((p) => (
-            <Link key={p.key} to={p.to} className="ccard problem"><Icon name="alert" size={20} /><span>{p.text}</span><Icon name="chevron" size={18} /></Link>
+            <div key={p.key} className="ccard problem">
+              <Icon name="alert" size={20} />
+              <Link to={p.to} className="problem-text"><span>{p.text}</span></Link>
+              {p.fix && <FixLink fix={p.fix} conversationId={p.conversationId} className="problem-fix" />}
+              <Link to={p.to} aria-label="Open"><Icon name="chevron" size={18} /></Link>
+            </div>
           ))}
         </div>
       )}

@@ -1,6 +1,7 @@
 import type { Db } from "../db.js";
 import { many } from "../db.js";
 import { CATEGORIES, type Category } from "../automation.js";
+import { explainSendError } from "../send-errors.js";
 
 // "What happened": the audit log told as plain sentences for the owner, each saying what happened, to whom, and why.
 // Built from ids in the audit log joined to names; message text is never part of it.
@@ -185,8 +186,15 @@ export function describe(r: any, tz: string): FeedItem | undefined {
       return item("you", `${you} wrote to ${name} by ${by}.`, r.detail?.replaced ? "The reply that was waiting for you was dropped, so they only get yours." : undefined);
     case "reply.manual":
       return item("assistant", `Gave you the wording for ${name}, to send yourself by ${by}.`, "This route can't be sent automatically.");
-    case "reply.failed":
-      return item("assistant", `Couldn't send the ${kind} to ${name}. You were sent the wording to send yourself.`);
+    case "reply.failed": {
+      // The plain-English reason on the line, and the exact error text underneath, so the trail says what went wrong.
+      const p = explainSendError(r.detail?.reason, r.reply_route);
+      return item("assistant", `Couldn't send the ${kind} to ${name}: ${p.title}.`, r.detail?.reason ? `What the service said: ${r.detail.reason}` : undefined);
+    }
+    case "reply.retried":
+      return item("you", `${you} tried the ${kind} to ${name} again.`);
+    case "connection.broken":
+      return item("assistant", `Your ${({ whatsapp: "WhatsApp", facebook_page: "Facebook", instagram: "Instagram" } as Record<string, string>)[r.detail?.kind] ?? "channel"} connection stopped working: ${r.detail?.title ?? "it was rejected"}.`, "Replies on that channel wait until it's reconnected in Connections.");
     case "review.drafted":
       return item("assistant", `Your marketing assistant suggested a reply to ${r.detail?.stars ? `a ${r.detail.stars}-star` : "a"} Google review.`, r.detail?.forYou ? "This one needs your eye before it's posted." : undefined);
     case "google_business.connected":

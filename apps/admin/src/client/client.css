@@ -34,7 +34,8 @@ h2.clabel { margin: 1.5rem 0 .75rem; } .cgroup h2.clabel { margin: 0; }
 .ccard h2 { font-size: 1.1rem; margin: 0 0 .4rem; }
 .ccard.problem, .ccard.calm, .ccard.place { display: flex; align-items: center; gap: .75rem; }
 .ccard.problem { border-color: #F0C9C4; background: var(--bad-bg); color: var(--bad); font-weight: 500; }
-.ccard.problem > span { flex: 1; } .ccard.calm { color: var(--brand); font-weight: 500; }
+.ccard.problem > span, .ccard.problem .problem-text { flex: 1; color: inherit; }
+.ccard.problem .problem-fix { font-weight: 600; text-decoration: underline; white-space: nowrap; } .ccard.calm { color: var(--brand); font-weight: 500; }
 a.ccard:hover { border-color: var(--brand); color: inherit; } a.ccard.problem:hover { color: var(--bad); }
 
 /* Tags: what a thing is, in words, never colour alone */
