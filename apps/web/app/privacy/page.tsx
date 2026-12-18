@@ -94,6 +94,11 @@ export default function Privacy() {
                 <td data-label="Legal reason:">Our legitimate interest in keeping the site secure (Article 6(1)(f)).</td>
               </tr>
               <tr>
+                <td><strong>The customer message you paste into the try-it page</strong> (heyworkbot.com/try), with any email addresses and phone numbers removed first</td>
+                <td data-label="Why:">To write you a draft reply. It is sent once to an AI service to be drafted, then thrown away: we don&apos;t save the message or the draft, and the box where you paste what you actually sent never leaves your browser. Please leave out names and addresses.</td>
+                <td data-label="Legal reason:">Our legitimate interest in letting you try the service, and your request (Article 6(1)(f) and (b)).</td>
+              </tr>
+              <tr>
                 <td><strong>A check that you&apos;re a person</strong>, when you use a sign-up form: technical details of your browser and device, and your IP address</td>
                 <td data-label="Why:">To tell people apart from automated programs. Most people never see it; a few are asked to tick a box. It isn&apos;t used to track you.</td>
                 <td data-label="Legal reason:">Our legitimate interest in keeping the site secure (Article 6(1)(f)).</td>

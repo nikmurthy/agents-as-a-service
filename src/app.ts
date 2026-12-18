@@ -18,6 +18,7 @@ import { whatsappConnectLink } from "./whatsapp-link.js";
 import { admin } from "./admin/routes.js";
 import { adminApp } from "./admin/static.js";
 import { joinWaitlist, tooMany, unsubscribe, webSite } from "./web.js";
+import { draftReply, overDailyLimit, tryTooMany } from "./try-draft.js";
 
 export const app = new Hono();
 
@@ -37,6 +38,24 @@ app.post("/waitlist", async (c) => {
   if (r === "invalid") return c.json({ ok: false, reason: "invalid" }, 400);
   if (r === "not_human") return c.json({ ok: false, reason: "human" }, 400);
   return c.json({ ok: true });
+});
+// The website's try-it page: paste an enquiry, get a draft reply. No sign-up; nothing is stored or logged. See src/try-draft.ts.
+app.post("/try/draft", async (c) => {
+  const ip = c.req.header("fly-client-ip") ?? (c.req.header("x-forwarded-for") ?? "").split(",")[0].trim();
+  if (tryTooMany(ip || "unknown")) return c.json({ ok: false, reason: "busy" }, 429);
+  const body = await c.req.json().catch(() => null);
+  if (!body || typeof body !== "object") return c.json({ ok: false, reason: "invalid" }, 400);
+  if ((body as any).company) return c.json({ ok: true, kind: "needs_you", reason: "" }); // the hidden field only bots fill in
+  if (env.humanCheckReady) {
+    const token = typeof (body as any).human === "string" ? (body as any).human : "";
+    const human = token ? await clients.humanCheck.verify(token, ip || undefined).catch(() => false) : false;
+    if (!human) return c.json({ ok: false, reason: "human" }, 400);
+  }
+  if (overDailyLimit()) return c.json({ ok: false, reason: "busy" }, 429);
+  const r = await draftReply({ enquiry: (body as any).enquiry, trade: (body as any).trade });
+  if (r.kind === "invalid") return c.json({ ok: false, reason: "invalid" }, 400);
+  if (r.kind === "error") return c.json({ ok: false, reason: "error" }, 502);
+  return c.json({ ok: true, ...r });
 });
 // The unsubscribe link in welcome emails. Opening it only shows the choices, so link checkers in mail apps can't
 // unsubscribe anyone by visiting it. Mail apps' own one-click unsubscribe (RFC 8058) posts here directly and only
