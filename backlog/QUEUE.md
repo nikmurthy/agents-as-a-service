@@ -8,16 +8,18 @@ Open gates: meta-approval, meta-account-restored, dpia, google-verification, fir
 
 Take the first group from the top. Items in a group touch the same files, so do them in **one branch, one PR**.
 
-_Nothing is marked `ready` yet. Triage the ideas below._
+### Group 1
+
+| ID | Title | Type | Effort | Score |
+|---|---|---|---|---|
+| HWB-006 | Prefer a permanent token in onboarding and warn when a temporary one is in use | feature | M | 8.5 |
 
 ## 2. Needs triage (ideas without enough detail to build)
 
 | ID | Title | Type | Effort | Score |
 |---|---|---|---|---|
-| HWB-021 | Live-trials scoreboard against the 100 by 31 January goal | growth | S | 15 |
 | HWB-013 | Build the "We've already built yours" page generator | growth | L | 11.3 🚦 |
 | HWB-030 | Separate development and production Supabase projects; restrict database network access to the app host | tech-debt | M | 11 🚦 |
-| HWB-006 | Prefer a permanent token in onboarding and warn when a temporary one is in use | feature | M | 8.5 |
 | HWB-032 | Run an accessibility scan and take phone-width screenshots on every pull request | tech-debt | M | 6 |
 | HWB-027 | "Your team" layer: a coordinator agent that directs other agents and works overnight | feature | L | 3.5 |
 | HWB-034 | Order materials for a job: when a job is confirmed, draft the supplier order for delivery the day before | feature | L | 2.3 |
@@ -63,4 +65,5 @@ _Nothing is marked `ready` yet. Triage the ideas below._
 | HWB-005 | Alert the owner when a connection breaks, not only when a customer reply fails | feature | M | 11 |
 | HWB-007 | Make "try again" work only when the connection is healthy, and explain why when it isn't | fix | S | 20 |
 | HWB-010 | Finish Meta app review, Tech Provider status and Embedded Signup | owner-task | L | 5.5 |
+| HWB-021 | Live-trials scoreboard against the 100 by 31 January goal | growth | S | 15 |
 | HWB-036 | Demo data and demo connections so Test Business can be shown | feature | M | 10 |
