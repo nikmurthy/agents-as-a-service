@@ -11,7 +11,7 @@ import { FROM, WHO, WROTE, dayLabel, download, hhmm, jobNo } from "./words";
 
 // One job: what needs deciding, the conversation, and its audit trail — every step, who did it, and why.
 export function Trail() {
-  const { id, canManage } = useBiz();
+  const { id, canManage, business } = useBiz();
   const { convId } = useParams();
   const [note, setNote] = useState<{ text: string; offer?: string } | null>(null);
   const conv = useLoad(() => get(`/businesses/${id}/conversations/${convId}`), [id, convId]);
@@ -110,9 +110,7 @@ export function Trail() {
             </div>
           ))}
           {sending.map((d: any) => <div key={d.id} className="bubble out sending" role="status"><div className="muted small">Sending…</div><p>{d.body}</p></div>)}
-          {data.drafts.filter((d: any) => d.status === "failed").map((d: any) => (
-            <div key={d.id} className="bubble out failed" role="alert"><div className="small"><strong>Couldn't send</strong>{d.send_error ? `: ${d.send_error}` : ""}</div><p>{d.body}</p></div>
-          ))}
+          {data.drafts.filter((d: any) => d.status === "failed").map((d: any) => <Unsent key={d.id} draft={d} bizId={id} test={!!business.is_test} onChange={reload} />)}
         </div>
         {!c.ignored_at && <WriteReply convId={c.id} bizId={id} onChange={reload} />}
       </>)}
@@ -125,6 +123,28 @@ export function Trail() {
       <AddTo bizId={id} convId={c.id} onChange={reload} />
       <Personal conv={c} bizId={id} onChange={reload} />
     </section>
+  );
+}
+
+/**
+ * A reply that didn't go. In a test business that's by design, so it's a plain note. Otherwise the owner can
+ * try again (once the cause is put right) or put it away if they've dealt with the customer another way;
+ * either takes it off "Needs fixing" in the Inbox.
+ */
+function Unsent({ draft, bizId, test, onChange }: { draft: any; bizId: string; test: boolean; onChange: () => void }) {
+  const { busy, error, run } = useAction();
+  if (test) return <div className="bubble out sending" role="note"><div className="muted small">Not sent: this is a test business, so nothing goes to anyone</div><p>{draft.body}</p></div>;
+  const act = (what: "retry" | "dismiss") => run(async () => { await post(`/businesses/${bizId}/drafts/${draft.id}/${what}`); onChange(); });
+  return (
+    <div className="bubble out failed" role="alert">
+      <div className="small"><strong>Couldn't send</strong>{draft.send_error ? `: ${draft.send_error}` : ""}</div>
+      <p>{draft.body}</p>
+      <div className="buttons">
+        <button disabled={busy} onClick={() => act("retry")}>Try again</button>
+        <button disabled={busy} className="link" onClick={() => act("dismiss")}>I've dealt with it</button>
+      </div>
+      {error && <ErrorNote message={error} />}
+    </div>
   );
 }
 

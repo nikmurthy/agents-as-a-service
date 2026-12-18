@@ -75,3 +75,36 @@ export async function setRejectReason(tenantId: string, actor: Actor, draftId: s
   });
 }
 export const editAndApproveDraft = (tenantId: string, actor: Actor, draftId: string, body: string) => decide(tenantId, actor, draftId, { kind: "edit", body });
+
+/**
+ * A reply that didn't send (the Inbox shows it under "Needs fixing"): have another go once the cause is put
+ * right, or put it away because the owner has dealt with the customer another way. Either clears the warning.
+ */
+export async function retryFailedSend(tenantId: string, actor: Actor, draftId: string): Promise<DecisionResult> {
+  const result = await withTenant(tenantId, async (db): Promise<DecisionResult> => {
+    const d = await one(db,
+      `select d.status, d.reply_route, coalesce(ct.name, 'the customer') as customer
+       from drafts d join conversations c on c.id = d.conversation_id join contacts ct on ct.id = c.contact_id where d.id = $1 for update of d`, [draftId]);
+    if (!d) return { ok: false, reason: "not_found" };
+    if (d.status !== "failed") return { ok: false, reason: "already_decided", status: d.status };
+    await db.query("update outbox set status = 'queued', error = null where draft_id = $1 and status = 'failed'", [draftId]);
+    await db.query("update drafts set status = 'approved' where id = $1", [draftId]);
+    await audit(db, { tenantId, actor: actor.audit, action: "reply.retry", entity: "draft", entityId: draftId });
+    return { ok: true, customer: d.customer, route: d.reply_route };
+  });
+  if (result.ok) await enqueue("send_outbox", { tenantId, draftId }, { jobKey: `outbox:${draftId}` });
+  return result;
+}
+
+export async function dismissFailedSend(tenantId: string, actor: Actor, draftId: string): Promise<DecisionResult> {
+  return withTenant(tenantId, async (db): Promise<DecisionResult> => {
+    const d = await one(db,
+      `select d.status, d.reply_route, coalesce(ct.name, 'the customer') as customer
+       from drafts d join conversations c on c.id = d.conversation_id join contacts ct on ct.id = c.contact_id where d.id = $1 for update of d`, [draftId]);
+    if (!d) return { ok: false, reason: "not_found" };
+    if (d.status !== "failed") return { ok: false, reason: "already_decided", status: d.status };
+    await db.query("update drafts set status = 'superseded' where id = $1", [draftId]);
+    await audit(db, { tenantId, actor: actor.audit, action: "reply.failed_dismissed", entity: "draft", entityId: draftId });
+    return { ok: true, customer: d.customer, route: d.reply_route };
+  });
+}

@@ -114,6 +114,18 @@ test("signing in links a person to their business by email and shows only their 
   assert.equal((await api("ownerA", "POST", "/businesses", { slug: "new-one", name: "New", pack: "trades", owner: { name: "X", email: "x@new.example" } })).status, 403);
 });
 
+test("the first-visit tour is remembered per person, not per browser or business", async () => {
+  assert.equal((await api("ownerA", "GET", "/me")).json.tourSeen, false);
+  assert.equal((await api(null, "POST", "/me/tour-seen")).status, 401);
+  assert.equal((await api("ownerA", "POST", "/me/tour-seen")).status, 200);
+  const first = await withAdmin((db) => one(db, "select tour_seen_at from user_prefs where user_id = $1", [USERS.ownerA.sub]));
+  assert.equal((await api("ownerA", "POST", "/me/tour-seen")).status, 200); // replaying it changes nothing
+  const again = await withAdmin((db) => one(db, "select tour_seen_at from user_prefs where user_id = $1", [USERS.ownerA.sub]));
+  assert.deepEqual(again.tour_seen_at, first.tour_seen_at);
+  assert.equal((await api("ownerA", "GET", "/me")).json.tourSeen, true);
+  assert.equal((await api("ownerB", "GET", "/me")).json.tourSeen, false); // someone else still gets theirs
+});
+
 test("one business can't see or change another", async () => {
   for (const [m, p] of [["GET", `/businesses/${B}`], ["GET", `/businesses/${B}/settings`], ["GET", `/businesses/${B}/conversations`],
     ["GET", `/businesses/${B}/members`], ["GET", `/businesses/${B}/connections`], ["GET", `/businesses/${B}/audit`]] as const) {
@@ -196,6 +208,49 @@ test("approving in the Inbox sends once, and a second tap does nothing", async (
   assert.equal(log.length, 1);
   assert.match(log[0].actor, /^member:/);
   assert.equal((await withTenant(A, (db) => one<any>(db, "select state from approval_requests where draft_id = $1", [draftId])))!.state, "done");
+});
+
+test("a reply that didn't send: try again or put it away, and the warning clears; a test business never warns", async () => {
+  const { draftId } = await makeDraft(A); // WhatsApp route, but no mobile number on file, so the send is refused
+  await api("ownerA", "POST", `/businesses/${A}/drafts/${draftId}/approve`);
+  await drain();
+  const warned = async () => (await api("ownerA", "GET", `/businesses/${A}`)).json.attention.failedSends.some((d: any) => d.id === draftId);
+  assert.equal(await warned(), true);
+  assert.notEqual((await api("ownerB", "POST", `/businesses/${A}/drafts/${draftId}/retry`)).status, 200, "another business can't touch it");
+  assert.equal((await api("ownerB", "POST", `/businesses/${B}/drafts/${draftId}/dismiss`)).status, 404);
+
+  assert.equal((await api("ownerA", "POST", `/businesses/${A}/drafts/${draftId}/retry`)).status, 200);
+  assert.equal((await withTenant(A, (db) => one<any>(db, "select status from drafts where id = $1", [draftId])))!.status, "approved");
+  await drain();
+  const ob = await withTenant(A, (db) => one<any>(db, "select status, attempts, error from outbox where draft_id = $1", [draftId]));
+  assert.equal(ob.status, "failed"); assert.equal(ob.attempts, 2); assert.match(ob.error, /no mobile number/);
+  assert.equal(await warned(), true, "still broken, so still shown");
+
+  assert.equal((await api("ownerA", "POST", `/businesses/${A}/drafts/${draftId}/dismiss`)).status, 200);
+  assert.equal(await warned(), false);
+  assert.equal((await api("ownerA", "POST", `/businesses/${A}/drafts/${draftId}/dismiss`)).status, 409);
+  assert.equal((await api("ownerA", "POST", `/businesses/${A}/drafts/${draftId}/retry`)).status, 409);
+  const acts = await withTenant(A, (db) => many<any>(db, "select action from audit_log where entity_id = $1 and action in ('reply.retry', 'reply.failed_dismissed') order by id", [draftId]));
+  assert.deepEqual(acts.map((a) => a.action), ["reply.retry", "reply.failed_dismissed"]);
+
+  // The customer has since had another reply: the old failure is no longer something to fix.
+  const two = await makeDraft(A);
+  await api("ownerA", "POST", `/businesses/${A}/drafts/${two.draftId}/approve`);
+  await drain();
+  const listed = async () => (await api("ownerA", "GET", `/businesses/${A}`)).json.attention.failedSends.some((d: any) => d.id === two.draftId);
+  assert.equal(await listed(), true);
+  await withTenant(A, (db) => db.query("insert into messages (tenant_id, conversation_id, direction, channel, body, received_at) values (app_current_tenant(), $1, 'out', 'email', 'Sorted', now() + interval '1 minute')", [two.conversationId]));
+  assert.equal(await listed(), false);
+
+  const { createTestBusiness } = await import("../src/test-business.js");
+  const { sendOutbox } = await import("../src/outbox.js");
+  const t = await createTestBusiness(USERS.admin.email);
+  const td = await makeDraft(t.id);
+  await withTenant(t.id, (db) => db.query("update drafts set status = 'approved', decided_at = now() where id = $1", [td.draftId]));
+  await sendOutbox(t.id, td.draftId);
+  assert.equal((await withTenant(t.id, (db) => one<any>(db, "select status from drafts where id = $1", [td.draftId])))!.status, "failed");
+  assert.deepEqual((await api("admin", "GET", `/businesses/${t.id}`)).json.attention.failedSends, []);
+  await withAdmin((db) => db.query("delete from tenants where id = $1", [t.id])); // later tests count the businesses
 });
 
 test("editing on the web sends the edited wording", async () => {
