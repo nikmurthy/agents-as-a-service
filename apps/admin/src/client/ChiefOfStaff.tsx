@@ -64,15 +64,27 @@ export function ChiefOfStaff() {
   const brief = reports.find((r: any) => r.kind === "morning_brief" && r.status === "done");
   const job = (k: string) => jobs.find((j: any) => j.kind === k);
   const can = enabled && canManage;
+  const names: Record<string, string> = d.data.names ?? {};
+  const nameOf = (m: MemberDef) => names[m.key] || m.who;
+  const activity = (m: MemberDef) => {
+    const last = reports.find((r: any) => r.status === "done" && memberOf(r.kind, r.role).key === m.key);
+    if (last) return `${nameOf(m)} last sent “${last.title}” · ${when(last.created_at)}`;
+    const next = jobs.filter((j: any) => j.enabled && j.next_run_at && memberOf(j.kind, j.brief?.role).key === m.key).map((j: any) => j.next_run_at).sort()[0];
+    if (next) return `Next check-in: ${when(next)}`;
+    return m.duties.length ? "Hasn't started yet" : "Waiting for your first request";
+  };
   const unread = reports.filter((r: any) => !r.read_at && r.status === "done").length;
   const working = reports.filter((r: any) => r.status === "running").length;
   const onDuty = (key: string) => jobs.some((j: any) => j.enabled && memberOf(j.kind, j.brief?.role).key === key);
   return (
     <section className="cos">
       <header className="chead"><span className="mono">Works for you</span><h1>Your team</h1></header>
-      <p className="cos-hello"><strong>{greeting()}.</strong> {unread
-        ? `${unread} new ${unread === 1 ? "report" : "reports"} from your team ${unread === 1 ? "is" : "are"} waiting for you.`
-        : "Nothing new from your team just now. They're on it."}{working ? ` ${working} ${working === 1 ? "is" : "are"} working on something right now.` : ""}</p>
+      <div className="cos-hello">
+        <TeamAvatar id="office" look={TEAM[0].look} size={48} label={`${nameOf(TEAM[0])}, your office manager`} />
+        <p><strong>{greeting()}, it's {nameOf(TEAM[0])}.</strong> {unread
+          ? `${unread} new ${unread === 1 ? "report" : "reports"} from your team ${unread === 1 ? "is" : "are"} waiting for you.`
+          : "Nothing new from your team just now. We're on it."}{working ? ` ${working} ${working === 1 ? "is" : "are"} working on something right now.` : ""}{brief ? ` Today: ${brief.summary}` : ""}</p>
+      </div>
       <p className="lead-small">Think of them as your invisible workforce: they work quietly in the background while you get on with the job, and report back to you. Anything that would go to a customer waits for your OK, unless you've chosen to let that kind go automatically.</p>
       {!enabled && <p className="note">The HeyWorkBot team switches your team on for your business.</p>}
 
@@ -80,8 +92,8 @@ export function ChiefOfStaff() {
         {TEAM.map((m) => (
           <li key={m.key}>
             <button className="crew-one" onClick={() => document.getElementById(`team-${m.key}`)?.scrollIntoView({ behavior: "smooth", block: "start" })}>
-              <TeamAvatar id={m.key} look={m.look} size={52} label={`${m.who}, your ${m.name.toLowerCase()}`} />
-              <strong>{m.who}</strong><span className="muted small">{m.name}</span>
+              <TeamAvatar id={m.key} look={m.look} size={52} label={`${nameOf(m)}, your ${m.name.toLowerCase()}`} />
+              <strong>{nameOf(m)}</strong><span className="muted small">{m.name}</span>
               <span className={`dot ${onDuty(m.key) ? "on" : ""}`} aria-label={onDuty(m.key) ? "On duty" : "Not started"} />
             </button>
           </li>
@@ -93,11 +105,12 @@ export function ChiefOfStaff() {
         return (
           <article key={m.key} id={`team-${m.key}`} className="ccard member">
             <header className="member-head">
-              <TeamAvatar id={m.key} look={m.look} size={64} label={`${m.who}, your ${m.name.toLowerCase()}`} />
+              <TeamAvatar id={m.key} look={m.look} size={64} label={`${nameOf(m)}, your ${m.name.toLowerCase()}`} />
               <div>
-                <h2>{m.who} <span className="muted">· {m.name}</span></h2>
+                <h2>{nameOf(m)} <span className="muted">· {m.name}</span>{can && <Rename id={id} m={m} names={names} onDone={d.reload} />}</h2>
                 <p className="says">“{m.says}”</p>
                 <p className="small muted">{m.line}</p>
+                <p className="small activity">{activity(m)}</p>
               </div>
               <span className={`tag ${onDuty(m.key) ? "green" : "grey"}`}>{m.duties.length ? (onDuty(m.key) ? "On duty" : "Not started") : "Here when you need me"}</span>
             </header>
@@ -137,6 +150,22 @@ export function ChiefOfStaff() {
       )}
       <p className="muted small">Looking things up online uses web searches: {budget.used} of {budget.cap} used this month. When they run out, online checks pause until next month; the morning update carries on.</p>
     </section>
+  );
+}
+
+/** Lets the owner give a team member a name of their own. An empty name goes back to the default. */
+function Rename({ id, m, names, onDone }: { id: string; m: MemberDef; names: Record<string, string>; onDone: () => void }) {
+  const [open, setOpen] = useState(false);
+  const [v, setV] = useState(names[m.key] ?? "");
+  const a = useAction();
+  if (!open) return <button className="link small rename" onClick={() => { setV(names[m.key] ?? ""); setOpen(true); }}>Rename</button>;
+  return (
+    <span className="rename-form">
+      <input aria-label={`A name for your ${m.name.toLowerCase()}`} maxLength={20} value={v} placeholder={m.who} onChange={(e) => setV(e.target.value)} />
+      <button className="primary" disabled={a.busy} onClick={() => a.run(async () => { await put(`/businesses/${id}/cos/team-names`, { names: { ...names, [m.key]: v.trim() } }); setOpen(false); onDone(); })}>Save</button>
+      <button className="link" onClick={() => setOpen(false)}>Cancel</button>
+      <ErrorNote message={a.error} />
+    </span>
   );
 }
 
@@ -261,13 +290,15 @@ export function CosReport() {
   const { rid } = useParams();
   const d = useLoad(() => get(`/businesses/${id}/cos/reports/${rid}`), [id, rid]);
   const [copied, setCopied] = useState<number | null>(null);
+  const team = useLoad(() => get(`/businesses/${id}/cos`), [id]);
+  const names: Record<string, string> = team.data?.names ?? {};
   if (d.error) return <ErrorNote message={d.error} />;
   if (!d.data) return <Loading />;
   const r = d.data, b = r.body ?? {};
   return (
     <section className="cos">
       <p><Link to={`/b/${id}/staff`}>← Your team</Link></p>
-      <header className="chead"><span className="mono report-from"><TeamAvatar id={memberOf(r.kind, r.role).key} look={memberOf(r.kind, r.role).look} size={28} label={memberOf(r.kind, r.role).who} />From {memberOf(r.kind, r.role).who}, your {memberOf(r.kind, r.role).name.toLowerCase()} · {when(r.created_at)}</span><h1>{r.title}</h1></header>
+      <header className="chead"><span className="mono report-from"><TeamAvatar id={memberOf(r.kind, r.role).key} look={memberOf(r.kind, r.role).look} size={28} label={names[memberOf(r.kind, r.role).key] || memberOf(r.kind, r.role).who} />From {names[memberOf(r.kind, r.role).key] || memberOf(r.kind, r.role).who}, your {memberOf(r.kind, r.role).name.toLowerCase()} · {when(r.created_at)}</span><h1>{r.title}</h1></header>
       {r.status !== "done" ? <p className="note">{STATUS[r.status]}{r.error ? `: ${r.error}` : ""}</p> : r.kind === "morning_brief" ? <BriefCard id={id} r={r} /> : r.kind === "quote_from_notes" ? <Quote b={b} /> : r.kind === "social_posts" ? <Posts b={b} /> : (<>
         <p className="lead-small">{r.summary}</p>
         {(b.findings ?? []).map((f: any, i: number) => (
