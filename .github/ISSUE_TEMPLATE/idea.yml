@@ -1,0 +1,12 @@
+name: Idea or change
+description: One sentence is enough. It gets turned into a ranked backlog item overnight.
+title: "Idea: "
+labels: ["inbox"]
+body:
+  - type: textarea
+    id: change
+    attributes:
+      label: What should change?
+      description: Say it the way you'd say it out loud. Add what you saw if it's a problem.
+    validations:
+      required: true
