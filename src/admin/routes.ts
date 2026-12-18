@@ -232,7 +232,7 @@ admin.get("/businesses/:id/cos", async (c) => {
   return c.json(await withTenant(tenantId, async (db) => {
     const uc = await one<{ enabled: boolean; config: any }>(db, "select enabled, config from tenant_use_cases where use_case = 'chief_of_staff'");
     return {
-      enabled: !!uc?.enabled, kinds: COS_KINDS, members: MEMBER_NAMES, budget: await searchBudget(db), status: (await loadTenant(db, tenantId)).status,
+      enabled: !!uc?.enabled, kinds: COS_KINDS, members: MEMBER_NAMES, names: uc?.config?.teamNames ?? {}, budget: await searchBudget(db), status: (await loadTenant(db, tenantId)).status,
       automation: Object.fromEntries((await many<{ category: string; state: string }>(db, "select category, state from automations where category = any($1)", [["rebooking_reminder", "win_back", "invoice_reminder", "review_reply"]])).map((a) => [a.category, a.state])),
       accounting: (await one<{ kind: string; label: string }>(db, "select kind, label from channel_connections where kind in ('xero', 'freeagent', 'quickbooks') and status = 'active' limit 1")) ?? null,
       googleBusiness: (await one<{ label: string }>(db, "select label from channel_connections where kind = 'google_business' and status = 'active' limit 1")) ?? null,
@@ -267,6 +267,23 @@ admin.put("/businesses/:id/cos/settings", async (c) => {
     await audit(db, { tenantId, actor: actor.audit, action: b.enabled ? "cos.enabled" : "cos.disabled", detail: { monthlySearches: b.monthlySearches ?? DEFAULT_MONTHLY_SEARCHES } });
   });
   return c.json({ ok: true });
+});
+
+/** Owners can give each person on "Your team" a name of their own. Stored with the team's settings, so it needs no new table. */
+const TEAM_KEYS = ["office", "marketing", "sales", "bookkeeper", "buyer", "recruiter", "funding"] as const;
+admin.put("/businesses/:id/cos/team-names", async (c) => {
+  const { tenantId, actor } = tenantAccess(c, c.req.param("id"), "manage");
+  const b = await parse(c, z.object({
+    names: z.partialRecord(z.enum(TEAM_KEYS), z.string().trim().max(20, "Up to 20 characters").regex(/^[\p{L}][\p{L} '’-]*$/u, "Letters only, please").or(z.literal(""))),
+  }).strict());
+  const names = Object.fromEntries(Object.entries(b.names).filter(([, v]) => v));   // an empty name goes back to the default
+  const done = await withTenant(tenantId, async (db) => {
+    const r = await one(db, "update tenant_use_cases set config = config || jsonb_build_object('teamNames', $1::jsonb) where use_case = 'chief_of_staff' returning 1", [JSON.stringify(names)]);
+    if (r) await audit(db, { tenantId, actor: actor.audit, action: "cos.team_renamed", detail: { members: Object.keys(names) } });
+    return !!r;
+  });
+  if (!done) throw new HTTPException(409, { message: "Your team isn't switched on yet." });
+  return c.json({ ok: true, names });
 });
 
 admin.post("/businesses/:id/cos/jobs", async (c) => {

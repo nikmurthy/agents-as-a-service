@@ -304,6 +304,21 @@ test("chief of staff: only the team switches it on; owners then add jobs; other 
   assert.equal((await api("ownerB", "GET", `/businesses/${B}/cos`)).json.jobs.length, 0);
 });
 
+test("your team: owners rename their team members; names are checked, audited and private to the business", async () => {
+  assert.equal((await api("ownerA", "PUT", `/businesses/${A}/cos/team-names`, { names: { office: "Pat" } })).status, 200);
+  assert.equal((await api("ownerA", "GET", `/businesses/${A}/cos`)).json.names.office, "Pat");
+  assert.equal((await api("ownerA", "PUT", `/businesses/${A}/cos/team-names`, { names: { office: "<b>x</b>" } })).status, 400, "letters only");
+  assert.equal((await api("ownerA", "PUT", `/businesses/${A}/cos/team-names`, { names: { nobody: "Pat" } })).status, 400, "only real team members");
+  assert.equal((await api("staffA", "PUT", `/businesses/${A}/cos/team-names`, { names: { office: "Zed" } })).status, 403, "staff can't rename");
+  assert.equal((await api("ownerA", "PUT", `/businesses/${A}/cos/team-names`, { names: { marketing: "Jo", office: "" } })).status, 200);
+  const names = (await api("ownerA", "GET", `/businesses/${A}/cos`)).json.names;
+  assert.deepEqual(names, { marketing: "Jo" }, "an empty name goes back to the default");
+  const logged = await withTenant(A, (db) => one<{ detail: any }>(db, "select detail from audit_log where action = 'cos.team_renamed' order by id desc limit 1"));
+  assert.deepEqual(logged?.detail, { members: ["marketing"] });
+  assert.deepEqual((await api("ownerB", "GET", `/businesses/${B}/cos`)).json.names, {}, "another business sees none of it");
+  assert.equal((await api("ownerB", "PUT", `/businesses/${A}/cos/team-names`, { names: { office: "Zed" } })).status, 404);
+});
+
 test("sign-ups: only the team can see the website's sign-up list", async () => {
   await withAdmin((db) => db.query("insert into waitlist (email, utm_source) values ('new@trial.example', 'instagram') on conflict do nothing"));
   assert.equal((await api("ownerA", "GET", "/platform/signups")).status, 403);
