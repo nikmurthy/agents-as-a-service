@@ -18,6 +18,7 @@ import { Agents } from "./pages/Agents";
 import { Platform } from "./pages/Platform";
 import { Integrations } from "./pages/Integrations";
 import { Signups } from "./pages/Signups";
+import { Scoreboard } from "./pages/Scoreboard";
 import { TeamReports } from "./pages/TeamReports";
 import { Reports } from "./client/Reports";
 import { Canvas } from "./client/Canvas";
@@ -151,6 +152,7 @@ function Signed() {
           <Route path="integrations" element={<Integrations />} />
           <Route path="ai-models" element={<Navigate to="/agents" replace />} />
           <Route path="signups" element={<Signups />} />
+          <Route path="scoreboard" element={<Scoreboard />} />
           <Route path="testing" element={<Testing />} />
           <Route path="seo" element={<Seo />} />
           <Route path="referrals" element={<Referrals />} />
@@ -223,6 +225,7 @@ function Shell({ me }: { me: Me }) {
           <nav className="side-nav" aria-label="Team">
             <NavLink to="/" end><Icon name="briefcase" size={20} />Businesses</NavLink>
             <NavLink to="/signups"><Icon name="people" size={20} />Sign-ups</NavLink>
+            <NavLink to="/scoreboard"><Icon name="star" size={20} />First customers</NavLink>
             <NavLink to="/referrals"><Icon name="star" size={20} />Referrals</NavLink>
             <NavLink to="/testing"><Icon name="play" size={20} />Try new things</NavLink>
             <NavLink to="/seo"><Icon name="search" size={20} />Website SEO</NavLink>

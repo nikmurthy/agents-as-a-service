@@ -756,3 +756,29 @@ test("website SEO settings: only the team can change them; pictures must be JPEG
   s = await api("admin", "GET", "/platform/seo");
   assert.equal(s.json.overrides["*"], undefined, "clearing every field goes back to the original");
 });
+
+test("scoreboard: only the team sees it; live means a channel and one handled reply; test businesses don't count", async () => {
+  assert.equal((await api("ownerA", "GET", "/platform/scoreboard")).status, 403);
+  assert.equal((await api("admin", "GET", "/platform/scoreboard", undefined, "aal1")).status, 403);
+  const r = await api("admin", "GET", "/platform/scoreboard", undefined, "aal2");
+  assert.equal(r.status, 200);
+  assert.equal(r.json.goal.target, 100);
+  const a = r.json.businesses.find((b: any) => b.id === A), b = r.json.businesses.find((x: any) => x.id === B);
+  assert.equal(a.stage, "live", "a connected channel and an approved reply");
+  assert.notEqual(b.stage, "live");
+  assert.equal(r.json.goal.live, r.json.businesses.filter((x: any) => x.stage === "live").length);
+  assert.ok(r.json.funnel.live <= r.json.funnel.channelConnected && r.json.funnel.channelConnected <= r.json.funnel.businesses);
+  assert.ok(!JSON.stringify(r.json).includes("@"), "no email addresses in the scoreboard");
+  await withAdmin((db) => db.query("update tenants set is_test = true where id = $1", [B]));
+  const again = await api("admin", "GET", "/platform/scoreboard", undefined, "aal2");
+  assert.ok(!again.json.businesses.some((x: any) => x.id === B), "test businesses are left out");
+  await withAdmin((db) => db.query("update tenants set is_test = false where id = $1", [B]));
+});
+
+test("scoreboard stages: the first missing step decides", async () => {
+  const { scoreStage } = await import("../src/admin/routes.js");
+  assert.equal(scoreStage({ details_done: false, channel: false, handled: false }), "needs_details");
+  assert.equal(scoreStage({ details_done: true, channel: false, handled: false }), "needs_channel");
+  assert.equal(scoreStage({ details_done: true, channel: true, handled: false }), "waiting");
+  assert.equal(scoreStage({ details_done: true, channel: true, handled: true }), "live");
+});
