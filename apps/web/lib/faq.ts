@@ -131,15 +131,15 @@ export const FAQ: FaqGroup[] = [
       {
         q: "Where is my data stored?",
         a: [
-          "Messages, contacts and the audit trail are stored in London. To read messages and write replies, HeyWorkBot sends the message text to its AI provider, Anthropic (the makers of Claude), which may process it in the United States under UK GDPR transfer safeguards. Anthropic doesn't use it to train its models.",
+          "All messages are processed under UK GDPR transfer safeguards. To read messages and write replies, HeyWorkBot sends the message text to its AI provider, which doesn't use it to train its models.",
           "Before anything reaches the AI, customers' email addresses and phone numbers are taken out.",
         ],
       },
       {
         q: "Is HeyWorkBot GDPR compliant?",
         a: [
-          "HeyWorkBot is built for UK GDPR. Each business's data is kept separate from every other's, connection passwords and tokens are stored encrypted, message text is deleted after a period you choose, and you can export or erase everything held about one person. You stay in control of what is sent.",
-          "For health practitioners, health details are kept for less time by default and are never written to the audit trail.",
+          "HeyWorkBot is built for UK GDPR. Each business's data is kept separate, message text is deleted after a period you choose, and you can export or erase everything held about one person. You stay in control of what is sent.",
+          "For health practitioners, health details get extra care.",
         ],
       },
       {

@@ -1,4 +1,4 @@
-import { LOGOS, BY_NAME } from "./logos";
+import { LOGOS, BY_NAME, IMAGE_LOGOS } from "./logos";
 
 // Which tools HeyWorkBot connects to. Logos are the brands' own marks; we don't claim any partnership.
 export function WorksWith() {
@@ -22,12 +22,13 @@ export function ToolChips({ names }: { names: string[] }) {
         return (
           <li key={n} className="flex h-[52px] items-center gap-2.5 rounded-xl border border-card-line bg-white px-4 text-[15px] font-medium text-ink">
             {l && <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill={l.colour}><path d={l.path} /></svg>}
+            {!l && IMAGE_LOGOS[n] && !IMAGE_LOGOS[n].wordmark && <img src={IMAGE_LOGOS[n].src} alt="" className="h-[22px] w-auto" />}
             {!l && n === "Your website" && (
               <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="#1F7A5C" strokeWidth="1.8">
                 <circle cx="12" cy="12" r="9" /><path d="M3 12h18M12 3c2.5 2.6 3.8 5.6 3.8 9s-1.3 6.4-3.8 9c-2.5-2.6-3.8-5.6-3.8-9S9.5 5.6 12 3z" />
               </svg>
             )}
-            {n}
+            {IMAGE_LOGOS[n]?.wordmark ? <img src={IMAGE_LOGOS[n].src} alt={n} className="h-[22px] w-auto" /> : n}
           </li>
         );
       })}

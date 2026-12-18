@@ -5,6 +5,8 @@ import { authorshipOf } from "./authorship.js";
 import { dmSender, getConnection, googleToken, microsoftToken, tenantWaSender } from "./connections.js";
 import { audit } from "./audit.js";
 import { postReviewReply } from "./google-business.js";
+import { cleanReason, explainSendError } from "./send-errors.js";
+import { breakConnection } from "./connection-alerts.js";
 
 /**
  * Sends an approved draft by its route. WhatsApp and email go automatically. Checkatrade, text and phone
@@ -19,6 +21,7 @@ export async function sendOutbox(tenantId: string, draftId: string, attempt = 1,
               (select value from contact_identities i where i.contact_id = c.contact_id and kind = 'instagram' limit 1) as instagram,
               (select value from contact_identities i where i.contact_id = c.contact_id and kind = 'email' limit 1) as email,
               (select value from contact_identities i where i.contact_id = c.contact_id and kind = 'phone' limit 1) as phone,
+              ct.demo as contact_demo,
               (select coalesce(m.structured->>'Job', m.subject) from messages m where m.conversation_id = c.id and m.direction = 'in'
                  and m.channel = 'checkatrade' order by m.received_at desc limit 1) as checkatrade_job
        from drafts d join conversations c on c.id = d.conversation_id join contacts ct on ct.id = c.contact_id where d.id = $1`, [draftId]);
@@ -29,10 +32,15 @@ export async function sendOutbox(tenantId: string, draftId: string, attempt = 1,
         [draftId, d.conversation_id, d.reply_route, to ?? null, d.body]));
     if (ob.status !== "queued") return;
 
-    const fail = async (reason: string) => {
+    const fail = async (rawReason: string) => {
+      // The reason is stored without anything token-like, with a plain kind so the app can say what to do about it.
+      const reason = cleanReason(rawReason);
+      const problem = explainSendError(reason, d.reply_route);
       await db.query("update outbox set status = 'failed', error = $2, attempts = attempts + 1 where id = $1", [ob.id, reason]);
       await db.query("update drafts set status = 'failed' where id = $1", [draftId]);
-      await audit(db, { tenantId, actor: "system", action: "reply.failed", entity: "draft", entityId: draftId, detail: { reason } });
+      await audit(db, { tenantId, actor: "system", action: "reply.failed", entity: "draft", entityId: draftId, detail: { reason, kind: problem.kind } });
+      // A rejected token or a restricted account means every later send fails too: mark the connection, and tell the owner once.
+      if (problem.breaksConnection) await breakConnection(db, tenantId, problem.breaksConnection, problem);
     };
     const done = async (status: "sent" | "manual", providerId?: string) => {
       await db.query("update outbox set status = $2, provider_message_id = $3, sent_at = now(), attempts = attempts + 1 where id = $1", [ob.id, status, providerId ?? null]);
@@ -48,6 +56,8 @@ export async function sendOutbox(tenantId: string, draftId: string, attempt = 1,
         detail: { route: d.reply_route, authorship: who.authorship, ...(who.editRatio ? { editedPct: Math.round(who.editRatio * 100) } : {}) } });
     };
 
+    // A made-up demo customer (src/demo-data.ts): the reply is treated as sent, and nothing leaves the system.
+    if (d.contact_demo) return done("sent", "demo");
     if ((await one<{ is_test: boolean }>(db, "select is_test from tenants where id = app_current_tenant()"))?.is_test) return fail("this is a test business, so nothing is sent to anyone");
     if (to && (await one(db, "select 1 from suppression where value = $1", [to]))) return fail("this person has opted out of messages");
 
@@ -101,8 +111,9 @@ export async function sendOutbox(tenantId: string, draftId: string, attempt = 1,
       // Checkatrade, text, phone: the Inbox shows the owner the final wording to paste, text or say.
       return done("manual");
     } catch (e: any) {
-      if (attempt >= maxAttempts) return fail(String(e?.message ?? e));
-      await db.query("update outbox set attempts = attempts + 1, error = $2 where id = $1", [ob.id, String(e?.message ?? e)]);
+      // A rejected token or restricted account won't fix itself, so don't keep retrying it.
+      if (attempt >= maxAttempts || explainSendError(String(e?.message ?? e), d.reply_route).breaksConnection) return fail(String(e?.message ?? e));
+      await db.query("update outbox set attempts = attempts + 1, error = $2 where id = $1", [ob.id, cleanReason(e?.message ?? e)]);
       throw e; // retried by the queue with backoff
     }
   });

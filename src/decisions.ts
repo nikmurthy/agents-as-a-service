@@ -75,3 +75,28 @@ export async function setRejectReason(tenantId: string, actor: Actor, draftId: s
   });
 }
 export const editAndApproveDraft = (tenantId: string, actor: Actor, draftId: string, body: string) => decide(tenantId, actor, draftId, { kind: "edit", body });
+
+/**
+ * "Try again" on a reply that didn't send. Only works once the channel is healthy: while its connection is broken the answer says
+ * so, instead of failing a second time. The same approved wording goes out, once.
+ */
+export async function retryFailedDraft(tenantId: string, actor: Actor, draftId: string):
+  Promise<{ ok: true } | { ok: false; reason: "not_found" | "not_failed" | "not_healthy"; message: string }> {
+  const result = await withTenant(tenantId, async (db) => {
+    const d = await one<{ status: string; reply_route: string }>(db, "select status, reply_route from drafts where id = $1 for update", [draftId]);
+    if (!d) return { ok: false as const, reason: "not_found" as const, message: "That reply wasn't found." };
+    if (d.status !== "failed") return { ok: false as const, reason: "not_failed" as const, message: "That reply isn't waiting to be tried again." };
+    const kind = d.reply_route === "whatsapp" ? "whatsapp" : d.reply_route === "facebook" ? "facebook_page" : d.reply_route === "instagram" ? "instagram" : undefined;
+    if (kind) {
+      const broken = await one(db, "select 1 from channel_connections where kind = $1 and status = 'error'", [kind]);
+      const working = await one(db, "select 1 from channel_connections where kind = $1 and status = 'active'", [kind]);
+      if (broken || !working) return { ok: false as const, reason: "not_healthy" as const, message: "The connection still isn't working. Reconnect it first, then try again." };
+    }
+    await db.query("update outbox set status = 'queued', error = null where draft_id = $1", [draftId]);
+    await db.query("update drafts set status = 'approved' where id = $1", [draftId]);
+    await audit(db, { tenantId, actor: actor.audit, action: "reply.retried", entity: "draft", entityId: draftId });
+    return { ok: true as const };
+  });
+  if (result.ok) await enqueue("send_outbox", { tenantId, draftId }, { jobKey: `outbox:${draftId}:retry:${Date.now()}` });
+  return result;
+}

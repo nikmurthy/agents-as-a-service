@@ -10,7 +10,8 @@ import { addWebhook, connectWhatsApp, createTenant, HOOK_PATH, setTenantStatus, 
 import { googleConnectLink, microsoftConnectLink } from "../google-link.js";
 import { whatsappConnectLink } from "../whatsapp-link.js";
 import { ignorePerson, stopIgnoring } from "../whatsapp-business.js";
-import { approveDraft, editAndApproveDraft, rejectDraft, setRejectReason, REJECT_REASONS, type DecisionResult } from "../decisions.js";
+import { approveDraft, editAndApproveDraft, rejectDraft, retryFailedDraft, setRejectReason, REJECT_REASONS, type DecisionResult } from "../decisions.js";
+import { explainSendError } from "../send-errors.js";
 import { addContactDetails } from "../leads.js";
 import { answerOffer, automationState, CATEGORIES, DEFAULT_LEARN_AFTER, learnAfter, unchangedStreak } from "../automation.js";
 import { CHASE_AFTER_DAYS } from "../workflows/chase-quotes.js";
@@ -38,6 +39,7 @@ import { googleBusinessConnectLink } from "../google-business.js";
 import { ACCOUNTING_NAMES, type AccountingKind } from "../integrations/accounting.js";
 import { COS_KINDS, DEFAULT_MONTHLY_SEARCHES, MEMBER_NAMES, nextRunAt, searchBudget, type CosKind } from "../workflows/chief-of-staff.js";
 import { enqueue } from "../jobs/queue.js";
+import { welcomeEmail } from "../signup-emails.js";
 import { tryEnquiry } from "../workflows/try-enquiry.js";
 import { connectBookingSystem } from "../booking-systems.js";
 import { BOOKING_KINDS, BookingSystemError } from "../integrations/booking.js";
@@ -127,7 +129,9 @@ admin.get("/businesses/:id", async (c) => {
          (select count(*)::int from holds where status = 'held') as times_held,
          (select count(*)::int from holds where status = 'confirmed' and start_at > now()) as upcoming_bookings`);
     const attention = {
-      failedSends: await many(db, "select id, conversation_id, created_at from drafts where status = 'failed' order by created_at desc limit 20"),
+      failedSends: (await many(db, `select d.id, d.conversation_id, d.created_at, d.reply_route, (select o.error from outbox o where o.draft_id = d.id) as send_error
+                                    from drafts d where d.status = 'failed' order by d.created_at desc limit 20`))
+        .map((d: any) => ({ ...d, problem: explainSendError(d.send_error, d.reply_route) })),
       flaggedDrafts: await many(db, "select id, conversation_id, attention_reason, created_at from drafts where status = 'pending_approval' and needs_attention order by created_at desc limit 20"),
       brokenConnections: await many(db, "select id, kind, label, last_error from channel_connections where status = 'error'"),
       failedRuns: await many(db, "select id, error, created_at from runs where status = 'failed' and created_at > now() - interval '7 days' order by created_at desc limit 20"),
@@ -228,7 +232,7 @@ admin.get("/businesses/:id/cos", async (c) => {
   return c.json(await withTenant(tenantId, async (db) => {
     const uc = await one<{ enabled: boolean; config: any }>(db, "select enabled, config from tenant_use_cases where use_case = 'chief_of_staff'");
     return {
-      enabled: !!uc?.enabled, kinds: COS_KINDS, members: MEMBER_NAMES, budget: await searchBudget(db), status: (await loadTenant(db, tenantId)).status,
+      enabled: !!uc?.enabled, kinds: COS_KINDS, members: MEMBER_NAMES, names: uc?.config?.teamNames ?? {}, budget: await searchBudget(db), status: (await loadTenant(db, tenantId)).status,
       automation: Object.fromEntries((await many<{ category: string; state: string }>(db, "select category, state from automations where category = any($1)", [["rebooking_reminder", "win_back", "invoice_reminder", "review_reply"]])).map((a) => [a.category, a.state])),
       accounting: (await one<{ kind: string; label: string }>(db, "select kind, label from channel_connections where kind in ('xero', 'freeagent', 'quickbooks') and status = 'active' limit 1")) ?? null,
       googleBusiness: (await one<{ label: string }>(db, "select label from channel_connections where kind = 'google_business' and status = 'active' limit 1")) ?? null,
@@ -263,6 +267,23 @@ admin.put("/businesses/:id/cos/settings", async (c) => {
     await audit(db, { tenantId, actor: actor.audit, action: b.enabled ? "cos.enabled" : "cos.disabled", detail: { monthlySearches: b.monthlySearches ?? DEFAULT_MONTHLY_SEARCHES } });
   });
   return c.json({ ok: true });
+});
+
+/** Owners can give each person on "Your team" a name of their own. Stored with the team's settings, so it needs no new table. */
+const TEAM_KEYS = ["office", "marketing", "sales", "bookkeeper", "buyer", "recruiter", "funding"] as const;
+admin.put("/businesses/:id/cos/team-names", async (c) => {
+  const { tenantId, actor } = tenantAccess(c, c.req.param("id"), "manage");
+  const b = await parse(c, z.object({
+    names: z.partialRecord(z.enum(TEAM_KEYS), z.string().trim().max(20, "Up to 20 characters").regex(/^[\p{L}][\p{L} '’-]*$/u, "Letters only, please").or(z.literal(""))),
+  }).strict());
+  const names = Object.fromEntries(Object.entries(b.names).filter(([, v]) => v));   // an empty name goes back to the default
+  const done = await withTenant(tenantId, async (db) => {
+    const r = await one(db, "update tenant_use_cases set config = config || jsonb_build_object('teamNames', $1::jsonb) where use_case = 'chief_of_staff' returning 1", [JSON.stringify(names)]);
+    if (r) await audit(db, { tenantId, actor: actor.audit, action: "cos.team_renamed", detail: { members: Object.keys(names) } });
+    return !!r;
+  });
+  if (!done) throw new HTTPException(409, { message: "Your team isn't switched on yet." });
+  return c.json({ ok: true, names });
 });
 
 admin.post("/businesses/:id/cos/jobs", async (c) => {
@@ -927,7 +948,8 @@ admin.get("/businesses/:id/conversations/:convId", async (c) => {
       drafts: await many(db,
         `select id, kind, category, auto_sent, reply_route, body, original_body, (body <> original_body) as edited, review, needs_attention, attention_reason, status, reject_reason, created_at, decided_at,
            (select o.error from outbox o where o.draft_id = drafts.id) as send_error
-         from drafts where conversation_id = $1 order by created_at`, [convId]),
+         from drafts where conversation_id = $1 order by created_at`, [convId])
+        .then((rows) => rows.map((d: any) => ({ ...d, problem: d.status === "failed" ? explainSendError(d.send_error, d.reply_route) : undefined }))),
       lead: (await one(db, "select job_ref, job_url, suggestion, suggestion_reason, decision, decided_at, details_added_at from checkatrade_leads where conversation_id = $1 order by created_at desc limit 1", [convId])) ?? null,
       contact: await one(db,
         `select (select value from contact_identities i where i.contact_id = v.contact_id and kind = 'email' limit 1) as email,
@@ -1033,6 +1055,13 @@ function decisionResponse(c: Context, r: DecisionResult) {
 admin.post("/businesses/:id/drafts/:draftId/approve", async (c) => {
   const { tenantId, actor } = tenantAccess(c, c.req.param("id"));
   return decisionResponse(c, await approveDraft(tenantId, actor, uuid(c.req.param("draftId"))));
+});
+admin.post("/businesses/:id/drafts/:draftId/retry", async (c) => {
+  const { tenantId, actor } = tenantAccess(c, c.req.param("id"));
+  const r = await retryFailedDraft(tenantId, actor, uuid(c.req.param("draftId")));
+  if (r.ok) return c.json({ ok: true });
+  if (r.reason === "not_found") throw notFound();
+  return c.json({ ok: false, error: r.message }, 409);
 });
 admin.post("/businesses/:id/drafts/:draftId/reject", async (c) => {
   const { tenantId, actor } = tenantAccess(c, c.req.param("id"));
@@ -1241,6 +1270,28 @@ admin.get("/platform/scoreboard", async (c) => {
     },
     businesses,
   });
+});
+
+// The welcome emails one sign-up has been sent, as sent (text and HTML), plus the ones still to come.
+admin.get("/platform/signups/emails", async (c) => {
+  requireAdmin(c);
+  const email = normaliseEmail(c.req.query("email") ?? "");
+  if (!email) throw new HTTPException(400, { message: "Which email?" });
+  const w = await withAdmin((db) => one<{ id: string; welcome_step: number; welcome_next_at: string | null }>(db,
+    "select id, welcome_step, welcome_next_at from waitlist where email = $1", [email]));
+  if (!w) throw new HTTPException(404, { message: "Not on the list." });
+  const sent = await withAdmin((db) => many<{ step: number; subject: string; body_text: string; body_html: string; provider_id: string | null; sent_at: string }>(db,
+    "select step, subject, body_text, body_html, provider_id, sent_at from waitlist_emails where waitlist_id = $1 order by step", [w.id]));
+  const byStep = new Map(sent.map((r) => [r.step, r]));
+  const emails = ([1, 2, 3] as const).map((step) => {
+    const r = byStep.get(step);
+    if (r) return { step, status: "sent", subject: r.subject, text: r.body_text, html: r.body_html, sentAt: r.sent_at, providerId: r.provider_id };
+    // Sent before copies were kept: show today's wording, clearly marked as not necessarily what went out.
+    const e = welcomeEmail(step, "preview@example.com", `${env.siteUrl}/waitlist/unsubscribe`);
+    if (step <= w.welcome_step) return { step, status: "no_copy", subject: e.subject, text: e.text, html: e.html, sentAt: null, providerId: null };
+    return { step, status: "pending", subject: e.subject, text: e.text, html: e.html, sentAt: null, providerId: null, due: step === w.welcome_step + 1 ? w.welcome_next_at : null };
+  });
+  return c.json({ emails });
 });
 
 // ---------------------------------------------------------------- AI models (platform admin): which provider runs each agent

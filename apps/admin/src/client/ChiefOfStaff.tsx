@@ -3,6 +3,7 @@ import { Link, useParams } from "react-router-dom";
 import { del, get, post, put } from "../api";
 import { useBiz } from "../ctx";
 import { ErrorNote, Loading, useAction, useLoad, when } from "../ui";
+import { TeamAvatar, type Look } from "./TeamAvatar";
 
 // "Your team" (internally the chief of staff): helpers who work in the background and report to the owner.
 
@@ -13,12 +14,14 @@ const STATUS: Record<string, string> = { running: "Working on it…", done: "", 
 // "asks" are one-off requests the owner types in.
 type Duty = { kind: string; label: string; addLabel: string };
 type AskDef = { kind: string; field: "question" | "items" | "need" | "notes" | "photos"; role?: string; title: string; example: string; placeholder: string; after?: string };
-type MemberDef = { key: string; name: string; line: string; duties: Duty[]; asks: AskDef[] };
+// Each role is also a person: a first name, a face and a line in their own voice. The role name stays the main label
+// everywhere ("ask your marketing assistant"); the first name is the friendly touch. The names and faces are placeholders to refine.
+type MemberDef = { key: string; name: string; who: string; says: string; look: Look; line: string; duties: Duty[]; asks: AskDef[] };
 const TEAM: MemberDef[] = [
-  { key: "office", name: "Office manager", line: "Gives you a morning update: what came in overnight, what needs you today, your diary in a sensible order and anything due for renewal.",
+  { key: "office", name: "Office manager", who: "Priya", says: "Every morning I'll tell you what came in overnight and what needs you first.", look: { bg: "#E3F1EB", skin: "#B9784F", hair: "#2B1B14", shirt: "#1F7A5C", style: "bun", glasses: true }, line: "Gives you a morning update: what came in overnight, what needs you today, your diary in a sensible order and anything due for renewal.",
     duties: [{ kind: "morning_brief", label: "Morning update, every day at 6am", addLabel: "Start my morning updates" }],
     asks: [{ kind: "quote_from_notes", field: "notes", title: "Turn notes into a quote", example: "Paste or type your notes from a visit or call, e.g. “Kitchen floor approx 4x3m, lift old vinyl, LVT, client wants oak look, needs doing before 20th”.", placeholder: "Your notes", after: "You get a draft quote from your price list to check and send yourself. Your notes are deleted once it's written." }] },
-  { key: "marketing", name: "Marketing assistant", line: "Keeps tabs on your competitors and your reviews, brings ideas for the month ahead, and answers your marketing questions.",
+  { key: "marketing", name: "Marketing assistant", who: "Sam", says: "I keep an eye on your competitors and reviews, and bring you ideas for the month ahead.", look: { bg: "#FBEADB", skin: "#F2C9A5", hair: "#B5562A", shirt: "#D9735B", style: "curly" }, line: "Keeps tabs on your competitors and your reviews, brings ideas for the month ahead, and answers your marketing questions.",
     duties: [
       { kind: "google_reviews", label: "Reply to Google reviews", addLabel: "" },
       { kind: "competitor_watch", label: "Keeps tabs on your competitors, every Monday", addLabel: "Keep tabs on my competitors" },
@@ -27,7 +30,7 @@ const TEAM: MemberDef[] = [
     ],
     asks: [{ kind: "social_posts", field: "photos", title: "Posts from your job photos", example: "Add up to 3 photos of a finished job and a line about it.", placeholder: "A line about the job (optional), e.g. “New oak floor in a kitchen, done in two days”", after: "You get posts for Facebook, Instagram and Google to copy. Your photos are deleted once the posts are written." },
       { kind: "research", field: "question", role: "marketing", title: "Ask your marketing assistant", example: "For example: “What are other salons in Bristol offering for Christmas?”", placeholder: "Your question" }] },
-  { key: "sales", name: "Salesperson", line: "Brings back repeat work, finds new work nearby, checks how your prices compare, and answers your questions about pricing.",
+  { key: "sales", name: "Salesperson", who: "Marcus", says: "I'll bring back customers who've gone quiet and see what others are charging.", look: { bg: "#E2ECF8", skin: "#8A5A3C", hair: "#1A1411", shirt: "#234A7A", style: "short" }, line: "Brings back repeat work, finds new work nearby, checks how your prices compare, and answers your questions about pricing.",
     duties: [
       { kind: "rebooking", label: "Rebooking reminders", addLabel: "" },
       { kind: "win_back", label: "Win back quiet customers", addLabel: "" },
@@ -35,18 +38,19 @@ const TEAM: MemberDef[] = [
       { kind: "price_check", label: "Checks your prices, on the 1st", addLabel: "Check my prices each month" },
     ],
     asks: [{ kind: "research", field: "question", role: "sales", title: "Ask your salesperson about pricing", example: "For example: “What do plumbers in BS7 charge for a boiler service?”", placeholder: "Your question" }] },
-  { key: "bookkeeper", name: "Bookkeeper", line: "Chases unpaid invoices politely and gives you a weekly money summary, from Xero, FreeAgent or QuickBooks.",
+  { key: "bookkeeper", name: "Bookkeeper", who: "Elsie", says: "I chase unpaid invoices politely and give you a money summary every Monday.", look: { bg: "#EFE7F3", skin: "#F6D6BC", hair: "#B9B5B0", shirt: "#8B5E83", style: "bob", glasses: true }, line: "Chases unpaid invoices politely and gives you a weekly money summary, from Xero, FreeAgent or QuickBooks.",
     duties: [
       { kind: "invoice_chasing", label: "Chase unpaid invoices", addLabel: "" },
       { kind: "money_summary", label: "Weekly money summary, every Monday", addLabel: "Send me a weekly money summary" },
     ], asks: [] },
-  { key: "buyer", name: "Buyer", line: "Finds the best price and stock for the materials you need.", duties: [],
+  { key: "buyer", name: "Buyer", who: "Dev", says: "Tell me what you need and I'll hunt down the best price and stock.", look: { bg: "#E8ECE9", skin: "#E0A87C", hair: "#234A7A", shirt: "#E9A94B", style: "cap" }, line: "Finds the best price and stock for the materials you need.", duties: [],
     asks: [{ kind: "buying", field: "items", title: "What do you need?", example: "One item per line, e.g. “10 x 15mm copper elbows”.", placeholder: "Your list" }] },
-  { key: "recruiter", name: "Recruiter", line: "Writes an advert when you need help, and finds where to post it and what people charge.", duties: [],
+  { key: "recruiter", name: "Recruiter", who: "Amara", says: "Need an extra pair of hands? I'll write the advert and find where to post it.", look: { bg: "#FDF0E0", skin: "#6B4430", hair: "#1A1411", shirt: "#0F2A24", style: "long" }, line: "Writes an advert when you need help, and finds where to post it and what people charge.", duties: [],
     asks: [{ kind: "hiring", field: "need", title: "Who do you need?", example: "For example: “A labourer for Saturdays in north Bristol”.", placeholder: "Who you need" }] },
-  { key: "funding", name: "Funding finder", line: "Looks for grants, schemes and support you might qualify for.",
+  { key: "funding", name: "Funding finder", who: "Joan", says: "I look for grants and schemes you might qualify for, so nothing slips past you.", look: { bg: "#E3F1EB", skin: "#F2C9A5", hair: "#9A9A9A", shirt: "#8FD6B4", style: "short", glasses: true }, line: "Looks for grants, schemes and support you might qualify for.",
     duties: [{ kind: "funding", label: "Grants and funding, on the 1st", addLabel: "Look for funding each month" }], asks: [] },
 ];
+const greeting = () => { const h = new Date().getHours(); return h < 12 ? "Good morning" : h < 18 ? "Good afternoon" : "Good evening"; };
 const KIND_MEMBER: Record<string, string> = Object.fromEntries(TEAM.flatMap((m) => [...m.duties.map((d) => [d.kind, m.key]), ...m.asks.filter((a) => a.kind !== "research").map((a) => [a.kind, m.key])]));
 export const memberOf = (kind: string, role?: string | null) =>
   TEAM.find((m) => m.key === (kind === "research" ? (role === "sales" ? "sales" : "marketing") : KIND_MEMBER[kind] ?? "marketing"))!;
@@ -60,17 +64,56 @@ export function ChiefOfStaff() {
   const brief = reports.find((r: any) => r.kind === "morning_brief" && r.status === "done");
   const job = (k: string) => jobs.find((j: any) => j.kind === k);
   const can = enabled && canManage;
+  const names: Record<string, string> = d.data.names ?? {};
+  const nameOf = (m: MemberDef) => names[m.key] || m.who;
+  const activity = (m: MemberDef) => {
+    const last = reports.find((r: any) => r.status === "done" && memberOf(r.kind, r.role).key === m.key);
+    if (last) return `${nameOf(m)} last sent “${last.title}” · ${when(last.created_at)}`;
+    const next = jobs.filter((j: any) => j.enabled && j.next_run_at && memberOf(j.kind, j.brief?.role).key === m.key).map((j: any) => j.next_run_at).sort()[0];
+    if (next) return `Next check-in: ${when(next)}`;
+    return m.duties.length ? "Hasn't started yet" : "Waiting for your first request";
+  };
+  const unread = reports.filter((r: any) => !r.read_at && r.status === "done").length;
+  const working = reports.filter((r: any) => r.status === "running").length;
+  const onDuty = (key: string) => jobs.some((j: any) => j.enabled && memberOf(j.kind, j.brief?.role).key === key);
   return (
     <section className="cos">
       <header className="chead"><span className="mono">Works for you</span><h1>Your team</h1></header>
-      <p className="lead-small">Helpers who work in the background while you get on with the job. They report to you. Anything that would go to a customer waits for your OK, unless you've chosen to let that kind go automatically.</p>
+      <div className="cos-hello">
+        <TeamAvatar id="office" look={TEAM[0].look} size={48} label={`${nameOf(TEAM[0])}, your office manager`} />
+        <p><strong>{greeting()}, it's {nameOf(TEAM[0])}.</strong> {unread
+          ? `${unread} new ${unread === 1 ? "report" : "reports"} from your team ${unread === 1 ? "is" : "are"} waiting for you.`
+          : "Nothing new from your team just now. We're on it."}{working ? ` ${working} ${working === 1 ? "is" : "are"} working on something right now.` : ""}{brief ? ` Today: ${brief.summary}` : ""}</p>
+      </div>
+      <p className="lead-small">Think of them as your invisible workforce: they work quietly in the background while you get on with the job, and report back to you. Anything that would go to a customer waits for your OK, unless you've chosen to let that kind go automatically.</p>
       {!enabled && <p className="note">The HeyWorkBot team switches your team on for your business.</p>}
+
+      <ul className="crew" aria-label="Your team">
+        {TEAM.map((m) => (
+          <li key={m.key}>
+            <button className="crew-one" onClick={() => document.getElementById(`team-${m.key}`)?.scrollIntoView({ behavior: "smooth", block: "start" })}>
+              <TeamAvatar id={m.key} look={m.look} size={52} label={`${nameOf(m)}, your ${m.name.toLowerCase()}`} />
+              <strong>{nameOf(m)}</strong><span className="muted small">{m.name}</span>
+              <span className={`dot ${onDuty(m.key) ? "on" : ""}`} aria-label={onDuty(m.key) ? "On duty" : "Not started"} />
+            </button>
+          </li>
+        ))}
+      </ul>
 
       {TEAM.map((m) => {
         const recent = reports.filter((r: any) => memberOf(r.kind, r.role).key === m.key && r.kind !== "morning_brief").slice(0, 3);
         return (
-          <article key={m.key} className="ccard member">
-            <header><h2>{m.name}</h2><p className="small muted">{m.line}</p></header>
+          <article key={m.key} id={`team-${m.key}`} className="ccard member">
+            <header className="member-head">
+              <TeamAvatar id={m.key} look={m.look} size={64} label={`${nameOf(m)}, your ${m.name.toLowerCase()}`} />
+              <div>
+                <h2>{nameOf(m)} <span className="muted">· {m.name}</span>{can && <Rename id={id} m={m} names={names} onDone={d.reload} />}</h2>
+                <p className="says">“{m.says}”</p>
+                <p className="small muted">{m.line}</p>
+                <p className="small activity">{activity(m)}</p>
+              </div>
+              <span className={`tag ${onDuty(m.key) ? "green" : "grey"}`}>{m.duties.length ? (onDuty(m.key) ? "On duty" : "Not started") : "Here when you need me"}</span>
+            </header>
             {m.key === "office" && (brief ? <BriefCard id={id} r={brief} /> : <p className="small muted">No morning update yet.</p>)}
             {m.key === "office" && <Renewals id={id} can={can} />}
             {m.key === "bookkeeper" && (d.data.accounting
@@ -107,6 +150,22 @@ export function ChiefOfStaff() {
       )}
       <p className="muted small">Looking things up online uses web searches: {budget.used} of {budget.cap} used this month. When they run out, online checks pause until next month; the morning update carries on.</p>
     </section>
+  );
+}
+
+/** Lets the owner give a team member a name of their own. An empty name goes back to the default. */
+function Rename({ id, m, names, onDone }: { id: string; m: MemberDef; names: Record<string, string>; onDone: () => void }) {
+  const [open, setOpen] = useState(false);
+  const [v, setV] = useState(names[m.key] ?? "");
+  const a = useAction();
+  if (!open) return <button className="link small rename" onClick={() => { setV(names[m.key] ?? ""); setOpen(true); }}>Rename</button>;
+  return (
+    <span className="rename-form">
+      <input aria-label={`A name for your ${m.name.toLowerCase()}`} maxLength={20} value={v} placeholder={m.who} onChange={(e) => setV(e.target.value)} />
+      <button className="primary" disabled={a.busy} onClick={() => a.run(async () => { await put(`/businesses/${id}/cos/team-names`, { names: { ...names, [m.key]: v.trim() } }); setOpen(false); onDone(); })}>Save</button>
+      <button className="link" onClick={() => setOpen(false)}>Cancel</button>
+      <ErrorNote message={a.error} />
+    </span>
   );
 }
 
@@ -231,13 +290,15 @@ export function CosReport() {
   const { rid } = useParams();
   const d = useLoad(() => get(`/businesses/${id}/cos/reports/${rid}`), [id, rid]);
   const [copied, setCopied] = useState<number | null>(null);
+  const team = useLoad(() => get(`/businesses/${id}/cos`), [id]);
+  const names: Record<string, string> = team.data?.names ?? {};
   if (d.error) return <ErrorNote message={d.error} />;
   if (!d.data) return <Loading />;
   const r = d.data, b = r.body ?? {};
   return (
     <section className="cos">
       <p><Link to={`/b/${id}/staff`}>← Your team</Link></p>
-      <header className="chead"><span className="mono">From your {memberOf(r.kind, r.role).name.toLowerCase()} · {when(r.created_at)}</span><h1>{r.title}</h1></header>
+      <header className="chead"><span className="mono report-from"><TeamAvatar id={memberOf(r.kind, r.role).key} look={memberOf(r.kind, r.role).look} size={28} label={names[memberOf(r.kind, r.role).key] || memberOf(r.kind, r.role).who} />From {names[memberOf(r.kind, r.role).key] || memberOf(r.kind, r.role).who}, your {memberOf(r.kind, r.role).name.toLowerCase()} · {when(r.created_at)}</span><h1>{r.title}</h1></header>
       {r.status !== "done" ? <p className="note">{STATUS[r.status]}{r.error ? `: ${r.error}` : ""}</p> : r.kind === "morning_brief" ? <BriefCard id={id} r={r} /> : r.kind === "quote_from_notes" ? <Quote b={b} /> : r.kind === "social_posts" ? <Posts b={b} /> : (<>
         <p className="lead-small">{r.summary}</p>
         {(b.findings ?? []).map((f: any, i: number) => (

@@ -24,11 +24,24 @@ export function CheatSheet() {
       </section>
       <section className="flex flex-col gap-3">
         <h2 className="m-0 text-[20px] text-ink">2. Five prompts to copy</h2>
+        <div className="rounded-xl border border-card-line bg-white p-4 text-[14px] leading-snug">
+          <strong className="text-ink">{C.promptsIntro.heading}</strong>
+          <ol className="mt-2 mb-2 list-decimal pl-5">{C.promptsIntro.steps.map((x) => <li key={x} className="mb-1">{x}</li>)}</ol>
+          <p className="m-0 mb-2"><a href={C.promptsIntro.try.href} className="font-semibold text-green">{C.promptsIntro.try.label}</a></p>
+          <p className="m-0">{C.promptsIntro.note}</p>
+        </div>
+        <div className="rounded-xl bg-ink p-4 text-[14px] leading-snug text-[#E4EEEA]">
+          <strong className="text-mint">{C.hero.heading}</strong>
+          <p className="mt-1 mb-2">{C.hero.intro}</p>
+          <ul className="m-0 mb-3 list-disc pl-5">{C.hero.points.map((x) => <li key={x} className="mb-1.5">{x}</li>)}</ul>
+          <a href="/#join" className="font-semibold text-mint">{C.hero.cta}</a>
+        </div>
         <ol className="m-0 flex list-none flex-col gap-2 p-0">
           {C.prompts.map((p, n) => (
             <li key={p.use} className="rounded-xl border border-card-line bg-white p-4 text-[14px] leading-snug">
               <strong className="text-ink"><span className="font-mono text-green">{String(n + 1).padStart(2, "0")}</span> {p.use}</strong>
-              <p className="mt-1 mb-0 font-mono text-[13px] text-ink">{p.prompt}</p>
+              <p className="mt-1 mb-1 text-[13px] text-muted">{p.tryOn}</p>
+              <p className="m-0 font-mono text-[13px] text-ink">{p.prompt}</p>
             </li>
           ))}
         </ol>

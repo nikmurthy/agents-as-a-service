@@ -24,7 +24,7 @@ export async function ownerReport(db: Db, weeks: number, now = new Date()) {
        (select count(*)::int from runs where outcome = 'escalated' and finished_at > $1 and finished_at <= $2) as escalated`, [since, now]);
   const perWeek = await many<{ week: string; enquiries: number; replies: number }>(db,
     `select to_char(w, 'YYYY-MM-DD') as week,
-            (select count(*)::int from conversations c join tenants t on t.id = c.tenant_id where not t.is_test and c.created_at >= w and c.created_at < w + interval '7 days') as enquiries,
+            (select count(*)::int from conversations c join tenants t on t.id = c.tenant_id where not t.is_test and not exists (select 1 from contacts k where k.id = c.contact_id and k.demo) and c.created_at >= w and c.created_at < w + interval '7 days') as enquiries,
             (select count(*)::int from drafts d where d.kind = 'reply' and d.status in ('sent', 'manual') and d.decided_at >= w and d.decided_at < w + interval '7 days') as replies
      from generate_series(date_trunc('week', $1::timestamptz), date_trunc('week', $2::timestamptz), interval '7 days') w order by w`, [since, now]);
   const authorship = await many<{ authorship: string; n: number }>(db,
@@ -56,7 +56,7 @@ export async function platformReport(weeks: number, now = new Date()) {
        from generate_series(date_trunc('week', $1::timestamptz), date_trunc('week', $2::timestamptz), interval '7 days') w order by w`, [since, now]);
     const businesses = await many<any>(db,
       `select t.id, t.name, t.status,
-              (select count(*)::int from conversations c where c.tenant_id = t.id and c.created_at > $1) as enquiries,
+              (select count(*)::int from conversations c where c.tenant_id = t.id and c.created_at > $1 and not exists (select 1 from contacts k where k.id = c.contact_id and k.demo)) as enquiries,
               (select count(*)::int from drafts d where d.tenant_id = t.id and d.kind = 'reply' and d.status in ('sent', 'manual') and d.decided_at > $1) as replies_sent,
               (select count(*)::int from drafts d where d.tenant_id = t.id and d.auto_sent and d.status = 'sent' and d.decided_at > $1) as sent_automatically,
               (select count(*)::int from observations o where o.tenant_id = t.id and o.created_at > $1) as watched

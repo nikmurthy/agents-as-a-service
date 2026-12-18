@@ -29,7 +29,7 @@ export default function Privacy() {
       <Header />
       <main id="main" className="max-w-[720px] pt-6 pb-16 text-[17px] leading-[1.6] text-body [&_p]:my-4 [&_ul]:my-4 [&_ul]:list-disc [&_ul]:pl-6 [&_li]:mb-2 [&_strong]:text-ink">
         <h1 className="m-0 text-[40px] font-bold leading-[1.1] tracking-[-0.03em] text-ink">Privacy notice</h1>
-        <p className="mt-3 text-muted">heyworkbot.com and the HeyWorkBot free trial · Last updated 10 December 2026</p>
+        <p className="mt-3 text-muted">heyworkbot.com and the HeyWorkBot free trial · Last updated 15 December 2026</p>
 
         <p>
           This notice explains what happens to your information when you visit heyworkbot.com or sign up for the free
@@ -44,7 +44,7 @@ export default function Privacy() {
         <ul>
           <li>If you sign up, we keep your email address and use it only to set you up and to email you about HeyWorkBot.</li>
           <li>We count visits to the site, without cookies and without knowing who you are.</li>
-          <li>Sign-ups are stored in London. Visit counts are stored in Frankfurt, and records of the emails we send are kept in the US for 30 days.</li>
+          <li>We keep your information with a few trusted companies that act only on our instructions.</li>
           <li>We never sell your information, and you can ask us to delete it at any time.</li>
         </ul>
 
@@ -94,6 +94,11 @@ export default function Privacy() {
                 <td data-label="Legal reason:">Our legitimate interest in keeping the site secure (Article 6(1)(f)).</td>
               </tr>
               <tr>
+                <td><strong>The customer message you paste into the try-it page</strong> (heyworkbot.com/try), with any email addresses and phone numbers removed first</td>
+                <td data-label="Why:">To write you a draft reply. It is sent once to an AI service to be drafted, then thrown away: we don&apos;t save the message or the draft, and the box where you paste what you actually sent never leaves your browser. Please leave out names and addresses.</td>
+                <td data-label="Legal reason:">Our legitimate interest in letting you try the service, and your request (Article 6(1)(f) and (b)).</td>
+              </tr>
+              <tr>
                 <td><strong>A check that you&apos;re a person</strong>, when you use a sign-up form: technical details of your browser and device, and your IP address</td>
                 <td data-label="Why:">To tell people apart from automated programs. Most people never see it; a few are asked to tick a box. It isn&apos;t used to track you.</td>
                 <td data-label="Legal reason:">Our legitimate interest in keeping the site secure (Article 6(1)(f)).</td>
@@ -131,19 +136,10 @@ export default function Privacy() {
         </p>
 
         <H2>Who else handles it</H2>
-        <p>We use a few companies to run the site. They act only on our instructions and can&apos;t use your information for themselves.</p>
-        <ul>
-          <li><strong>A database provider</strong> stores sign-ups, in its London data centre.</li>
-          <li><strong>A hosting provider</strong> runs this website, in its London data centre.</li>
-          <li><strong>A visit-counting service</strong> counts visits, in its EU data centre in Frankfurt, Germany. It never receives your email address and doesn&apos;t record your screen.</li>
-          <li><strong>An email service</strong> sends our emails. It receives your email address and the email itself, and keeps a record of each email for 30 days, in the US.</li>
-          <li><strong>A bot-check service</strong> checks that sign-ups come from people. It never receives your email address.</li>
-        </ul>
-        <p>For more details about the companies we use, please contact us at <strong>{CONTACT}</strong>.</p>
         <p>
-          The EU is recognised in UK law as protecting personal data to UK standards. Most of these companies are based in
-          the US. Where your information is stored in the US, or their staff need to access it from there, it&apos;s covered
-          by the UK&apos;s approved safeguards in our agreements with them.
+          We use a few trusted companies to run the site. They act only on our instructions and can&apos;t use your
+          information for themselves. For details of who they are and where they work, please contact us at{" "}
+          <strong>{CONTACT}</strong>.
         </p>
         <p>
           We&apos;d only share your information with anyone else if the law required it, for example a court order.

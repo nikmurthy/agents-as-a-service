@@ -14,7 +14,7 @@ export function ChatDemo() {
   return (
     <section aria-labelledby="demo-title" className="flex flex-wrap items-start gap-12 border-t border-rule py-12 md:py-16">
       <div className="flex min-w-0 flex-[1_1_320px] flex-col gap-4">
-        <h2 id="demo-title" className="m-0 text-[30px] leading-[1.1] tracking-[-0.02em] md:text-[36px]">Like having someone on the front desk</h2>
+        <h2 id="demo-title" className="m-0 text-[30px] leading-[1.1] tracking-[-0.02em] md:text-[36px]">We built HeyWorkBot to feel like an extra pair of hands</h2>
         <p className="m-0 text-[17px] leading-[1.55] text-body">
           WorkBot works through your enquiries while you&apos;re on the job. It tells you what it&apos;s done, asks before it sends, and leaves the tricky ones to you.
         </p>

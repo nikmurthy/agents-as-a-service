@@ -18,6 +18,7 @@ import { whatsappConnectLink } from "./whatsapp-link.js";
 import { admin } from "./admin/routes.js";
 import { adminApp } from "./admin/static.js";
 import { joinWaitlist, tooMany, unsubscribe, webSite } from "./web.js";
+import { draftReply, overDailyLimit, tryTooMany } from "./try-draft.js";
 
 export const app = new Hono();
 
@@ -37,6 +38,24 @@ app.post("/waitlist", async (c) => {
   if (r === "invalid") return c.json({ ok: false, reason: "invalid" }, 400);
   if (r === "not_human") return c.json({ ok: false, reason: "human" }, 400);
   return c.json({ ok: true });
+});
+// The website's try-it page: paste an enquiry, get a draft reply. No sign-up; nothing is stored or logged. See src/try-draft.ts.
+app.post("/try/draft", async (c) => {
+  const ip = c.req.header("fly-client-ip") ?? (c.req.header("x-forwarded-for") ?? "").split(",")[0].trim();
+  if (tryTooMany(ip || "unknown")) return c.json({ ok: false, reason: "busy" }, 429);
+  const body = await c.req.json().catch(() => null);
+  if (!body || typeof body !== "object") return c.json({ ok: false, reason: "invalid" }, 400);
+  if ((body as any).company) return c.json({ ok: true, kind: "needs_you", reason: "" }); // the hidden field only bots fill in
+  if (env.humanCheckReady) {
+    const token = typeof (body as any).human === "string" ? (body as any).human : "";
+    const human = token ? await clients.humanCheck.verify(token, ip || undefined).catch(() => false) : false;
+    if (!human) return c.json({ ok: false, reason: "human" }, 400);
+  }
+  if (overDailyLimit()) return c.json({ ok: false, reason: "busy" }, 429);
+  const r = await draftReply({ enquiry: (body as any).enquiry, trade: (body as any).trade });
+  if (r.kind === "invalid") return c.json({ ok: false, reason: "invalid" }, 400);
+  if (r.kind === "error") return c.json({ ok: false, reason: "error" }, 502);
+  return c.json({ ok: true, ...r });
 });
 // The unsubscribe link in welcome emails. Opening it only shows the choices, so link checkers in mail apps can't
 // unsubscribe anyone by visiting it. Mail apps' own one-click unsubscribe (RFC 8058) posts here directly and only
@@ -347,11 +366,11 @@ app.post("/connect/whatsapp/finish", async (c) => {
 
 const whatsappSignupPage = (nonce: string, s: string) => `<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Connect your WhatsApp</title>
-<body style="font-family:system-ui;max-width:32rem;margin:3rem auto;padding:0 1rem;line-height:1.6;font-size:18px">
-<h1 style="font-size:1.5rem">Connect your WhatsApp Business number</h1>
-<p>You'll sign in to Facebook in Meta's own window and choose the number you use in the WhatsApp Business app. You keep using the app exactly as now.</p>
-<ul><li>Have your phone with the WhatsApp Business app to hand.</li><li>Your personal chats stay yours: people saved in your phone are left alone.</li></ul>
-<button id="go" style="font-size:1.1rem;min-height:48px;padding:0 1.5rem;border-radius:8px;border:0;background:#1a7f37;color:#fff">Connect WhatsApp</button>
+<body style="font-family:Inter,system-ui,sans-serif;max-width:32rem;margin:3rem auto;padding:0 1rem;line-height:1.6;font-size:18px;color:#3E4C48;background:#F4F6F3">
+<h1 style="font-size:1.5rem;color:#0F2A24">Connect your WhatsApp</h1>
+<p>You'll sign in to Facebook in Meta's own window, then choose the number you want HeyWorkBot to answer from. Use the number you already have in the WhatsApp Business app, or add a new one. We never see your Facebook password.</p>
+<ul><li>If you use the WhatsApp Business app, keep it on your phone and carry on using it exactly as now.</li><li>Your personal chats stay yours: people saved in your phone are left alone.</li></ul>
+<button id="go" style="font-family:inherit;font-size:1.1rem;font-weight:600;min-height:48px;padding:0 1.5rem;border-radius:8px;border:0;background:#1F7A5C;color:#fff;cursor:pointer">Connect WhatsApp</button>
 <p id="msg" role="status"></p>
 <script nonce="${nonce}">
   var S = ${JSON.stringify(s)}, got = {}, msg = document.getElementById("msg");
@@ -369,16 +388,18 @@ const whatsappSignupPage = (nonce: string, s: string) => `<!doctype html><meta c
     try {
       var d = JSON.parse(e.data);
       if (d.type !== "WA_EMBEDDED_SIGNUP") return;
-      if (/^FINISH/.test(d.event)) { got.wabaId = d.data.waba_id; got.phoneNumberId = d.data.phone_number_id; finish(); }
-      else if (d.event === "CANCEL") say("Stopped before the end. Press Connect WhatsApp to try again.");
+      // FINISH: a new number. FINISH_WHATSAPP_BUSINESS_APP_ONBOARDING: a number from the WhatsApp Business app.
+      if (d.event === "FINISH_ONLY_WABA") say("No number was added, so there's nothing to connect yet. Press Connect WhatsApp and choose or add a number.");
+      else if (/^FINISH/.test(d.event)) { got.wabaId = d.data.waba_id; got.phoneNumberId = d.data.phone_number_id; finish(); }
+      else if (d.event === "CANCEL") say(d.data && d.data.error_message ? "Meta reported a problem: " + d.data.error_message : "Stopped before the end. Press Connect WhatsApp to try again.");
       else if (d.event === "ERROR") say("Meta reported a problem: " + (d.data && d.data.error_message || "unknown"));
     } catch (_) {}
   });
   window.fbAsyncInit = function () { FB.init({ appId: ${JSON.stringify(env.metaAppId)}, autoLogAppEvents: true, xfbml: false, version: ${JSON.stringify(env.graphApiVersion)} }); };
   document.getElementById("go").addEventListener("click", function () {
+    // Embedded Signup v5: which products are offered (new numbers and the WhatsApp Business app) is set in the Facebook Login for Business configuration.
     FB.login(function (r) { if (r.authResponse && r.authResponse.code) { got.code = r.authResponse.code; finish(); } else say("Stopped before the end. Press Connect WhatsApp to try again."); },
-      { config_id: ${JSON.stringify(env.metaSignupConfigId)}, response_type: "code", override_default_response_type: true,
-        extras: { setup: {}, featureType: "whatsapp_business_app_onboarding", sessionInfoVersion: "3" } });
+      { config_id: ${JSON.stringify(env.metaSignupConfigId)}, response_type: "code", override_default_response_type: true, extras: { version: "v5" } });
   });
 </script>
 <script nonce="${nonce}" async defer crossorigin="anonymous" src="https://connect.facebook.net/en_US/sdk.js"></script>

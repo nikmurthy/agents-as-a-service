@@ -7,6 +7,7 @@ import { ErrorNote, Loading, useAction, useLoad, when } from "../ui";
 import { CheckatradeLead, Draft, JobDone, Personal, Quote, WriteReply } from "../pages/Inbox";
 import { Offer } from "../pages/Queue";
 import { NeedsOk } from "./Today";
+import { FailedSend } from "./FailedSend";
 import { FROM, WHO, WROTE, dayLabel, download, hhmm, jobNo } from "./words";
 
 // One job: what needs deciding, the conversation, and its audit trail — every step, who did it, and why.
@@ -110,9 +111,7 @@ export function Trail() {
             </div>
           ))}
           {sending.map((d: any) => <div key={d.id} className="bubble out sending" role="status"><div className="muted small">Sending…</div><p>{d.body}</p></div>)}
-          {data.drafts.filter((d: any) => d.status === "failed").map((d: any) => (
-            <div key={d.id} className="bubble out failed" role="alert"><div className="small"><strong>Couldn't send</strong>{d.send_error ? `: ${d.send_error}` : ""}</div><p>{d.body}</p></div>
-          ))}
+          {data.drafts.filter((d: any) => d.status === "failed").map((d: any) => <FailedSend key={d.id} d={{ ...d, conversation_id: c.id }} onChange={reload} />)}
         </div>
         {!c.ignored_at && <WriteReply convId={c.id} bizId={id} onChange={reload} />}
       </>)}

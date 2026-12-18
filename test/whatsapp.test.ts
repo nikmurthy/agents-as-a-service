@@ -18,6 +18,7 @@ process.env.GOOGLE_CLIENT_SECRET = "gsecret";
 process.env.PUBLIC_BASE_URL = "https://platform.example";
 
 const { getPool, closePool, withTenant, many, one } = await import("../src/db.js");
+const { decryptJson } = await import("../src/crypto.js");
 const { migrate } = await import("../src/cli/migrate.js");
 const { syncAgents } = await import("../src/cli/agents-sync.js");
 const { clients } = await import("../src/integrations/index.js");
@@ -101,7 +102,9 @@ test("connect page: needs a valid link, waits for Meta approval, then loads only
   assert.equal(res.status, 200);
   const csp = res.headers.get("content-security-policy")!;
   assert.match(csp, /script-src 'nonce-[\w-]+' https:\/\/connect\.facebook\.net/);
-  assert.match(await res.text(), /whatsapp_business_app_onboarding/);
+  const html = await res.text();
+  assert.match(html, /version: "v5"/, "Embedded Signup v5: products come from the configuration");
+  assert.doesNotMatch(html, /featureType|sessionInfoVersion/, "the retired v2/v3 options are gone");
 });
 
 test("owner connects their WhatsApp Business app number: token swapped, webhooks subscribed, contacts requested, history not", async () => {
@@ -119,6 +122,28 @@ test("owner connects their WhatsApp Business app number: token swapped, webhooks
   assert.deepEqual(conns.map((c) => [c.external_id, c.status]), [["OLD_TEST_NUMBER", "disconnected"], [NUMBER, "active"]], "the new number replaces the test number");
   assert.equal(conns[1].config.coexistence, true);
   assert.ok(!String(conns[1].secret_ciphertext).includes("biz-token"), "token stored encrypted");
+});
+
+test("a new number (not in the WhatsApp Business app) is registered with a PIN kept encrypted, and gets no contact sync", async () => {
+  const s = new URL(whatsappConnectLink(B)).searchParams.get("s")!;
+  const before = wa.signup.length;
+  const res = await app.request("/connect/whatsapp/finish", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ s, code: "c2", wabaId: "WABA-2", phoneNumberId: "NOT_ON_APP" }) });
+  assert.equal(res.status, 200);
+  assert.deepEqual(await res.json(), { ok: true, display: "+44 7700 900777", coexistence: false });
+  assert.deepEqual(wa.signup.slice(before), ["exchange:c2", "subscribe:WABA-2:biz-token-c2", "register:NOT_ON_APP"]);
+  const conn = await withTenant(B, (db) => one<any>(db, "select status, config, secret_ciphertext from channel_connections where external_id = 'NOT_ON_APP'"));
+  assert.equal(conn?.status, "active");
+  assert.equal(conn?.config.coexistence, false);
+  assert.ok(!String(conn?.secret_ciphertext).includes("biz-token"), "token stored encrypted");
+  assert.match(decryptJson<{ accessToken: string; pin: string }>(conn!.secret_ciphertext).pin, /^\d{6}$/, "a 6-digit PIN is kept, encrypted with the token");
+  assert.equal((await withTenant(A, (db) => many(db, "select 1 from channel_connections where external_id = 'NOT_ON_APP'"))).length, 0, "another business can't see it");
+});
+
+test("if Meta refuses to register a new number, nothing is connected", async () => {
+  const s = new URL(whatsappConnectLink(B)).searchParams.get("s")!;
+  const res = await app.request("/connect/whatsapp/finish", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ s, code: "c3", wabaId: "WABA-3", phoneNumberId: "REJECTED_NOT_ON_APP" }) });
+  assert.equal(res.status, 502);
+  assert.equal((await withTenant(B, (db) => many(db, "select 1 from channel_connections where external_id = 'REJECTED_NOT_ON_APP'"))).length, 0);
 });
 
 test("webhooks signed by either Meta app are accepted; anything else is refused", async () => {

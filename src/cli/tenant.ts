@@ -3,6 +3,7 @@ import { closePool, many, withTenant } from "../db.js";
 import { addWebhook, connectWhatsApp, createTenant, setTenantStatus, tenantBySlug } from "../onboarding.js";
 import { googleConnectLink } from "../app.js";
 import { releaseQueue } from "../jobs/queue.js";
+import { removeDemoData, seedDemoData } from "../demo-data.js";
 
 const HELP = `
 Onboard and manage businesses.
@@ -17,6 +18,8 @@ Onboard and manage businesses.
   npm run prod:tenant -- add-checkatrade-webhook --slug marks-flooring
   npm run prod:tenant -- activate --slug marks-flooring             Start handling messages
   npm run prod:tenant -- show --slug marks-flooring
+  npm run prod:tenant -- demo-data --slug test-business             Fill a business with made-up customers for a demo (run again to refresh)
+  npm run prod:tenant -- demo-data --slug test-business --remove    Take all the demo data away again
 `;
 
 const [cmd, ...rest] = process.argv.slice(2);
@@ -60,6 +63,17 @@ Next steps:
     case "add-form": console.log(`Point the website form's webhook at:\n${await addWebhook((await tenantBySlug(a.slug!)).id, "web_form", a.label)}`); break;
     case "add-checkatrade-webhook": console.log(`Give Checkatrade this lead webhook URL:\n${await addWebhook((await tenantBySlug(a.slug!)).id, "checkatrade_webhook")}`); break;
     case "activate": await setTenantStatus((await tenantBySlug(a.slug!)).id, "active"); console.log("Active."); break;
+    case "demo-data": {
+      const id = (await tenantBySlug(a.slug!)).id;
+      if (rest.includes("--remove")) {
+        const r = await removeDemoData(id);
+        console.log(`Removed ${r.customers} demo customers and ${r.connections} demo connections.`);
+      } else {
+        const r = await seedDemoData(id);
+        console.log(`Added ${r.customers} demo customers (${r.pending} waiting for your OK) and ${r.connections} demo connections. Real customers and connections are untouched. Nothing sent to a demo customer leaves the system.`);
+      }
+      break;
+    }
     case "show": {
       const t = await tenantBySlug(a.slug!);
       await withTenant(t.id, async (db) => {
