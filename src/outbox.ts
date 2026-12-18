@@ -21,6 +21,7 @@ export async function sendOutbox(tenantId: string, draftId: string, attempt = 1,
               (select value from contact_identities i where i.contact_id = c.contact_id and kind = 'instagram' limit 1) as instagram,
               (select value from contact_identities i where i.contact_id = c.contact_id and kind = 'email' limit 1) as email,
               (select value from contact_identities i where i.contact_id = c.contact_id and kind = 'phone' limit 1) as phone,
+              ct.demo as contact_demo,
               (select coalesce(m.structured->>'Job', m.subject) from messages m where m.conversation_id = c.id and m.direction = 'in'
                  and m.channel = 'checkatrade' order by m.received_at desc limit 1) as checkatrade_job
        from drafts d join conversations c on c.id = d.conversation_id join contacts ct on ct.id = c.contact_id where d.id = $1`, [draftId]);
@@ -55,6 +56,8 @@ export async function sendOutbox(tenantId: string, draftId: string, attempt = 1,
         detail: { route: d.reply_route, authorship: who.authorship, ...(who.editRatio ? { editedPct: Math.round(who.editRatio * 100) } : {}) } });
     };
 
+    // A made-up demo customer (src/demo-data.ts): the reply is treated as sent, and nothing leaves the system.
+    if (d.contact_demo) return done("sent", "demo");
     if ((await one<{ is_test: boolean }>(db, "select is_test from tenants where id = app_current_tenant()"))?.is_test) return fail("this is a test business, so nothing is sent to anyone");
     if (to && (await one(db, "select 1 from suppression where value = $1", [to]))) return fail("this person has opted out of messages");
 
