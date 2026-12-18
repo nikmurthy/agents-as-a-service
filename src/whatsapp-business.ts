@@ -1,3 +1,4 @@
+import { randomInt } from "node:crypto";
 import type { Db } from "./db.js";
 import { many, one, withAdmin, withTenant } from "./db.js";
 import { audit } from "./audit.js";
@@ -11,7 +12,8 @@ import type { WaEcho, WaFailure, WaSavedContact } from "./channels/parse.js";
  * the platform (Meta "coexistence"), so customers, friends and family all message the same number. This module:
  * - leaves personal chats alone (people saved in their phone, unless already a customer; anyone they chose to ignore);
  * - notices when the owner answers a customer themselves in the app, and drops our draft so nobody gets two replies;
- * - connects the number through Meta's Embedded Signup.
+ * - connects the number through Meta's Embedded Signup, whether it's one already in the WhatsApp Business app
+ *   or a new number for the business.
  */
 
 export interface WaNumber { tenantId: string; coexistence: boolean }
@@ -149,13 +151,20 @@ export async function finishWhatsAppSignup(tenantId: string, s: { code: string; 
   if (!phoneNumberId) throw new Error("No phone number on that WhatsApp account");
   const sender = { phoneNumberId, accessToken };
   const info = await clients.whatsapp.numberInfo(sender);
+  // A new number (not one already in the WhatsApp Business app) must be registered before Meta lets it send or receive.
+  // The PIN is its two-step verification PIN: kept encrypted with the token, never shown or logged.
+  let pin: string | undefined;
+  if (!info.onBusinessApp) {
+    pin = String(randomInt(0, 1_000_000)).padStart(6, "0");
+    await clients.whatsapp.registerNumber(sender, pin);
+  }
   await withTenant(tenantId, async (db) => {
     await db.query("update channel_connections set status = 'disconnected' where kind = 'whatsapp' and external_id <> $1", [phoneNumberId]);
     await db.query(
       `insert into channel_connections (tenant_id, kind, external_id, label, secret_ciphertext, config) values (app_current_tenant(), 'whatsapp', $1, $2, $3, $4)
        on conflict (kind, external_id) do update set label = excluded.label, secret_ciphertext = excluded.secret_ciphertext, config = excluded.config, status = 'active', last_error = null`,
-      [phoneNumberId, info.displayPhone ?? null, encryptJson({ accessToken }), { coexistence: info.onBusinessApp, wabaId: s.wabaId, verifiedName: info.verifiedName }]);
-    await audit(db, { tenantId, actor, action: "whatsapp.connected", detail: { coexistence: info.onBusinessApp } });
+      [phoneNumberId, info.displayPhone ?? null, encryptJson(pin ? { accessToken, pin } : { accessToken }), { coexistence: info.onBusinessApp, wabaId: s.wabaId, verifiedName: info.verifiedName }]);
+    await audit(db, { tenantId, actor, action: "whatsapp.connected", detail: { coexistence: info.onBusinessApp, registered: !!pin } });
   });
   if (info.onBusinessApp) {
     try {

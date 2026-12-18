@@ -55,15 +55,15 @@ Start now: Meta's checks take weeks.
 1. **Verify the business** in **business.facebook.com → Security centre → Start verification**. You'll need the company's legal name, address, and a document (for example, a Companies House record or utility bill), and a business email or website on the same domain.
 2. **App review**: in the developer app (one app for the platform), request **advanced access** to `whatsapp_business_messaging` and `whatsapp_business_management`. Meta asks for a short screen recording of each in use; the test in Part A is what you record.
 3. **Become a Tech Provider**: in the app, **WhatsApp → Quickstart** (or **Partner solutions**), follow **Become a Tech Provider**. It requires steps 1 and 2.
-4. **Set up Embedded Signup**: **Facebook Login for Business → Configurations → Create**, choosing the **WhatsApp Embedded Signup** variation with the two WhatsApp permissions. Copy the **Configuration ID** into Bitwarden as `META_SIGNUP_CONFIG_ID`, and the app's **App ID** as `META_APP_ID`. In **Facebook Login for Business → Settings**, add `aaas-platform.fly.dev` to **Allowed domains** and **Valid OAuth redirect URIs**.
+4. **Set up Embedded Signup**: **Facebook Login for Business → Configurations → Create**, choosing the **WhatsApp Embedded Signup** variation with the two WhatsApp permissions. Offer both products, **WhatsApp Business app onboarding** (a number the owner already uses in the app) and a **new number**, so either kind of business can connect from the same link. The connect page asks for Embedded Signup **v5** (`extras.version`); the older `featureType` and `sessionInfoVersion` options were retired by Meta in October 2026 and are no longer sent. Copy the **Configuration ID** into Bitwarden as `META_SIGNUP_CONFIG_ID`, and the app's **App ID** as `META_APP_ID`. In **Facebook Login for Business → Settings**, add `aaas-platform.fly.dev` to **Allowed domains** and **Valid OAuth redirect URIs**.
 5. **Webhook fields** on the app: add **smb_message_echoes** (the owner's own replies), **smb_app_state_sync** (saved contacts), and **account_update**, as well as **messages**.
 6. Run **Deploy production**. The Keys page shows "WhatsApp Business app numbers" as set.
 
 ### Connecting a sole trader
-1. Make sure they have the **WhatsApp Business app** (version 2.24.17 or later), not ordinary WhatsApp. Switching keeps their chats.
+1. Either they use the **WhatsApp Business app** (version 2.24.17 or later, not ordinary WhatsApp; switching keeps their chats), or they add a **new number** for the business in Meta's window. A new number is registered for them automatically, with a two-step PIN we keep encrypted. It doesn't appear in the WhatsApp Business app.
 2. Admin app → their business → **Connections → Your WhatsApp Business number → Make a connect link**. Send it to them.
 3. They open it, sign in to Facebook in Meta's own window, choose their number and confirm on their phone. We never see their password.
-4. The platform asks Meta once for the contacts saved in their app (kept only as one-way hashes, no names). This has to happen within 24 hours of connecting, so it starts straight away. Message history is not imported: it would pull in personal chats.
+4. For a Business-app number, the platform asks Meta once for the contacts saved in their app (kept only as one-way hashes, no names). This has to happen within 24 hours of connecting, so it starts straight away. Message history is not imported: it would pull in personal chats.
 5. In **Connections → Who gets an answer on WhatsApp**, choose **New people and customers** (the default, for a personal number) or **Everyone** (a work-only number).
 
 ### What coexistence doesn't do
