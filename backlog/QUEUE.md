@@ -8,11 +8,13 @@ Open gates: meta-approval, meta-account-restored, dpia, google-verification, fir
 
 Take the first group from the top. Items in a group touch the same files, so do them in **one branch, one PR**.
 
-### Group 1
+### Group 1 (3 items, shared files)
 
 | ID | Title | Type | Effort | Score |
 |---|---|---|---|---|
 | HWB-038 | Pre-built page 1/5: store a prospect's draft and give it a private link (admin only) | feature | M | 12.5 |
+| HWB-044 | Morning update suggests duties that are not switched on yet (offered, never switched on by code) | feature | S | 12 |
+| HWB-043 | "Ask your team" one box: a router picks the right team member, code checks the choice | feature | M | 6 |
 
 ### Group 2
 
@@ -30,7 +32,6 @@ Take the first group from the top. Items in a group touch the same files, so do 
 
 | ID | Title | Type | Effort | Score |
 |---|---|---|---|---|
-| HWB-027 | "Your team" layer: a coordinator agent that directs other agents and works overnight | feature | L | 3.5 |
 | HWB-034 | Order materials for a job: when a job is confirmed, draft the supplier order for delivery the day before | feature | L | 2.3 |
 | HWB-035 | A standard skill format (trigger, agents, tools, approval rule) so new use cases are mostly configuration | tech-debt | L | 2.3 |
 
@@ -62,6 +63,7 @@ Take the first group from the top. Items in a group touch the same files, so do 
 | HWB-018 | Pre-built page: show a real-looking audit trail entry | HWB-013 |
 | HWB-019 | Pre-built page: "what a missed enquiry costs you" calculator using the owner's own figures | HWB-013 |
 | HWB-020 | Track opens, test-chat starts and "Make this mine" presses per pre-built page | HWB-013 |
+| HWB-027 | "Your team" layer: a coordinator agent that directs other agents and works overnight | HWB-043, HWB-044 |
 | HWB-028 | Billing (Stripe) and self-serve sign-up | first-customer-live |
 | HWB-030 | Separate development and production Supabase projects; restrict database network access to the app host | owner-decision |
 | HWB-039 | Pre-built page 2/5: turn pasted public facts into three sample enquiries with replies in the owner's tone | HWB-038 |
