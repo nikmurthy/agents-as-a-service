@@ -32,7 +32,7 @@ export function Overview() {
       <Card title="Needs you">
         {nothing && <Empty>Nothing needs you right now.</Empty>}
         {a.flaggedDrafts.map((d: any) => <Item key={d.id} to={`/b/${id}/inbox/${d.conversation_id}`} text={`Have a closer look: ${d.attention_reason}`} at={d.created_at} />)}
-        {a.failedSends.map((d: any) => <Item key={d.id} to={`/b/${id}/inbox/${d.conversation_id}`} text="A reply failed to send" at={d.created_at} bad />)}
+        {a.failedSends.map((d: any) => <Item key={d.id} to={`/b/${id}/inbox/${d.conversation_id}`} text={d.problem?.title ? `A reply failed to send: ${d.problem.title}` : "A reply failed to send"} at={d.created_at} bad />)}
         {a.brokenConnections.map((c: any) => <Item key={c.id} to={`/b/${id}/connections`} text={`${c.kind.replace("_", " ")} connection problem: ${c.last_error ?? "unknown error"}`} bad />)}
         {a.failedRuns.map((r: any) => <Item key={r.id} to={`/b/${id}/activity/${r.id}`} text="A message couldn't be processed" at={r.created_at} bad />)}
       </Card>
