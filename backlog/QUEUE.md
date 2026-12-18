@@ -14,13 +14,17 @@ Take the first group from the top. Items in a group touch the same files, so do 
 |---|---|---|---|---|
 | HWB-006 | Prefer a permanent token in onboarding and warn when a temporary one is in use | feature | M | 8.5 |
 
+### Group 2
+
+| ID | Title | Type | Effort | Score |
+|---|---|---|---|---|
+| HWB-032 | Run an accessibility scan and take phone-width screenshots on every pull request | tech-debt | M | 6 |
+
 ## 2. Needs triage (ideas without enough detail to build)
 
 | ID | Title | Type | Effort | Score |
 |---|---|---|---|---|
 | HWB-013 | Build the "We've already built yours" page generator | growth | L | 11.3 🚦 |
-| HWB-030 | Separate development and production Supabase projects; restrict database network access to the app host | tech-debt | M | 11 🚦 |
-| HWB-032 | Run an accessibility scan and take phone-width screenshots on every pull request | tech-debt | M | 6 |
 | HWB-027 | "Your team" layer: a coordinator agent that directs other agents and works overnight | feature | L | 3.5 |
 | HWB-034 | Order materials for a job: when a job is confirmed, draft the supplier order for delivery the day before | feature | L | 2.3 |
 | HWB-035 | A standard skill format (trigger, agents, tools, approval rule) so new use cases are mostly configuration | tech-debt | L | 2.3 |
@@ -53,6 +57,7 @@ Take the first group from the top. Items in a group touch the same files, so do 
 | HWB-019 | Pre-built page: "what a missed enquiry costs you" calculator using the owner's own figures | HWB-013 |
 | HWB-020 | Track opens, test-chat starts and "Make this mine" presses per pre-built page | HWB-013 |
 | HWB-028 | Billing (Stripe) and self-serve sign-up | first-customer-live |
+| HWB-030 | Separate development and production Supabase projects; restrict database network access to the app host | owner-decision |
 
 ## 5. In flight
 
