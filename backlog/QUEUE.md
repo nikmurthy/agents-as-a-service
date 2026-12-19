@@ -8,13 +8,14 @@ Open gates: meta-approval, meta-account-restored, dpia, google-verification, fir
 
 Take the first group from the top. Items in a group touch the same files, so do them in **one branch, one PR**.
 
-### Group 1 (3 items, shared files)
+### Group 1 (4 items, shared files)
 
 | ID | Title | Type | Effort | Score |
 |---|---|---|---|---|
 | HWB-038 | Pre-built page 1/5: store a prospect's draft and give it a private link (admin only) | feature | M | 12.5 |
 | HWB-044 | Morning update suggests duties that are not switched on yet (offered, never switched on by code) | feature | S | 12 |
 | HWB-043 | "Ask your team" one box: a router picks the right team member, code checks the choice | feature | M | 6 |
+| HWB-045 | Order materials 1/3: save a supplier and a usual materials list per service (settings only, nothing sent) | feature | M | 3.5 |
 
 ### Group 2
 
@@ -32,7 +33,6 @@ Take the first group from the top. Items in a group touch the same files, so do 
 
 | ID | Title | Type | Effort | Score |
 |---|---|---|---|---|
-| HWB-034 | Order materials for a job: when a job is confirmed, draft the supplier order for delivery the day before | feature | L | 2.3 |
 | HWB-035 | A standard skill format (trigger, agents, tools, approval rule) so new use cases are mostly configuration | tech-debt | L | 2.3 |
 
 ## 3. Needs you (owner tasks and approvals)
@@ -70,6 +70,8 @@ Take the first group from the top. Items in a group touch the same files, so do 
 | HWB-040 | Pre-built page 3/5: the private page itself (samples, approval note, log example), noindex | HWB-038, HWB-039 |
 | HWB-041 | Pre-built page 4/5: a 10-message test chat on the page, no email address needed | HWB-040 |
 | HWB-042 | Pre-built page 5/5: "Make this mine" starts the trial and carries the draft into setup | HWB-040 |
+| HWB-046 | Order materials 2/3: decide how a supplier order may be sent (a supplier is not a customer) | HWB-045 |
+| HWB-047 | Order materials 3/3: when a job is confirmed, draft the supplier order for delivery the day before | HWB-045, HWB-046 |
 
 ## 5. In flight
 
