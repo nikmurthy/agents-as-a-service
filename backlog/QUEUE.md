@@ -56,7 +56,7 @@ Take the first group from the top. Items in a group touch the same files, so do 
 |---|---|---|
 | HWB-011 | Customers connect their own WhatsApp number with Embedded Signup | meta-approval |
 | HWB-013 | Build the "We've already built yours" page generator | HWB-038, HWB-039, HWB-040, HWB-041, HWB-042 |
-| HWB-014 | Pre-built page: lead with the owner's risk ("Nothing is sent without your OK", "If it gets something wrong") | HWB-013 |
+| HWB-014 | Pre-built page: lead with the owner's risk ("Nothing is sent without your OK", "If it gets something wrong") | HWB-040 |
 | HWB-015 | Pre-built page: label where each fact came from and add "this is wrong" buttons | HWB-013 |
 | HWB-016 | Pre-built page: one-screen plain-English "how your data is handled" card | HWB-013 |
 | HWB-017 | Pre-built page: "Send it the hardest enquiry you get" box, and a test chat that needs no email address | HWB-013 |
