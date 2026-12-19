@@ -8,21 +8,13 @@ Open gates: meta-approval, meta-account-restored, dpia, google-verification, fir
 
 Take the first group from the top. Items in a group touch the same files, so do them in **one branch, one PR**.
 
-### Group 1 (3 items, shared files)
-
-| ID | Title | Type | Effort | Score |
-|---|---|---|---|---|
-| HWB-038 | Pre-built page 1/5: store a prospect's draft and give it a private link (admin only) | feature | M | 12.5 |
-| HWB-044 | Morning update suggests duties that are not switched on yet (offered, never switched on by code) | feature | S | 12 |
-| HWB-043 | "Ask your team" one box: a router picks the right team member, code checks the choice | feature | M | 6 |
-
-### Group 2
+### Group 1
 
 | ID | Title | Type | Effort | Score |
 |---|---|---|---|---|
 | HWB-006 | Prefer a permanent token in onboarding and warn when a temporary one is in use | feature | M | 8.5 |
 
-### Group 3
+### Group 2
 
 | ID | Title | Type | Effort | Score |
 |---|---|---|---|---|
@@ -84,3 +76,6 @@ Take the first group from the top. Items in a group touch the same files, so do 
 | HWB-010 | Finish Meta app review, Tech Provider status and Embedded Signup | owner-task | L | 5.5 |
 | HWB-021 | Live-trials scoreboard against the 100 by 31 January goal | growth | S | 15 |
 | HWB-036 | Demo data and demo connections so Test Business can be shown | feature | M | 10 |
+| HWB-038 | Pre-built page 1/5: store a prospect's draft and give it a private link (admin only) | feature | M | 12.5 |
+| HWB-043 | "Ask your team" one box: a router picks the right team member, code checks the choice | feature | M | 6 |
+| HWB-044 | Morning update suggests duties that are not switched on yet (offered, never switched on by code) | feature | S | 12 |

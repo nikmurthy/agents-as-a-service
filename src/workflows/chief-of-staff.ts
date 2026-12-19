@@ -176,7 +176,9 @@ export async function runCosJob(tenantId: string, jobId: string, now = new Date(
     try {
       let out: any, summary: string, title = job.title;
       if (kind === "morning_brief") {
-        out = await runAgent<any>(agents.chief_of_staff, await briefFacts(db, tenant, now), ctx, events);
+        const facts = await briefFacts(db, tenant, now);
+        out = await runAgent<any>(agents.chief_of_staff, facts, ctx, events);
+        out.suggestions = facts.suggestions;   // chosen and worded by code; the model's own list (if any) is replaced
         summary = out.headline;
       } else if (kind === "google_reviews") {
         if (tenant.status !== "active") {
@@ -235,6 +237,45 @@ export async function runCosJob(tenantId: string, jobId: string, now = new Date(
   return id;
 }
 
+/**
+ * Duties the team could offer to take on, picked by plain rules (never by the model) and only ever offered:
+ * nothing is switched on here, the owner presses the button. Same rule as src/automation.ts.
+ * Up to two, and a given duty is not offered again within a week of the last time it was shown.
+ */
+export const SUGGESTION_WORDS: Partial<Record<CosKind, string>> = {
+  google_reviews: "Your Google Business Profile is connected. I could draft a reply to each new review for you to approve.",
+  invoice_chasing: "Your accounts are connected. I could suggest a polite reminder when an invoice goes overdue, for you to approve.",
+  rebooking: "You have customers who have booked more than once. I could suggest a reminder when one is due another visit, for you to approve.",
+};
+export async function suggestDuties(db: Db, now = new Date()): Promise<{ kind: CosKind; why: string }[]> {
+  const on = new Set((await many<{ kind: string }>(db, "select kind from cos_jobs where enabled")).map((r) => r.kind));
+  const conns = new Set((await many<{ kind: string }>(db, "select distinct kind from channel_connections where status = 'active'")).map((r) => r.kind));
+  const recent = new Set((await many<{ kind: string }>(db,
+    `select distinct s->>'kind' as kind from cos_reports r, jsonb_array_elements(case when jsonb_typeof(r.body->'suggestions') = 'array' then r.body->'suggestions' else '[]'::jsonb end) s
+     where r.kind = 'morning_brief' and r.status = 'done' and r.created_at > $1`, [new Date(now.getTime() - 7 * 86_400_000)])).map((r) => r.kind));
+  const candidates: CosKind[] = [];
+  if (conns.has("google_business")) candidates.push("google_reviews");
+  if (["xero", "freeagent", "quickbooks"].some((k) => conns.has(k))) candidates.push("invoice_chasing");
+  const repeat = await one<{ n: number }>(db, "select count(*)::int as n from (select contact_id from holds where status = 'confirmed' and contact_id is not null group by contact_id having count(*) >= 2) x");
+  if ((repeat?.n ?? 0) > 0) candidates.push("rebooking");
+  return candidates.filter((k) => !on.has(k) && !recent.has(k)).slice(0, 2).map((kind) => ({ kind, why: SUGGESTION_WORDS[kind]! }));
+}
+
+/** Code decides: anything the router says that is not exactly "marketing" or "sales" is "unsure". */
+export function chooseMember(raw: unknown): "marketing" | "sales" | "unsure" {
+  return raw === "marketing" || raw === "sales" ? raw : "unsure";
+}
+
+/** The "Ask your team" box: the router names a team member, code checks it. The question is masked and never audited. */
+export async function routeAsk(db: Db, tenant: Tenant, question: string, now = new Date()): Promise<"marketing" | "sales" | "unsure"> {
+  const agents = await loadAgents(db, (tenant.settings as any).agentVersions ?? {});
+  const ctx: ToolContext = { db, tenant, conversationId: NIL, contactId: NIL, now };
+  let member: "marketing" | "sales" | "unsure" = "unsure";
+  try { member = chooseMember((await runAgent<any>(agents.team_router, { question: maskForModel(question) }, ctx, [])).member); } catch { /* a failed router means "unsure" */ }
+  await audit(db, { tenantId: tenant.id, actor: "system", action: "cos.ask_routed", entity: "tenant", entityId: tenant.id, detail: { member } });
+  return member;
+}
+
 /** What the morning brief is written from: counts and short facts only, no message text or contact details. */
 export async function briefFacts(db: Db, tenant: Tenant, now = new Date()) {
   const tz = tenant.settings.timezone;
@@ -269,6 +310,7 @@ export async function briefFacts(db: Db, tenant: Tenant, now = new Date()) {
     waiting: { repliesToApprove: c.replies_to_approve },
     mode: tenant.status,
     goals, reports,
+    suggestions: await suggestDuties(db, now),
   };
 }
 
