@@ -1,5 +1,5 @@
 import { parseArgs } from "node:util";
-import { closePool, many, withTenant } from "../db.js";
+import { closePool, many, withAdmin, withTenant } from "../db.js";
 import { addWebhook, connectWhatsApp, createTenant, setTenantStatus, tenantBySlug } from "../onboarding.js";
 import { googleConnectLink } from "../app.js";
 import { releaseQueue } from "../jobs/queue.js";
@@ -18,8 +18,8 @@ Onboard and manage businesses.
   npm run prod:tenant -- add-checkatrade-webhook --slug marks-flooring
   npm run prod:tenant -- activate --slug marks-flooring             Start handling messages
   npm run prod:tenant -- show --slug marks-flooring
-  npm run prod:tenant -- demo-data --slug test-business             Fill a business with made-up customers for a demo (run again to refresh)
-  npm run prod:tenant -- demo-data --slug test-business --remove    Take all the demo data away again
+  npm run prod:tenant -- demo-data [--slug test-business]           Fill a business with made-up customers for a demo (run again to refresh)
+  npm run prod:tenant -- demo-data [--slug test-business] --remove  Take all the demo data away again
 `;
 
 const [cmd, ...rest] = process.argv.slice(2);
@@ -64,7 +64,14 @@ Next steps:
     case "add-checkatrade-webhook": console.log(`Give Checkatrade this lead webhook URL:\n${await addWebhook((await tenantBySlug(a.slug!)).id, "checkatrade_webhook")}`); break;
     case "activate": await setTenantStatus((await tenantBySlug(a.slug!)).id, "active"); console.log("Active."); break;
     case "demo-data": {
-      const id = (await tenantBySlug(a.slug!)).id;
+      // With no --slug, use the business if there is only one.
+      let id: string;
+      if (a.slug) id = (await tenantBySlug(a.slug)).id;
+      else {
+        const all = await withAdmin((db) => many<{ id: string; slug: string }>(db, "select id, slug from tenants where status <> 'closed' order by created_at"));
+        if (all.length !== 1) throw new Error(`Say which business with --slug (${all.map((t) => t.slug).join(", ") || "none found"}).`);
+        id = all[0].id;
+      }
       if (rest.includes("--remove")) {
         const r = await removeDemoData(id);
         console.log(`Removed ${r.customers} demo customers and ${r.connections} demo connections.`);
