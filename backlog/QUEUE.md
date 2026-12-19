@@ -20,9 +20,15 @@ Take the first group from the top. Items in a group touch the same files, so do 
 
 | ID | Title | Type | Effort | Score |
 |---|---|---|---|---|
-| HWB-006 | Prefer a permanent token in onboarding and warn when a temporary one is in use | feature | M | 8.5 |
+| HWB-048 | One use-case registry in code so a new use case is one entry, with a test that catches a missed place | tech-debt | S | 9 |
 
 ### Group 3
+
+| ID | Title | Type | Effort | Score |
+|---|---|---|---|---|
+| HWB-006 | Prefer a permanent token in onboarding and warn when a temporary one is in use | feature | M | 8.5 |
+
+### Group 4
 
 | ID | Title | Type | Effort | Score |
 |---|---|---|---|---|
@@ -33,7 +39,6 @@ Take the first group from the top. Items in a group touch the same files, so do 
 | ID | Title | Type | Effort | Score |
 |---|---|---|---|---|
 | HWB-034 | Order materials for a job: when a job is confirmed, draft the supplier order for delivery the day before | feature | L | 2.3 |
-| HWB-035 | A standard skill format (trigger, agents, tools, approval rule) so new use cases are mostly configuration | tech-debt | L | 2.3 |
 
 ## 3. Needs you (owner tasks and approvals)
 
@@ -70,6 +75,7 @@ Take the first group from the top. Items in a group touch the same files, so do 
 | HWB-040 | Pre-built page 3/5: the private page itself (samples, approval note, log example), noindex | HWB-038, HWB-039 |
 | HWB-041 | Pre-built page 4/5: a 10-message test chat on the page, no email address needed | HWB-040 |
 | HWB-042 | Pre-built page 5/5: "Make this mine" starts the trial and carries the draft into setup | HWB-040 |
+| HWB-049 | Admin Flows and Canvas list use cases from the registry instead of by hand | HWB-048 |
 
 ## 5. In flight
 
