@@ -1,7 +1,7 @@
 ---
 id: HWB-036
 title: Demo data and demo connections so Test Business can be shown
-status: in-review
+status: merged
 type: feature
 impact: 4
 urgency: 4

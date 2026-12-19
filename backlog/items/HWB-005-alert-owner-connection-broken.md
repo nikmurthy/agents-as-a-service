@@ -1,7 +1,7 @@
 ---
 id: HWB-005
 title: Alert the owner when a connection breaks, not only when a customer reply fails
-status: in-review
+status: merged
 type: feature
 impact: 5
 urgency: 4

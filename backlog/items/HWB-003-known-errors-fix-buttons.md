@@ -1,7 +1,7 @@
 ---
 id: HWB-003
 title: Map known send errors to plain-English fixes with a button
-status: in-review
+status: merged
 type: fix
 impact: 5
 urgency: 4
