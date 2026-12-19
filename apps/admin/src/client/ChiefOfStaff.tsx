@@ -87,6 +87,7 @@ export function ChiefOfStaff() {
       </div>
       <p className="lead-small">Think of them as your invisible workforce: they work quietly in the background while you get on with the job, and report back to you. Anything that would go to a customer waits for your OK, unless you've chosen to let that kind go automatically.</p>
       {!enabled && <p className="note">The HeyWorkBot team switches your team on for your business.</p>}
+      {enabled && can && <AskTeam id={id} nameOf={nameOf} onDone={d.reload} />}
 
       <ul className="crew" aria-label="Your team">
         {TEAM.map((m) => (
@@ -192,6 +193,7 @@ function Recent({ id, list }: { id: string; list: any[] }) {
 }
 
 function BriefCard({ id, r }: { id: string; r: any }) {
+  const [done, setDone] = useState(false);
   const full = useLoad(() => get(`/businesses/${id}/cos/reports/${r.id}`), [r.id]);
   const b = full.data?.body;
   return (
@@ -203,7 +205,39 @@ function BriefCard({ id, r }: { id: string; r: any }) {
         <ol>{b.priorities.map((p: any, i: number) => <li key={i}><strong>{p.text}</strong>{p.why && <span className="muted small"> {p.why}</span>}</li>)}</ol>
       )}
       {b?.fromTheTeam?.length > 0 && (<><h3 className="small">From the rest of your team</h3><ul>{b.fromTheTeam.map((x: string, i: number) => <li key={i} className="small">{x}</li>)}</ul></>)}
+      {!done && b?.suggestions?.length > 0 && (<><h3 className="small">Things I could take on</h3>{b.suggestions.map((s: any) => (
+        <div key={s.kind} className="small"><p>{s.why}</p><AddButton id={id} body={{ kind: s.kind, brief: {} }} label="Switch on" onDone={() => setDone(true)} /></div>
+      ))}<p className="muted small">Nothing starts until you press the button.</p></>)}
       {b?.goals?.length > 0 && (<><h3 className="small">Goals</h3><ul>{b.goals.map((x: string, i: number) => <li key={i} className="small">{x}</li>)}</ul></>)}
+    </div>
+  );
+}
+
+/** One box for any question: a router suggests who should take it, and code only accepts "marketing" or "sales". */
+function AskTeam({ id, nameOf, onDone }: { id: string; nameOf: (m: MemberDef) => string; onDone: () => void }) {
+  const [q, setQ] = useState("");
+  const [sentTo, setSentTo] = useState<string | null>(null);
+  const [choose, setChoose] = useState(false);
+  const a = useAction();
+  const who = (key: string) => TEAM.find((m) => m.key === key)!;
+  const send = async (role: "marketing" | "sales") => {
+    await post(`/businesses/${id}/cos/jobs`, { kind: "research", brief: { question: q.trim(), role } });
+    setSentTo(role); setChoose(false); setQ(""); onDone();
+  };
+  return (
+    <div className="cos-ask">
+      <h3>Ask your team</h3>
+      <p className="small muted">Type any question. We'll send it to the right person; if it isn't clear, you choose.</p>
+      <textarea rows={2} value={q} onChange={(e) => { setQ(e.target.value); setSentTo(null); setChoose(false); }} placeholder="Your question" aria-label="Ask your team" />
+      <button className="primary" disabled={a.busy || q.trim().length < 3} onClick={() => a.run(async () => {
+        const r = await post(`/businesses/${id}/cos/ask`, { question: q.trim() });
+        if (r.member === "marketing" || r.member === "sales") await send(r.member); else setChoose(true);
+      })}>{a.busy ? "Sending…" : "Ask"}</button>
+      {choose && (<p className="small">Who is this for? {" "}
+        <button className="primary" disabled={a.busy} onClick={() => a.run(() => send("marketing"))}>Ask your marketing assistant</button>{" "}
+        <button className="primary" disabled={a.busy} onClick={() => a.run(() => send("sales"))}>Ask your salesperson</button></p>)}
+      {sentTo && <p className="note good small" role="status">Sent to your {who(sentTo).name.toLowerCase()}, {nameOf(who(sentTo))}. The answer will appear here in a few minutes.</p>}
+      <ErrorNote message={a.error} />
     </div>
   );
 }

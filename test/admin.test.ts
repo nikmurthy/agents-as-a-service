@@ -264,7 +264,7 @@ test("a platform admin sees every business, but only after two-factor", async ()
 test("the agents page explains every agent with its instructions and running cost", async () => {
   const r = await api("admin", "GET", "/agents", undefined, "aal2");
   const ids = r.json.agents.map((a: any) => a.id).sort();
-  assert.deepEqual(ids, ["booking", "chief_of_staff", "drafting", "grader", "quote_writer", "researcher", "review_replier", "reviewer", "social_writer", "triage"]);
+  assert.deepEqual(ids, ["booking", "chief_of_staff", "drafting", "grader", "quote_writer", "researcher", "review_replier", "reviewer", "social_writer", "team_router", "triage"]);
   for (const a of r.json.agents) {
     assert.ok(a.instructions.length > 50 && a.model && a.version, a.id);
     assert.ok("perRunUsd" in a.usage);
@@ -781,4 +781,28 @@ test("scoreboard stages: the first missing step decides", async () => {
   assert.equal(scoreStage({ details_done: true, channel: false, handled: false }), "needs_channel");
   assert.equal(scoreStage({ details_done: true, channel: true, handled: false }), "waiting");
   assert.equal(scoreStage({ details_done: true, channel: true, handled: true }), "live");
+});
+
+test("Ask your team: owner gets a team member back; staff are refused; another business cannot use it", async () => {
+  const on = (t: string) => withTenant(t, (db) => db.query("insert into tenant_use_cases (tenant_id, use_case, enabled, config) values (app_current_tenant(), 'chief_of_staff', true, '{}') on conflict (tenant_id, use_case) do update set enabled = true"));
+  await on(A);
+  const ok = await api("ownerA", "POST", `/businesses/${A}/cos/ask`, { question: "What should I charge for a boiler service?" });
+  assert.equal(ok.status, 200);
+  assert.equal(ok.json.member, "sales");
+  assert.equal((await api("ownerA", "POST", `/businesses/${A}/cos/ask`, { question: "purple monkey dishwasher" })).json.member, "unsure");
+  await withTenant(A, (db) => db.query("insert into tenant_members (tenant_id, name, email, role, is_approver) values (app_current_tenant(), 'Sam', $1, 'staff', false)", [USERS.staffA.email]));
+  assert.equal((await api("staffA", "POST", `/businesses/${A}/cos/ask`, { question: "What should I charge?" })).status, 403);
+  assert.equal((await api("ownerB", "POST", `/businesses/${A}/cos/ask`, { question: "What should I charge?" })).status, 404, "not a member of A");
+  assert.equal((await api("ownerB", "POST", `/businesses/${B}/cos/ask`, { question: "What should I charge?" })).status, 403, "B's team is not switched on");
+});
+
+test("prospect pages: only the platform team can create or list them", async () => {
+  const body = { businessName: "Rose Hair Studio", trade: "hairdresser", facts: [{ value: "Open Tuesday to Saturday", source: "from your website" }] };
+  assert.equal((await api("ownerA", "POST", "/platform/prospect-pages", body)).status, 403);
+  assert.equal((await api("ownerA", "GET", "/platform/prospect-pages")).status, 403);
+  const made = await api("admin", "POST", "/platform/prospect-pages", body);
+  assert.equal(made.status, 200);
+  assert.match(made.json.link, /\/p\/[A-Za-z0-9_-]{24,}$/);
+  assert.equal((await api("admin", "POST", "/platform/prospect-pages", { ...body, facts: [{ value: "x", source: "" }] })).status, 400, "every fact needs a source label");
+  assert.ok((await api("admin", "GET", "/platform/prospect-pages")).json.pages.some((p: any) => p.businessName === "Rose Hair Studio"));
 });
