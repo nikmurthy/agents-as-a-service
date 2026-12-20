@@ -12,7 +12,7 @@ export function Integrations() {
   if (!list.data || !biz.data) return <Loading />;
   const groups = [...new Set<string>(list.data.integrations.map((i: any) => i.group))];
   return (
-    <Page title="Integrations" eyebrow="Team">
+    <Page title="Integrations" eyebrow="Admin only">
       <p className="lead">Choose which platforms businesses can see in their Connections: nobody, chosen businesses (for a trial) or everyone. You can always see and connect a hidden one for a business yourself.</p>
       <p className="muted small">Hiding one doesn't stop businesses already connected to it, so no booking breaks halfway through. To stop one, disconnect it in that business's Connections.</p>
       {groups.map((g) => (

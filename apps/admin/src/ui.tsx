@@ -27,9 +27,9 @@ export const Loading = () => <p className="muted">Loading…</p>;
 export const ErrorNote = ({ message }: { message?: string }) => (message ? <p className="note error" role="alert">{message}</p> : null);
 export const Empty = ({ children }: { children: ReactNode }) => <p className="muted empty">{children}</p>;
 
-/** A small tag for anything only the HeyWorkBot team can see, so it's clear business owners don't. */
+/** A small tag for anything only the HeyWorkBot admins can see, so it's clear business owners don't. */
 export function TeamTag() {
-  return <span className="pill team-tag" title="Only the HeyWorkBot team can see this. Business owners and staff can't.">Team only · owners can't see this</span>;
+  return <span className="pill team-tag" title="Only HeyWorkBot admins can see this. Business owners and staff can't.">Admin only</span>;
 }
 
 export function Card({ title, teamOnly, children }: { title?: string; teamOnly?: boolean; children: ReactNode }) {

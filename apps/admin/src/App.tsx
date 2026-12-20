@@ -44,7 +44,7 @@ export interface Me {
 
 export function App() {
   const auth = useAuth();
-  document.title = panel === "team" ? "HeyWorkBot team" : "HeyWorkBot";
+  document.title = panel === "team" ? "HeyWorkBot Admin" : "HeyWorkBot";
   if (!auth.ready) return <div className="centre"><Loading /></div>;
   if (auth.error) return <div className="centre"><ErrorNote message={auth.error} /></div>;
   if (!auth.signedIn) return <SignIn />;
@@ -61,7 +61,7 @@ function AuthFrame({ children, voice }: { children: ReactNode; voice?: boolean }
         <header className="auth-top">
           <span className="auth-brand">
             <a href="/" className="brand" aria-label="HeyWorkBot home">HeyWork<span>Bot</span></a>
-            {team && <span className="team-tag">Team</span>}
+            {team && <span className="team-tag">Admin</span>}
           </span>
           {team ? <span className="mono">heyworkbot.com/admin</span> : <a href="/">Back to heyworkbot.com</a>}
         </header>
@@ -98,8 +98,8 @@ function SignIn() {
       <form className="auth-card" onSubmit={submit}>
         <div className="auth-head">
           <span className="mono">{team ? "Step 1 of 2" : "heyworkbot.com/app"}</span>
-          <h1>{team ? "HeyWorkBot team sign-in" : "Sign in to your business"}</h1>
-          {team && <p>For the HeyWorkBot team only. Every change you make goes in the audit log with your name.</p>}
+          <h1>{team ? "Admin sign-in" : "Sign in to your business"}</h1>
+          {team && <p>For HeyWorkBot admins only. Every change you make goes in the audit log with your name.</p>}
         </div>
         <label className="field"><span className="label">Email address</span>
           <input type="email" autoComplete="username" required value={email} onChange={(e) => setEmail(e.target.value)} /></label>
@@ -109,7 +109,7 @@ function SignIn() {
         <button className={team ? "primary ink" : "primary"} disabled={busy}>{busy ? "Signing in…" : team ? "Continue" : "Sign in"}</button>
         <p className="auth-switch">{team
           ? <>Running a business on HeyWorkBot? <a href={panelUrl("client")}>Sign in here</a></>
-          : <>HeyWorkBot team? <a href={panelUrl("team")}>Team sign-in</a></>}</p>
+          : <>HeyWorkBot admin? <a href={panelUrl("team")}>Admin sign-in</a></>}</p>
       </form>
     </AuthFrame>
   );
@@ -124,8 +124,8 @@ function Signed() {
   if (panel === "team" && !me.isAdmin) {
     return (
       <AuthFrame><div className="auth-card">
-        <div className="auth-head"><h1>This is the team panel</h1>
-          <p>It's only for the HeyWorkBot team. Your business is in your own panel.</p></div>
+        <div className="auth-head"><h1>This is the Admin panel</h1>
+          <p>It's only for HeyWorkBot admins. Your business is in your own panel.</p></div>
         <a className="button primary" href={panelUrl("client")}>Go to my business</a>
         <button onClick={auth.signOut}>Sign out</button>
       </div></AuthFrame>
@@ -219,10 +219,10 @@ function Shell({ me }: { me: Me }) {
       <aside className="side">
         <div className="side-brand">
           <NavLink to="/" className="brand" aria-label="HeyWorkBot home">HeyWork<span>Bot</span></NavLink>
-          {team && <span className="team-tag">Team</span>}
+          {team && <span className="team-tag">Admin</span>}
         </div>
         {team && (
-          <nav className="side-nav" aria-label="Team">
+          <nav className="side-nav" aria-label="Admin">
             <NavLink to="/" end><Icon name="briefcase" size={20} />Businesses</NavLink>
             <NavLink to="/signups"><Icon name="people" size={20} />Sign-ups</NavLink>
             <NavLink to="/scoreboard"><Icon name="star" size={20} />First customers</NavLink>
@@ -255,7 +255,7 @@ function Shell({ me }: { me: Me }) {
           </nav>
         )}
         <div className="side-foot">
-          {me.isAdmin && <a href={panelUrl(team ? "client" : "team")} className="strong">{team ? "Open the client panel" : "Open the team panel"}</a>}
+          {me.isAdmin && <a href={panelUrl(team ? "client" : "team")} className="strong">{team ? "Open the client panel" : "Open the Admin panel"}</a>}
           <span className="who">{me.email}</span>
           <button className="link" onClick={auth.signOut}>Sign out</button>
         </div>

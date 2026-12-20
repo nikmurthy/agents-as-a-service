@@ -4,7 +4,7 @@ import { get } from "../api";
 import { Stat, WeekBars } from "../charts";
 import { ErrorNote, Loading, Page, Status, useLoad } from "../ui";
 
-// Across every business, for the HeyWorkBot team: sign-ups, trials, usage and AI cost.
+// Across every business, for the HeyWorkBot admins: sign-ups, trials, usage and AI cost.
 const usd = (n: number) => `$${n.toFixed(2)}`;
 
 export function TeamReports() {
@@ -19,7 +19,7 @@ export function TeamReports() {
   if (!d) return <Loading />;
   const st = (s: string) => d.statuses.find((x: any) => x.status === s)?.n ?? 0;
   return (
-    <Page title="Reports" eyebrow="Team" actions={period}>
+    <Page title="Reports" eyebrow="Admin only" actions={period}>
       <div className="stats">
         <Stat label="Sign-ups" value={d.signups.total} note={`${d.signups.last_week} in the last 7 days`} />
         <Stat label="Being set up" value={st("onboarding")} />

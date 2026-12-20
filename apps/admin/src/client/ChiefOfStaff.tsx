@@ -86,7 +86,7 @@ export function ChiefOfStaff() {
           : "Nothing new from your team just now. We're on it."}{working ? ` ${working} ${working === 1 ? "is" : "are"} working on something right now.` : ""}{brief ? ` Today: ${brief.summary}` : ""}</p>
       </div>
       <p className="lead-small">Think of them as your invisible workforce: they work quietly in the background while you get on with the job, and report back to you. Anything that would go to a customer waits for your OK, unless you've chosen to let that kind go automatically.</p>
-      {!enabled && <p className="note">The HeyWorkBot team switches your team on for your business.</p>}
+      {!enabled && <p className="note">The HeyWorkBot admins switch your team on for your business.</p>}
       {enabled && can && <AskTeam id={id} nameOf={nameOf} onDone={d.reload} />}
 
       <ul className="crew" aria-label="Your team">
