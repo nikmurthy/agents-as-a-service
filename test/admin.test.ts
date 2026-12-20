@@ -279,6 +279,8 @@ test("a new business comes with a welcome email draft, sent only on request, alw
   assert.match(made.json.welcome.from, /hello@heyworkbot\.com/);
   assert.ok(made.json.welcome.text.includes(made.json.googleLink) && made.json.welcome.text.startsWith("Hi Wendy,"));
   assert.equal(fakeEmail.sent.length, 0, "creating the business sends nothing");
+  const started = await withAdmin((db) => one<any>(db, "select status from tenants where id = $1", [made.json.id]));
+  assert.equal(started.status, "watching", "a new business starts in Watch only, so nobody has to pick a mode");
   assert.equal((await api("ownerA", "POST", `/businesses/${made.json.id}/welcome-email`, { subject: "x", text: "y" })).status, 403);
   const sent = await api("admin", "POST", `/businesses/${made.json.id}/welcome-email`, { subject: made.json.welcome.subject, text: made.json.welcome.text }, "aal2");
   assert.equal(sent.status, 200);

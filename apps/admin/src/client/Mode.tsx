@@ -19,6 +19,7 @@ export function ModeCard({ className = "ccard" }: { className?: string }) {
   return (
     <div className={className}>
       <h2>How WorkBot works for you</h2>
+      {business.status === "watching" && <p className="muted small">You start in Watch only, so there's nothing you need to set up here. When your set-up is done, switch to On.</p>}
       {setUp && !isAdmin
         ? <p className="note">The HeyWorkBot team switches new businesses on once set-up is done. You can start in watch mode to see what WorkBot would do first.</p>
         : (
