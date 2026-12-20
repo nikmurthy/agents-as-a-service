@@ -48,7 +48,7 @@ Take the first group from the top. Items in a group touch the same files, so do 
 | HWB-029 | Start Google OAuth app verification (restricted Gmail scope) | google-verification | - |
 | HWB-031 | Move Google Cloud and Fly to a business account | - | - |
 | HWB-033 | Tune the Checkatrade lead reader on a real lead email | - | - |
-| HWB-037 | After PR 83 is merged and migrated, run the demo-data command on Test Business | - | HWB-036 |
+| HWB-037 | After PR 83 is merged and migrated, run the demo-data command on Test Business | - | - |
 
 ## 4. Blocked
 
@@ -77,12 +77,5 @@ Take the first group from the top. Items in a group touch the same files, so do 
 
 | ID | Title | Type | Effort | Score |
 |---|---|---|---|---|
-| HWB-001 | Show the failure reason on the home banner | fix | S | 25 |
-| HWB-002 | Show the Meta error text on the Audit trail tab | fix | S | 20 |
-| HWB-003 | Map known send errors to plain-English fixes with a button | fix | M | 11 |
-| HWB-004 | Group failure banners per conversation | fix | S | 15 |
-| HWB-005 | Alert the owner when a connection breaks, not only when a customer reply fails | feature | M | 11 |
-| HWB-007 | Make "try again" work only when the connection is healthy, and explain why when it isn't | fix | S | 20 |
 | HWB-010 | Finish Meta app review, Tech Provider status and Embedded Signup | owner-task | L | 5.5 |
 | HWB-021 | Live-trials scoreboard against the 100 by 31 January goal | growth | S | 15 |
-| HWB-036 | Demo data and demo connections so Test Business can be shown | feature | M | 10 |
