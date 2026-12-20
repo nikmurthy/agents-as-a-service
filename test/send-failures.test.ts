@@ -137,3 +137,20 @@ test("Try again refuses while the connection is broken, then sends the same repl
   assert.equal(again.ok, false, "a sent reply can't be sent twice");
   assert.equal((again as any).reason, "not_failed");
 });
+
+test("'I've dealt with it' puts a failed reply away without sending, once, and it leaves the warning", async () => {
+  failWith = "WhatsApp API 401: Authentication Error";
+  const d = await approvedDraft("Hi, sorted another way.");
+  await sendOutbox(A, d.draftId);
+  const before = wa.sent.length;
+  const { dismissFailedSend } = await import("../src/decisions.js");
+  const r = await dismissFailedSend(A, actor, d.draftId);
+  assert.equal(r.ok, true);
+  assert.equal(wa.sent.length, before, "nothing sent");
+  assert.equal((await withTenant(A, (db) => one<any>(db, "select status from drafts where id = $1", [d.draftId])))!.status, "superseded");
+  const again = await dismissFailedSend(A, actor, d.draftId);
+  assert.equal(again.ok, false);
+  const acts = await withTenant(A, (db) => many<any>(db, "select action from audit_log where entity_id = $1 and action = 'reply.failed_dismissed'", [d.draftId]));
+  assert.equal(acts.length, 1);
+  failWith = undefined;
+});
