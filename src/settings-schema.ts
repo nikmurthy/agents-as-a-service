@@ -43,8 +43,21 @@ export const tenantSettingsSchema = z.object({
 
 export type SettingsInput = z.infer<typeof tenantSettingsSchema>;
 
+/** "Smith Plumbing & Sons!" → "smith-plumbing-sons". Accents are dropped, anything else becomes a hyphen. */
+export function slugify(text: string): string {
+  return text
+    .normalize("NFKD").replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase()
+    .replace(/&/g, " and ")
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "")
+    .slice(0, 40)
+    .replace(/-+$/g, "");
+}
+
 export const newBusinessSchema = z.object({
-  slug: z.string().regex(/^[a-z0-9-]{3,40}$/, "3 to 40 lowercase letters, numbers or hyphens"),
+  slug: z.preprocess((v) => (typeof v === "string" ? slugify(v) : v),
+    z.string().regex(/^[a-z0-9-]{3,40}$/, "Use at least 3 letters or numbers (for example smith-plumbing)")),
   name: z.string().trim().min(1).max(120),
   pack: z.enum(["flooring", "trades", "practitioner"]),
   owner: z.object({

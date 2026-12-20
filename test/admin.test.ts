@@ -261,6 +261,14 @@ test("a platform admin sees every business, but only after two-factor", async ()
   assert.equal(audited.actor, `admin:${USERS.admin.email}`);
 });
 
+test("a business name typed as the web address is tidied instead of refused", async () => {
+  const r = await api("admin", "POST", "/businesses", { slug: "Smith Plumbing & Sons!", name: "Smith Plumbing", pack: "trades", owner: { name: "Sam", email: "sam@smith.example" } }, "aal2");
+  assert.equal(r.status, 201);
+  const row = await withAdmin((db) => one<any>(db, "select slug from tenants where id = $1", [r.json.id]));
+  assert.equal(row.slug, "smith-plumbing-and-sons");
+  assert.equal((await api("admin", "POST", "/businesses", { slug: "!!", name: "Too short", pack: "trades", owner: { name: "P", email: "p@short.example" } }, "aal2")).status, 400);
+});
+
 test("the agents page explains every agent with its instructions and running cost", async () => {
   const r = await api("admin", "GET", "/agents", undefined, "aal2");
   const ids = r.json.agents.map((a: any) => a.id).sort();
