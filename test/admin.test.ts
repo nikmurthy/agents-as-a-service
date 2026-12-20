@@ -261,7 +261,7 @@ test("a platform admin sees every business, but only after two-factor", async ()
   assert.equal(audited.actor, `admin:${USERS.admin.email}`);
 });
 
-test("a business name typed as the web address is tidied instead of refused", async () => {
+test("a business name typed as the short name is tidied instead of refused", async () => {
   const r = await api("admin", "POST", "/businesses", { slug: "Smith Plumbing & Sons!", name: "Smith Plumbing", pack: "trades", owner: { name: "Sam", email: "sam@smith.example" } }, "aal2");
   assert.equal(r.status, 201);
   const row = await withAdmin((db) => one<any>(db, "select slug from tenants where id = $1", [r.json.id]));
@@ -688,7 +688,7 @@ test("pausing: an owner can pause and resume their business but not close it", a
   assert.equal((await api("ownerA", "PUT", `/businesses/${A}/status`, { status: "bogus" })).status, 400);
 });
 
-test("data requests need the web address typed to confirm", async () => {
+test("data requests need the short name typed to confirm", async () => {
   const { conversationId } = await makeDraft(A);
   await withTenant(A, (db) => db.query("insert into contact_identities (tenant_id, contact_id, kind, value) select app_current_tenant(), c.contact_id, 'email', 'jo@example.com' from conversations c where c.id = $1", [conversationId]));
   const no = await api("ownerA", "POST", `/businesses/${A}/data/export`, { email: "jo@example.com", confirm: "yes" });

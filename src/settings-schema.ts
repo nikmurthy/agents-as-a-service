@@ -57,7 +57,7 @@ export function slugify(text: string): string {
 
 export const newBusinessSchema = z.object({
   slug: z.preprocess((v) => (typeof v === "string" ? slugify(v) : v),
-    z.string().regex(/^[a-z0-9-]{3,40}$/, "Use at least 3 letters or numbers (for example smith-plumbing)")),
+    z.string().regex(/^[a-z0-9-]{3,40}$/, "Use at least 3 letters or numbers for the short name (for example smith-plumbing)")),
   name: z.string().trim().min(1).max(120),
   pack: z.enum(["flooring", "trades", "practitioner"]),
   owner: z.object({
