@@ -8,6 +8,8 @@ import { requireUser, requireAdmin, tenantAccess, type Access } from "./auth.js"
 import { newBusinessSchema, replyStyleSchema, scrubExample, tenantSettingsSchema, USE_CASES } from "../settings-schema.js";
 import { addWebhook, connectWhatsApp, createTenant, HOOK_PATH, setTenantStatus, type HookKind } from "../onboarding.js";
 import { googleConnectLink, microsoftConnectLink } from "../google-link.js";
+import { welcomeDraft, welcomeHtml } from "../welcome-email.js";
+import { emailFrom } from "../integrations/email.js";
 import { whatsappConnectLink } from "../whatsapp-link.js";
 import { ignorePerson, stopIgnoring } from "../whatsapp-business.js";
 import { approveDraft, editAndApproveDraft, rejectDraft, retryFailedDraft, setRejectReason, REJECT_REASONS, type DecisionResult } from "../decisions.js";
@@ -109,11 +111,29 @@ admin.post("/businesses", async (c) => {
   const input = await parse(c, newBusinessSchema);
   try {
     const r = await createTenant({ ...input, by: `admin:${a.email}` });
-    return c.json({ id: r.id, googleLink: r.googleLink }, 201);
+    const welcome = welcomeDraft({ ownerName: input.owner.name, businessName: input.name, link: r.googleLink });
+    return c.json({ id: r.id, googleLink: r.googleLink, welcome: { from: emailFrom(), to: input.owner.email, ...welcome } }, 201);
   } catch (e: any) {
     if (e?.code === "23505") throw new HTTPException(409, { message: "That short name is already used by another business" });
     throw e;
   }
+});
+
+// The welcome email: the team reads and edits it, then presses Send. It always goes to the owner on file, from hello@heyworkbot.com.
+admin.post("/businesses/:id/welcome-email", async (c) => {
+  const a = requireAdmin(c);
+  const id = uuid(c.req.param("id"));
+  const { subject, text } = await parse(c, z.object({ subject: z.string().trim().min(1).max(200), text: z.string().trim().min(1).max(5000) }));
+  const owner = await withTenant(id, (db) => one<{ email: string | null }>(db, "select email from tenant_members where role = 'owner' and email is not null order by created_at limit 1"));
+  if (!owner?.email) throw new HTTPException(409, { message: "This business has no owner email yet. Add one under People first." });
+  try {
+    await clients.email.send({ to: owner.email, subject, text, html: welcomeHtml(text) });
+  } catch (e: any) {
+    console.warn("welcome email failed:", String(e?.message ?? e).slice(0, 120));
+    throw new HTTPException(502, { message: "The email couldn't be sent just now. You can copy it and send it yourself." });
+  }
+  await withTenant(id, (db) => audit(db, { tenantId: id, actor: `admin:${a.email}`, action: "welcome_email.sent" }));
+  return c.json({ ok: true, to: owner.email });
 });
 
 // ---------------------------------------------------------------- overview and status
