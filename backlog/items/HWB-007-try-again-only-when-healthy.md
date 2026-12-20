@@ -1,7 +1,7 @@
 ---
 id: HWB-007
 title: Make "try again" work only when the connection is healthy, and explain why when it isn't
-status: in-review
+status: merged
 type: fix
 impact: 4
 urgency: 4
