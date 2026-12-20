@@ -1,7 +1,7 @@
 ---
 id: HWB-052
 title: Plain-English help text on the "Your team (chief of staff)" card
-status: ready
+status: merged
 type: fix
 impact: 2
 urgency: 3
@@ -10,6 +10,7 @@ blocked_by: []
 touches: [apps/admin/src/pages/CosSwitch.tsx]
 source: issue #84
 added: 2026-12-20
+pr: 106
 ---
 
 Source: issue #84. The card's help text is one long run-on sentence that repeats "review checks" and mixes who the reports are for with how searches are priced.

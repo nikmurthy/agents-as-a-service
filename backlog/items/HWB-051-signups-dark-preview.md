@@ -1,7 +1,7 @@
 ---
 id: HWB-051
 title: "Preview in dark mode" on the Sign-ups page does nothing
-status: ready
+status: merged
 type: fix
 impact: 2
 urgency: 4
@@ -10,6 +10,7 @@ blocked_by: []
 touches: [apps/admin/src/pages/Signups.tsx]
 source: issue #100
 added: 2026-12-20
+pr: 105
 ---
 
 Source: issue #100. On Sign-ups, ticking "Preview in dark mode" changes nothing in the welcome-email preview.
