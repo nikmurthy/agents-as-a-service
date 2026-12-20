@@ -8,7 +8,7 @@ import { requireUser, requireAdmin, tenantAccess, type Access } from "./auth.js"
 import { newBusinessSchema, replyStyleSchema, scrubExample, tenantSettingsSchema, USE_CASES } from "../settings-schema.js";
 import { addWebhook, connectWhatsApp, createTenant, HOOK_PATH, setTenantStatus, type HookKind } from "../onboarding.js";
 import { googleConnectLink, microsoftConnectLink } from "../google-link.js";
-import { welcomeDraft, welcomeHtml } from "../welcome-email.js";
+import { PLACEHOLDER, welcomeDraft, welcomeHtml, welcomeText } from "../welcome-email.js";
 import { emailFrom } from "../integrations/email.js";
 import { whatsappConnectLink } from "../whatsapp-link.js";
 import { ignorePerson, stopIgnoring } from "../whatsapp-business.js";
@@ -137,10 +137,11 @@ admin.post("/businesses/:id/welcome-email", async (c) => {
   const a = requireAdmin(c);
   const id = uuid(c.req.param("id"));
   const { subject, text } = await parse(c, z.object({ subject: z.string().trim().min(1).max(200), text: z.string().trim().min(1).max(5000) }));
+  if (PLACEHOLDER.test(text)) throw new HTTPException(400, { message: "Fill in the call times first (the lines marked [time 1], [time 2] and [time 3]), or delete those lines." });
   const owner = await withTenant(id, (db) => one<{ email: string | null }>(db, "select email from tenant_members where role = 'owner' and email is not null order by created_at limit 1"));
   if (!owner?.email) throw new HTTPException(409, { message: "This business has no owner email yet. Add one under People first." });
   try {
-    await clients.email.send({ to: owner.email, subject, text, html: welcomeHtml(text) });
+    await clients.email.send({ to: owner.email, subject, text: welcomeText(text), html: welcomeHtml(text) });
   } catch (e: any) {
     console.warn("welcome email failed:", String(e?.message ?? e).slice(0, 120));
     throw new HTTPException(502, { message: "The email couldn't be sent just now. You can copy it and send it yourself." });
