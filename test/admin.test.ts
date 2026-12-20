@@ -285,6 +285,12 @@ test("a new business comes with a welcome email draft, sent only on request, alw
   assert.equal(fakeEmail.sent.length, 1);
   assert.equal(fakeEmail.sent[0].to, "wendy@welcome.example");
   assert.ok(fakeEmail.sent[0].html.includes("<a href="));
+  const again = await api("admin", "GET", `/businesses/${made.json.id}/welcome-email`, undefined, "aal2");
+  assert.equal(again.status, 200);
+  assert.equal(again.json.welcome.to, "wendy@welcome.example");
+  assert.match(again.json.welcome.text, /heyworkbot\.com\/connect\/google\?s=|\/connect\/google\?s=/);
+  assert.equal(fakeEmail.sent.length, 1, "preparing a draft sends nothing");
+  assert.equal((await api("ownerA", "GET", `/businesses/${made.json.id}/welcome-email`)).status, 403);
   const logged = await withAdmin((db) => one<any>(db, "select actor, detail from audit_log where action = 'welcome_email.sent' and tenant_id = $1", [made.json.id]));
   assert.equal(logged.actor, `admin:${USERS.admin.email}`);
   assert.equal(logged.detail, null, "no message text in the audit trail");
