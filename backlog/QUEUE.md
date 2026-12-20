@@ -25,9 +25,15 @@ Take the first group from the top. Items in a group touch the same files, so do 
 
 | ID | Title | Type | Effort | Score |
 |---|---|---|---|---|
-| HWB-054 | Much more demo data in Test Business so it can be shown to clients | feature | M | 7.5 |
+| HWB-056 | Locations 1/6: a business has many named locations (data model) | feature | M | 8.5 |
 
 ### Group 4
+
+| ID | Title | Type | Effort | Score |
+|---|---|---|---|---|
+| HWB-054 | Much more demo data in Test Business so it can be shown to clients | feature | M | 7.5 |
+
+### Group 5
 
 | ID | Title | Type | Effort | Score |
 |---|---|---|---|---|
@@ -51,7 +57,6 @@ _None._
 | HWB-031 | Move Google Cloud and Fly to a business account | - | - |
 | HWB-033 | Tune the Checkatrade lead reader on a real lead email | - | - |
 | HWB-037 | After PR 83 is merged and migrated, run the demo-data command on Test Business | - | - |
-| HWB-055 | Multiple locations and teams under one business (e.g. an estate agent with 5 sites) | - | - |
 
 ## 4. Blocked
 
@@ -76,6 +81,11 @@ _None._
 | HWB-046 | Order materials 2/3: decide how a supplier order may be sent (a supplier is not a customer) | HWB-045 |
 | HWB-047 | Order materials 3/3: when a job is confirmed, draft the supplier order for delivery the day before | HWB-045, HWB-046 |
 | HWB-049 | Admin Flows and Canvas list use cases from the registry instead of by hand | HWB-048 |
+| HWB-057 | Locations 2/6: route each enquiry to one location | HWB-056 |
+| HWB-058 | Locations 3/6: per-location hours, booking links, time slots, phone/WhatsApp and calendar | HWB-056 |
+| HWB-059 | Locations 4/6: people per location, and staff see only their own location | HWB-056 |
+| HWB-060 | Locations 5/6: enquiries counted for the whole business, optional monthly cap per location | HWB-056 |
+| HWB-061 | Locations 6/6: Admin shows each business with its branches listed under it | HWB-056 |
 
 ## 5. In flight
 
