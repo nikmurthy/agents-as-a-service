@@ -20,7 +20,7 @@ export type LeadKind = typeof LEAD_KINDS[number];
 const NAMES: Record<LeadKind, string> = { jobber: "Jobber", workable: "Workable" };
 
 export const jobberConnectLink = (tenantId: string) =>
-  `${env.publicBaseUrl}/connect/jobber?s=${encodeURIComponent(sign({ t: tenantId, exp: Math.floor(Date.now() / 1000) + 7 * 86400 }))}`;
+  `${env.linkBaseUrl}/connect/jobber?s=${encodeURIComponent(sign({ t: tenantId, exp: Math.floor(Date.now() / 1000) + 7 * 86400 }))}`;
 export const jobberRedirectUri = () => `${env.publicBaseUrl}/oauth/jobber/callback`;
 
 /** Saves the owner's Jobber sign-in (from the OAuth callback). */

@@ -10,6 +10,8 @@ primary_region = "lhr"
   NODE_ENV = "production"
   AGENT_MODE = "live"
   PUBLIC_BASE_URL = "https://aaas-platform.fly.dev"
+  # Links we give to business owners (connect Gmail etc.) use the brand domain; OAuth callbacks stay on PUBLIC_BASE_URL.
+  LINK_BASE_URL = "https://heyworkbot.com"
   SUPABASE_URL = "https://xptofrfhnxqbnhfinidb.supabase.co"
   # Public by design (sent to every browser that opens the admin app); row-level security and the API do the protecting.
   SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InhwdG9mcmZobnhxYm5oZmluaWRiIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTM3MjMyODgsImV4cCI6MjEwOTI5OTI4OH0.bKucD5P7kh3Sasm-iKC_Dks77oK_GNT37OUJK7-TkEE"

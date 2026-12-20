@@ -16,7 +16,7 @@ import type { Connection } from "./connections.js";
 // (if the owner chooses); anything lower, or anything the agent flags, always comes to the owner.
 
 export const googleBusinessConnectLink = (tenantId: string) =>
-  `${env.publicBaseUrl}/connect/google-business?s=${encodeURIComponent(sign({ t: tenantId, exp: Math.floor(Date.now() / 1000) + 7 * 86400 }))}`;
+  `${env.linkBaseUrl}/connect/google-business?s=${encodeURIComponent(sign({ t: tenantId, exp: Math.floor(Date.now() / 1000) + 7 * 86400 }))}`;
 export const googleBusinessRedirectUri = () => `${env.publicBaseUrl}/oauth/google-business/callback`;
 
 /** Saves the owner's sign-in. Uses the first location on the account; most small businesses have one. */

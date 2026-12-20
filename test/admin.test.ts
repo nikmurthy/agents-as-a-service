@@ -35,6 +35,8 @@ clients.google = google.client;
 clients.whatsapp = wa.client;
 clients.booking.cliniko = fakeBookingSystem("Cliniko").client;
 clients.workable = fakeWorkable().client;
+const fakeEmail = { sent: [] as { to: string; subject: string; text: string; html: string }[] };
+clients.email = { send: async (m) => { fakeEmail.sent.push({ to: m.to, subject: m.subject, text: m.text, html: m.html }); return { id: `e${fakeEmail.sent.length}` }; }, check: async () => ({ ok: true, detail: "" }) };
 
 const logger = new Logger(() => () => {});
 const drain = async () => { for (let i = 0; i < 4; i++) await runOnce({ pgPool: getPool(), taskList, logger }); };
@@ -267,6 +269,25 @@ test("a business name typed as the short name is tidied instead of refused", asy
   const row = await withAdmin((db) => one<any>(db, "select slug from tenants where id = $1", [r.json.id]));
   assert.equal(row.slug, "smith-plumbing-and-sons");
   assert.equal((await api("admin", "POST", "/businesses", { slug: "!!", name: "Too short", pack: "trades", owner: { name: "P", email: "p@short.example" } }, "aal2")).status, 400);
+});
+
+test("a new business comes with a welcome email draft, sent only on request, always to the owner on file", async () => {
+  const made = await api("admin", "POST", "/businesses", { slug: "welcome-biz", name: "Welcome Biz", pack: "trades", owner: { name: "Wendy Hart", email: "wendy@welcome.example" } }, "aal2");
+  assert.equal(made.status, 201);
+  assert.match(made.json.googleLink, /\/connect\/google\?s=/);
+  assert.equal(made.json.welcome.to, "wendy@welcome.example");
+  assert.match(made.json.welcome.from, /hello@heyworkbot\.com/);
+  assert.ok(made.json.welcome.text.includes(made.json.googleLink) && made.json.welcome.text.startsWith("Hi Wendy,"));
+  assert.equal(fakeEmail.sent.length, 0, "creating the business sends nothing");
+  assert.equal((await api("ownerA", "POST", `/businesses/${made.json.id}/welcome-email`, { subject: "x", text: "y" })).status, 403);
+  const sent = await api("admin", "POST", `/businesses/${made.json.id}/welcome-email`, { subject: made.json.welcome.subject, text: made.json.welcome.text }, "aal2");
+  assert.equal(sent.status, 200);
+  assert.equal(fakeEmail.sent.length, 1);
+  assert.equal(fakeEmail.sent[0].to, "wendy@welcome.example");
+  assert.ok(fakeEmail.sent[0].html.includes("<a href="));
+  const logged = await withAdmin((db) => one<any>(db, "select actor, detail from audit_log where action = 'welcome_email.sent' and tenant_id = $1", [made.json.id]));
+  assert.equal(logged.actor, `admin:${USERS.admin.email}`);
+  assert.equal(logged.detail, null, "no message text in the audit trail");
 });
 
 test("the agents page explains every agent with its instructions and running cost", async () => {

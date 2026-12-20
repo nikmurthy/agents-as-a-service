@@ -17,7 +17,7 @@ import type { Connection } from "./connections.js";
 
 export const isAccountingKind = (k: string): k is AccountingKind => (ACCOUNTING_KINDS as string[]).includes(k);
 export const accountingConnectLink = (tenantId: string, kind: AccountingKind) =>
-  `${env.publicBaseUrl}/connect/${kind}?s=${encodeURIComponent(sign({ t: tenantId, exp: Math.floor(Date.now() / 1000) + 7 * 86400 }))}`;
+  `${env.linkBaseUrl}/connect/${kind}?s=${encodeURIComponent(sign({ t: tenantId, exp: Math.floor(Date.now() / 1000) + 7 * 86400 }))}`;
 export const accountingRedirectUri = (kind: AccountingKind) => `${env.publicBaseUrl}/oauth/${kind}/callback`;
 
 /** Saves the owner's sign-in from the OAuth callback. One accounting system per business at a time. */

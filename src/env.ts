@@ -9,6 +9,8 @@ const opt = (name: string, fallback = "") => process.env[name] ?? fallback;
 export const env = {
   get databaseUrl() { return req("DATABASE_URL"); },
   get publicBaseUrl() { return opt("PUBLIC_BASE_URL", "http://localhost:8080"); },
+  /** Where links we hand to owners point (heyworkbot.com). OAuth callbacks and webhooks stay on publicBaseUrl, which Google and Meta already know. */
+  get linkBaseUrl() { return opt("LINK_BASE_URL", "") || opt("PUBLIC_BASE_URL", "http://localhost:8080"); },
   get port() { return Number(opt("PORT", "8080")); },
   /** 32 random bytes, base64. Encrypts stored tokens. Generate: openssl rand -base64 32 */
   get dataEncryptionKey() { return req("DATA_ENCRYPTION_KEY"); },

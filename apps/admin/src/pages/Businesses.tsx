@@ -36,7 +36,12 @@ export function Businesses({ me }: { me: Me }) {
 function NewBusiness({ onDone }: { onDone: () => void }) {
   const { busy, error, field, run } = useAction();
   const [f, setF] = useState({ slug: "", name: "", pack: "trades", ownerName: "", ownerEmail: "" });
-  const [link, setLink] = useState<string>();
+  const [made, setMade] = useState<{ id: string; googleLink: string; welcome: { from: string; to: string; subject: string; text: string } }>();
+  const [subject, setSubject] = useState("");
+  const [body, setBody] = useState("");
+  const [sent, setSent] = useState(false);
+  const [copied, setCopied] = useState(false);
+  const mail = useAction();
   const [slugEdited, setSlugEdited] = useState(false);
   const set = (k: keyof typeof f) => (e: { target: { value: string } }) => setF({ ...f, [k]: e.target.value });
   // The short name follows the business name until someone types their own.
@@ -46,15 +51,31 @@ function NewBusiness({ onDone }: { onDone: () => void }) {
     e.preventDefault();
     run(async () => {
       const r = await post("/businesses", { slug: f.slug, name: f.name, pack: f.pack, owner: { name: f.ownerName, email: f.ownerEmail } });
-      setLink(r.googleLink);
+      setMade(r);
+      setSubject(r.welcome.subject);
+      setBody(r.welcome.text);
     });
   };
-  if (link) {
+  const send = () => mail.run(async () => { await post(`/businesses/${made!.id}/welcome-email`, { subject, text: body }); setSent(true); });
+  const copy = async () => { try { await navigator.clipboard.writeText(`Subject: ${subject}\n\n${body}`); setCopied(true); } catch { /* the text is selectable too */ } };
+  if (made) {
     return (
       <Card title="Business created">
-        <p>Send the owner this link so they can connect Gmail and Google Calendar. It expires, and you can make a new one from Connections.</p>
-        <p><code className="wrap">{link}</code></p>
-        <button onClick={onDone}>Done</button>
+        <p>Here's the welcome email for the owner, ready to send. Read it, change anything you like, then press Send. Nothing goes out until you do.</p>
+        <div className="grid">
+          <Field label="From"><input value={made.welcome.from} readOnly /></Field>
+          <Field label="To"><input value={made.welcome.to} readOnly /></Field>
+          <Field label="Subject"><input value={subject} onChange={(e) => { setSubject(e.target.value); setSent(false); }} /></Field>
+          <Field label="Message"><textarea rows={14} value={body} onChange={(e) => { setBody(e.target.value); setSent(false); }} /></Field>
+          <ErrorNote message={mail.error} />
+          {sent && <p className="muted">Sent to {made.welcome.to}.</p>}
+          <div className="row-meta">
+            <button className="primary" disabled={mail.busy || sent || !subject.trim() || !body.trim()} onClick={send}>{mail.busy ? "Sending…" : sent ? "Sent" : "Send from hello@heyworkbot.com"}</button>
+            <button onClick={copy}>{copied ? "Copied" : "Copy email"}</button>
+            <button onClick={onDone}>Done</button>
+          </div>
+        </div>
+        <p className="muted small">The link in the email works for 7 days. You can make a new one from Connections.</p>
       </Card>
     );
   }
