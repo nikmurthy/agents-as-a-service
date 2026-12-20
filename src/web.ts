@@ -21,7 +21,21 @@ const TYPES: Record<string, string> = {
   ".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8", ".css": "text/css; charset=utf-8",
   ".txt": "text/plain; charset=utf-8", ".xml": "application/xml; charset=utf-8", ".json": "application/json",
   ".woff2": "font/woff2", ".woff": "font/woff", ".png": "image/png", ".svg": "image/svg+xml", ".ico": "image/x-icon",
+  ".jpg": "image/jpeg", ".mp4": "video/mp4",
 };
+
+/**
+ * A single "bytes=start-end" range of a file of `size` bytes, for video: Safari won't play a video without it.
+ * Returns undefined for no range or one we don't handle (then the whole file is sent), or "unsatisfiable".
+ */
+export function byteRange(header: string | undefined, size: number): { start: number; end: number } | "unsatisfiable" | undefined {
+  const m = header && /^bytes=(\d*)-(\d*)$/.exec(header.trim());
+  if (!m || (!m[1] && !m[2])) return undefined;
+  let start: number, end: number;
+  if (!m[1]) { start = Math.max(0, size - Number(m[2])); end = size - 1; }      // "bytes=-500": the last 500 bytes
+  else { start = Number(m[1]); end = m[2] ? Math.min(Number(m[2]), size - 1) : size - 1; }
+  return start > end || start >= size ? "unsatisfiable" : { start, end };
+}
 // Share images are built without an extension.
 const IMAGES = new Set(["/opengraph-image", "/twitter-image"]);
 
@@ -86,7 +100,20 @@ export function webSite(root: string) {
       const f = effective(await seoOverrides(), page);
       if (Object.values(f).some(Boolean)) return c.body(applySeo(await readFile(found, "utf8"), kind!, f));
     }
-    return c.body(await readFile(found));
+    const data = await readFile(found);
+    if (found.endsWith(".mp4")) {
+      c.header("Accept-Ranges", "bytes");
+      const r = byteRange(c.req.header("range"), data.length);
+      if (r === "unsatisfiable") {
+        c.header("Content-Range", `bytes */${data.length}`);
+        return c.body(null, 416);
+      }
+      if (r) {
+        c.header("Content-Range", `bytes ${r.start}-${r.end}/${data.length}`);
+        return c.body(new Uint8Array(data.subarray(r.start, r.end + 1)), 206);
+      }
+    }
+    return c.body(data);
   });
 
   return site;
