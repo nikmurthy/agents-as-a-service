@@ -40,7 +40,7 @@ export function Signups() {
   const welcome = (s: any) => s.unsubscribed_at ? " · unsubscribed from welcome emails" : s.welcome_step || s.welcome_next_at ? ` · welcome emails: ${s.welcome_step} of 3 sent` : "";
   const copy = async () => { await navigator.clipboard.writeText(todo.map((s) => s.email).join(", ")); setCopied(true); setTimeout(() => setCopied(false), 2000); };
   return (
-    <Page title="Sign-ups" eyebrow="Team" actions={todo.length ? <button onClick={copy}>{copied ? "Copied" : `Copy ${todo.length} to set up`}</button> : undefined}>
+    <Page title="Sign-ups" eyebrow="Admin only" actions={todo.length ? <button onClick={copy}>{copied ? "Copied" : `Copy ${todo.length} to set up`}</button> : undefined}>
       <p className="lead">From the website: {all.length} in total, {week} this week, {todo.length} not set up yet. Each one gets 2 weeks free once you&apos;ve set their business up.</p>
       {!all.length ? <Empty>No sign-ups yet.</Empty> : (
         <div className="list">

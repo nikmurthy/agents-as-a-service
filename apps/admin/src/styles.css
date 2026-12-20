@@ -488,6 +488,6 @@ details.card[open] > summary { margin-bottom: .75rem; }
 .flush-card { padding: .25rem 1.5rem; } .flush-card .row { padding: .75rem 0; border-bottom: 1px solid var(--line); } .flush-card .row:last-child { border-bottom: 0; }
 .score-label { font-size: .78rem; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); margin: 1.5rem 0 .75rem; }
 
-/* Anything only the HeyWorkBot team sees: dashed outline and a tag, so it's obvious owners don't see it. */
+/* Anything only the HeyWorkBot admins sees: dashed outline and a tag, so it's obvious owners don't see it. */
 .card.team-only { border-style: dashed; border-color: #C9D2CD; background: #FBFCFB; }
 .pill.team-tag { background: #E4EEEA; color: #0F2A24; font-weight: 600; font-size: .75rem; letter-spacing: .01em; vertical-align: middle; margin-left: .4rem; }

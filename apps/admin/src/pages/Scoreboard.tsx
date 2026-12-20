@@ -24,7 +24,7 @@ export function Scoreboard() {
   ];
   const sorted = [...businesses].sort((a: any, b: any) => ORDER.indexOf(a.stage) - ORDER.indexOf(b.stage));
   return (
-    <Page title="First customers" eyebrow="Team">
+    <Page title="First customers" eyebrow="Admin only">
       <div className="card">
         <p className="score-figure"><strong>{goal.live}</strong> <span className="muted">of {goal.target} {goal.label} by {new Date(goal.deadline).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" })}</span></p>
         <div className="score-bar" role="progressbar" aria-valuenow={goal.live} aria-valuemin={0} aria-valuemax={goal.target} aria-label="Live businesses against the goal"><span style={{ width: `${pct}%` }} /></div>

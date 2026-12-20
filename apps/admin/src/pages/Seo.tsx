@@ -23,7 +23,7 @@ export function Seo() {
   const o: Record<string, Fields> = d.data.overrides ?? {};
   const all = o["*"] ?? {};
   return (
-    <Page title="Website SEO" eyebrow="Team">
+    <Page title="Website SEO" eyebrow="Admin only">
       <p className="lead">How each page of heyworkbot.com shows in Google and when someone shares a link. Changes go live within a minute. Leave a box empty to keep what the page was built with.</p>
       <p className="muted small">Google can take a few days to pick up a change. To nudge it, use URL Inspection in Google Search Console. WhatsApp and LinkedIn keep old previews for a while too; LinkedIn's Post Inspector refreshes them.</p>
 

@@ -4,7 +4,7 @@ import { get, put } from "../api";
 import { useBiz } from "../ctx";
 import { Card, ErrorNote, useAction, useLoad } from "../ui";
 
-// Team only: switch the chief of staff on for a business, and cap its web searches each month ($10 per 1,000).
+// Admin only: switch the chief of staff on for a business, and cap its web searches each month ($10 per 1,000).
 export function CosSwitch() {
   const { id } = useBiz();
   const d = useLoad(() => get(`/businesses/${id}/cos`), [id]);

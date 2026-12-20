@@ -13,7 +13,7 @@ export function Testing() {
   if (!d.data) return <Loading />;
   const { features, testBusinesses } = d.data;
   return (
-    <Page title="Try new things" eyebrow="Team">
+    <Page title="Try new things" eyebrow="Admin only">
       <p className="lead">New screens and features show in a test business first. Try them there, then switch them on for everyone.</p>
 
       <h2 className="section-label">Test businesses</h2>
@@ -70,7 +70,7 @@ export function Referrals() {
   const STAGE: Record<string, string> = { signed_up: "Signed up", set_up: "Set up", paying: "Paying" };
   const unpaid = biz.data.businesses.filter((b: any) => !b.is_test && !b.paying_since && b.status !== "closed");
   return (
-    <Page title="Referrals" eyebrow="Team">
+    <Page title="Referrals" eyebrow="Admin only">
       <p className="lead">Owners share their own link (Refer a business, in their panel). When a business they referred starts paying, both get extra free enquiries.</p>
       <div className="card">
         <p><strong>Extra free enquiries for each side:</strong> {d.data.enquiries ?? <em>not set yet</em>}</p>

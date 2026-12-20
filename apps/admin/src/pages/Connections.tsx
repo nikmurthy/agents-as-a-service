@@ -50,7 +50,7 @@ export function Connections() {
           {data.microsoftReady
             ? <><button disabled={act.busy} onClick={() => act.run(async () => setMicrosoft((await get(`/businesses/${id}/connections/microsoft-link`)).url))}>Make a connect link</button>
                 {microsoft && <p><code className="wrap">{microsoft}</code> <button type="button" onClick={() => navigator.clipboard.writeText(microsoft)}>Copy</button></p>}</>
-            : <p className="note">Waiting for the HeyWorkBot team to set up Microsoft sign-in.</p>}
+            : <p className="note">Waiting for the HeyWorkBot admins to set up Microsoft sign-in.</p>}
         </Card>}
         {data.integrations?.facebook?.show && <FacebookPage id={id} onDone={reload} hidden={data.integrations.facebook.hiddenFromBusiness}
           instagram={!!data.integrations.instagram?.show} />}
@@ -64,7 +64,7 @@ export function Connections() {
           {data.jobberReady
             ? <><button disabled={act.busy} onClick={() => act.run(async () => setJobber((await get(`/businesses/${id}/connections/jobber-link`)).url))}>Make a connect link</button>
                 {jobber && <p><code className="wrap">{jobber}</code> <button type="button" onClick={() => navigator.clipboard.writeText(jobber)}>Copy</button></p>}</>
-            : <p className="note">Waiting for the HeyWorkBot team to set up Jobber.</p>}
+            : <p className="note">Waiting for the HeyWorkBot admins to set up Jobber.</p>}
         </Card>}
         {data.integrations?.workable?.show && <Workable id={id} onDone={reload} hidden={data.integrations.workable.hiddenFromBusiness} />}
         {(["xero", "freeagent", "quickbooks"] as const).some((k) => data.integrations?.[k]?.show) && <Accounting id={id} data={data} />}
@@ -158,7 +158,7 @@ const SYSTEM_HELP: Record<string, string> = {
 };
 
 /** Cliniko, Halaxy or Calendly: free times come from there and bookings are made there. One at a time. */
-const HiddenNote = () => <p className="note">Hidden from this business. You can see it because you're on the HeyWorkBot team (change this in Integrations).</p>;
+const HiddenNote = () => <p className="note">Hidden from this business. You can see it because you are an admin (change this in Integrations).</p>;
 
 function BookingSystem({ id, onDone, shown }: { id: string; onDone: () => void; shown: Record<string, { show: boolean; hiddenFromBusiness: boolean }> }) {
   const kinds = (["cliniko", "halaxy", "calendly"] as const).filter((k) => shown[k]?.show);
@@ -295,7 +295,7 @@ function Accounting({ id, data }: { id: string; data: any }) {
       <p className="muted">Lets the bookkeeper on Your team see overdue invoices, so it can write payment reminders, and send you a weekly money summary. Read-only: nothing in your accounts is changed. The owner signs in once; we never see their password.</p>
       <div className="buttons">
         {kinds.map((k) => (
-          <button key={k} disabled={act.busy || !data.accountingReady?.[k]} title={data.accountingReady?.[k] ? "" : `Waiting for the HeyWorkBot team to set up ${names[k]}`}
+          <button key={k} disabled={act.busy || !data.accountingReady?.[k]} title={data.accountingReady?.[k] ? "" : `Waiting for the HeyWorkBot admins to set up ${names[k]}`}
             onClick={() => act.run(async () => setLink({ kind: k, url: (await get(`/businesses/${id}/connections/accounting-link/${k}`)).url }))}>
             {names[k]}{data.accountingReady?.[k] ? "" : " (coming soon)"}
           </button>

@@ -32,7 +32,7 @@ export function Today() {
         text: `${p?.title ?? "A reply didn't send"}${ds.length > 1 ? `: ${ds.length} replies are waiting` : ": one reply is waiting"}. Open it to try again or send it yourself.` };
     }),
     ...a.brokenConnections.map((c: any) => ({ key: c.id, text: `${c.label ?? c.kind.replace("_", " ")} has stopped working: ${c.last_error ?? "it needs reconnecting"}.`, to: `/b/${id}/connections` })),
-    ...a.failedRuns.map((r: any) => ({ key: r.id, text: "A message couldn't be read. The HeyWorkBot team has been told.", to: `/b/${id}/audit` })),
+    ...a.failedRuns.map((r: any) => ({ key: r.id, text: "A message couldn't be read. The HeyWorkBot admins have been told.", to: `/b/${id}/audit` })),
   ] : [];
 
   return (

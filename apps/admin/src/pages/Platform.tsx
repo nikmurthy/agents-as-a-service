@@ -17,7 +17,7 @@ export function Platform() {
   const missingNeeded = needed.filter((s) => !s.ready).length;
   const setCount = services.filter((s) => s.ready).length + others.filter((p) => p.configured).length;
   return (
-    <Page title="Keys" eyebrow="Team">
+    <Page title="Keys" eyebrow="Admin only">
       <p className="lead">Every key the platform uses, in one list: {setCount} of {services.length + others.length} set. Businesses never need these; they connect their own accounts by signing in.</p>
       {missingNeeded > 0
         ? <p className="note error">{missingNeeded === 1 ? "One key the platform needs is" : `${missingNeeded} keys the platform needs are`} missing. Businesses can't be answered until {missingNeeded === 1 ? "it's" : "they're"} set.</p>
