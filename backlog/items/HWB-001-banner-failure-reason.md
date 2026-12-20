@@ -1,7 +1,7 @@
 ---
 id: HWB-001
 title: Show the failure reason on the home banner
-status: in-review
+status: merged
 type: fix
 impact: 5
 urgency: 5
