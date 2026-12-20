@@ -24,3 +24,4 @@ Specced 19 Dec 2026. Checked the code: the real audit trail (`src/audit.ts`) hol
 - Nothing is written to `audit_log` for prospect chats (no tenant yet); only the per-page count HWB-041 already keeps.
 
 **Acceptance:** a test sends a complaint and an ordinary enquiry through the chat and checks the first `trail` says "Passed to you" with reason `complaint`, the second says a draft is waiting for approval, neither contains any of the message text, and `audit_log` has no new rows.
+**Note (19 Dec 2026):** `apps/web/app/trust/page.tsx` already shows a made-up enquiry start to finish as a log (`LOG`, "What gets written down"), and HWB-040 plans one example log line on the private page. Before building, check whether HWB-040 covers this; if so set this item `merged` with a note. If not, the remaining work is only to show the log of the page's own test chat (HWB-041), which needs that item first. Do not invent a "real" entry: label it as an example.

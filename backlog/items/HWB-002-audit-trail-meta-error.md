@@ -1,7 +1,7 @@
 ---
 id: HWB-002
 title: Show the Meta error text on the Audit trail tab
-status: in-review
+status: merged
 type: fix
 impact: 4
 urgency: 4

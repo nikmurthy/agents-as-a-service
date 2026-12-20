@@ -8,13 +8,15 @@ Open gates: meta-approval, meta-account-restored, dpia, google-verification, fir
 
 Take the first group from the top. Items in a group touch the same files, so do them in **one branch, one PR**.
 
-### Group 1 (3 items, shared files)
+### Group 1 (5 items, shared files)
 
 | ID | Title | Type | Effort | Score |
 |---|---|---|---|---|
 | HWB-038 | Pre-built page 1/5: store a prospect's draft and give it a private link (admin only) | feature | M | 12.5 |
 | HWB-044 | Morning update suggests duties that are not switched on yet (offered, never switched on by code) | feature | S | 12 |
+| HWB-048 | One use-case registry in code so a new use case is one entry, with a test that catches a missed place | tech-debt | S | 9 |
 | HWB-043 | "Ask your team" one box: a router picks the right team member, code checks the choice | feature | M | 6 |
+| HWB-045 | Order materials 1/3: save a supplier and a usual materials list per service (settings only, nothing sent) | feature | M | 3.5 |
 
 ### Group 2
 
@@ -30,10 +32,7 @@ Take the first group from the top. Items in a group touch the same files, so do 
 
 ## 2. Needs triage (ideas without enough detail to build)
 
-| ID | Title | Type | Effort | Score |
-|---|---|---|---|---|
-| HWB-034 | Order materials for a job: when a job is confirmed, draft the supplier order for delivery the day before | feature | L | 2.3 |
-| HWB-035 | A standard skill format (trigger, agents, tools, approval rule) so new use cases are mostly configuration | tech-debt | L | 2.3 |
+_None._
 
 ## 3. Needs you (owner tasks and approvals)
 
@@ -48,7 +47,7 @@ Take the first group from the top. Items in a group touch the same files, so do 
 | HWB-029 | Start Google OAuth app verification (restricted Gmail scope) | google-verification | - |
 | HWB-031 | Move Google Cloud and Fly to a business account | - | - |
 | HWB-033 | Tune the Checkatrade lead reader on a real lead email | - | - |
-| HWB-037 | After PR 83 is merged and migrated, run the demo-data command on Test Business | - | HWB-036 |
+| HWB-037 | After PR 83 is merged and migrated, run the demo-data command on Test Business | - | - |
 
 ## 4. Blocked
 
@@ -56,13 +55,13 @@ Take the first group from the top. Items in a group touch the same files, so do 
 |---|---|---|
 | HWB-011 | Customers connect their own WhatsApp number with Embedded Signup | meta-approval |
 | HWB-013 | Build the "We've already built yours" page generator | HWB-038, HWB-039, HWB-040, HWB-041, HWB-042 |
-| HWB-014 | Pre-built page: lead with the owner's risk ("Nothing is sent without your OK", "If it gets something wrong") | HWB-013 |
-| HWB-015 | Pre-built page: label where each fact came from and add "this is wrong" buttons | HWB-013 |
+| HWB-014 | Pre-built page: lead with the owner's risk ("Nothing is sent without your OK", "If it gets something wrong") | HWB-040 |
+| HWB-015 | Pre-built page: label where each fact came from and add "this is wrong" buttons | HWB-040 |
 | HWB-016 | Pre-built page: one-screen plain-English "how your data is handled" card | HWB-013 |
-| HWB-017 | Pre-built page: "Send it the hardest enquiry you get" box, and a test chat that needs no email address | HWB-013 |
+| HWB-017 | Pre-built page: "Send it the hardest enquiry you get" box, and a test chat that needs no email address | HWB-041 |
 | HWB-018 | Pre-built page: show a real-looking audit trail entry | HWB-040, HWB-041 |
 | HWB-019 | Pre-built page: "what a missed enquiry costs you" calculator using the owner's own figures | HWB-013 |
-| HWB-020 | Track opens, test-chat starts and "Make this mine" presses per pre-built page | HWB-013 |
+| HWB-020 | Track opens, test-chat starts and "Make this mine" presses per pre-built page | HWB-040 |
 | HWB-027 | "Your team" layer: a coordinator agent that directs other agents and works overnight | HWB-043, HWB-044 |
 | HWB-028 | Billing (Stripe) and self-serve sign-up | first-customer-live |
 | HWB-030 | Separate development and production Supabase projects; restrict database network access to the app host | owner-decision |
@@ -70,17 +69,13 @@ Take the first group from the top. Items in a group touch the same files, so do 
 | HWB-040 | Pre-built page 3/5: the private page itself (samples, approval note, log example), noindex | HWB-038, HWB-039 |
 | HWB-041 | Pre-built page 4/5: a 10-message test chat on the page, no email address needed | HWB-040 |
 | HWB-042 | Pre-built page 5/5: "Make this mine" starts the trial and carries the draft into setup | HWB-040 |
+| HWB-046 | Order materials 2/3: decide how a supplier order may be sent (a supplier is not a customer) | HWB-045 |
+| HWB-047 | Order materials 3/3: when a job is confirmed, draft the supplier order for delivery the day before | HWB-045, HWB-046 |
+| HWB-049 | Admin Flows and Canvas list use cases from the registry instead of by hand | HWB-048 |
 
 ## 5. In flight
 
 | ID | Title | Type | Effort | Score |
 |---|---|---|---|---|
-| HWB-001 | Show the failure reason on the home banner | fix | S | 25 |
-| HWB-002 | Show the Meta error text on the Audit trail tab | fix | S | 20 |
-| HWB-003 | Map known send errors to plain-English fixes with a button | fix | M | 11 |
-| HWB-004 | Group failure banners per conversation | fix | S | 15 |
-| HWB-005 | Alert the owner when a connection breaks, not only when a customer reply fails | feature | M | 11 |
-| HWB-007 | Make "try again" work only when the connection is healthy, and explain why when it isn't | fix | S | 20 |
 | HWB-010 | Finish Meta app review, Tech Provider status and Embedded Signup | owner-task | L | 5.5 |
 | HWB-021 | Live-trials scoreboard against the 100 by 31 January goal | growth | S | 15 |
-| HWB-036 | Demo data and demo connections so Test Business can be shown | feature | M | 10 |
