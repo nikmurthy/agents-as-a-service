@@ -14,6 +14,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
     { url: "https://heyworkbot.com/blog" },
     ...POSTS.map((p) => ({ url: `https://heyworkbot.com/blog/${p.slug}`, lastModified: p.published })),
     { url: "https://heyworkbot.com/privacy" },
+    { url: "https://heyworkbot.com/terms" },
   ];
 }
 
