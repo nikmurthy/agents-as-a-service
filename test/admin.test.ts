@@ -116,6 +116,18 @@ test("signing in links a person to their business by email and shows only their 
   assert.equal((await api("ownerA", "POST", "/businesses", { slug: "new-one", name: "New", pack: "trades", owner: { name: "X", email: "x@new.example" } })).status, 403);
 });
 
+test("the first-visit tour is remembered per person, not per browser or business", async () => {
+  assert.equal((await api("ownerA", "GET", "/me")).json.tourSeen, false);
+  assert.equal((await api(null, "POST", "/me/tour-seen")).status, 401);
+  assert.equal((await api("ownerA", "POST", "/me/tour-seen")).status, 200);
+  const first = await withAdmin((db) => one(db, "select tour_seen_at from user_prefs where user_id = $1", [USERS.ownerA.sub]));
+  assert.equal((await api("ownerA", "POST", "/me/tour-seen")).status, 200); // replaying it changes nothing
+  const again = await withAdmin((db) => one(db, "select tour_seen_at from user_prefs where user_id = $1", [USERS.ownerA.sub]));
+  assert.deepEqual(again.tour_seen_at, first.tour_seen_at);
+  assert.equal((await api("ownerA", "GET", "/me")).json.tourSeen, true);
+  assert.equal((await api("ownerB", "GET", "/me")).json.tourSeen, false); // someone else still gets theirs
+});
+
 test("one business can't see or change another", async () => {
   for (const [m, p] of [["GET", `/businesses/${B}`], ["GET", `/businesses/${B}/settings`], ["GET", `/businesses/${B}/conversations`],
     ["GET", `/businesses/${B}/members`], ["GET", `/businesses/${B}/connections`], ["GET", `/businesses/${B}/audit`]] as const) {

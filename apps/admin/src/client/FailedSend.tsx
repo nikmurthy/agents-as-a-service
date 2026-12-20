@@ -25,6 +25,7 @@ export function FailedSend({ d, onChange }: { d: any; onChange: () => void }) {
   const a = useAction();
   const p: SendProblem | undefined = d.problem;
   const retry = () => a.run(async () => { await post(`/businesses/${id}/drafts/${d.id}/retry`); onChange(); });
+  const dismiss = () => a.run(async () => { await post(`/businesses/${id}/drafts/${d.id}/dismiss`); onChange(); });
   return (
     <div className="bubble out failed" role="alert">
       <div className="small"><strong>Couldn't send</strong>{p ? `: ${p.title}` : d.send_error ? `: ${d.send_error}` : ""}</div>
@@ -34,6 +35,7 @@ export function FailedSend({ d, onChange }: { d: any; onChange: () => void }) {
       <div className="ok-actions">
         {p?.retryable && <button className="primary" disabled={a.busy} onClick={retry}>Try again</button>}
         {p?.fix && <FixLink fix={p.fix} conversationId={d.conversation_id} className="small" />}
+        <button className="link" disabled={a.busy} onClick={dismiss}>I've dealt with it</button>
       </div>
     </div>
   );

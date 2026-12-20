@@ -191,6 +191,8 @@ export function describe(r: any, tz: string): FeedItem | undefined {
       const p = explainSendError(r.detail?.reason, r.reply_route);
       return item("assistant", `Couldn't send the ${kind} to ${name}: ${p.title}.`, r.detail?.reason ? `What the service said: ${r.detail.reason}` : undefined);
     }
+    case "reply.failed_dismissed":
+      return item("you", `${you} put away the ${kind} to ${name} that didn't send.`, "Marked as dealt with another way.");
     case "reply.retried":
       return item("you", `${you} tried the ${kind} to ${name} again.`);
     case "connection.broken":
