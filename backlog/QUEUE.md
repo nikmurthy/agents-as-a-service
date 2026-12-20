@@ -25,9 +25,15 @@ Take the first group from the top. Items in a group touch the same files, so do 
 
 | ID | Title | Type | Effort | Score |
 |---|---|---|---|---|
-| HWB-054 | Much more demo data in Test Business so it can be shown to clients | feature | M | 7.5 |
+| HWB-053 | Call it "Admin" not "HeyWorkBot team", and keep platform-wide settings apart from business settings | fix | M | 7.5 |
 
 ### Group 4
+
+| ID | Title | Type | Effort | Score |
+|---|---|---|---|---|
+| HWB-054 | Much more demo data in Test Business so it can be shown to clients | feature | M | 7.5 |
+
+### Group 5
 
 | ID | Title | Type | Effort | Score |
 |---|---|---|---|---|
@@ -35,9 +41,7 @@ Take the first group from the top. Items in a group touch the same files, so do 
 
 ## 2. Needs triage (ideas without enough detail to build)
 
-| ID | Title | Type | Effort | Score |
-|---|---|---|---|---|
-| HWB-053 | Call it "Admin" not "HeyWorkBot team", and keep platform-wide settings apart from business settings | tech-debt | M | 6 |
+_None._
 
 ## 3. Needs you (owner tasks and approvals)
 
