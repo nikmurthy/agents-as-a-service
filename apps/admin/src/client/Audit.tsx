@@ -3,7 +3,7 @@ import { Link } from "react-router-dom";
 import { get, put } from "../api";
 import { useBiz } from "../ctx";
 import { Icon } from "../icons";
-import { ErrorNote, Loading, useAction, useLoad } from "../ui";
+import { ErrorNote, Loading, TeamTag, useAction, useLoad } from "../ui";
 import { WHO, WROTE, WROTE_SHORT, dayLabel, download, hhmm } from "./words";
 
 // Everything that happened, grouped by customer: one card per customer per day says what happened last,
@@ -71,7 +71,7 @@ export function Audit() {
       {feed.data && feed.data.items.length >= PAGE && (
         <button onClick={() => { setOlder(all); setBefore(all[all.length - 1].id); }}>Show older</button>
       )}
-      {isAdmin && <p className="small"><Link to={`/b/${id}/activity`}>Technical log (agent runs and raw audit entries)</Link></p>}
+      {isAdmin && <p className="small"><Link to={`/b/${id}/activity`}>Technical log (agent runs and raw audit entries)</Link> <TeamTag /></p>}
     </section>
   );
 }
