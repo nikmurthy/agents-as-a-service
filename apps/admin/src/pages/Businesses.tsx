@@ -39,7 +39,7 @@ function NewBusiness({ onDone }: { onDone: () => void }) {
   const [link, setLink] = useState<string>();
   const [slugEdited, setSlugEdited] = useState(false);
   const set = (k: keyof typeof f) => (e: { target: { value: string } }) => setF({ ...f, [k]: e.target.value });
-  // The web address follows the business name until someone types their own.
+  // The short name follows the business name until someone types their own.
   const setName = (e: { target: { value: string } }) => setF({ ...f, name: e.target.value, slug: slugEdited ? f.slug : slugify(e.target.value) });
   const setSlug = (e: { target: { value: string } }) => { setSlugEdited(true); setF({ ...f, slug: e.target.value.toLowerCase().replace(/[^a-z0-9-]+/g, "-") }); };
   const submit = (e: FormEvent) => {
@@ -62,7 +62,7 @@ function NewBusiness({ onDone }: { onDone: () => void }) {
     <Card title="New business">
       <form onSubmit={submit} className="grid">
         <Field label="Business name"><input required value={f.name} onChange={setName} /></Field>
-        <Field label="Short web address" hint="Filled in from the name. Lowercase letters, numbers and hyphens, 3 to 40. Can't be changed later."><input required minLength={3} maxLength={40} value={f.slug} onChange={setSlug} /></Field>
+        <Field label="Short name (used inside HeyWorkBot)" hint="Not a website address, so no .com. Filled in from the business name; lowercase letters, numbers and hyphens, 3 to 40. Can't be changed later."><input required minLength={3} maxLength={40} value={f.slug} onChange={setSlug} /></Field>
         <Field label="Type of business">
           <select value={f.pack} onChange={set("pack")}>
             <option value="trades">Trades</option><option value="flooring">Flooring</option><option value="practitioner">Practitioner</option>

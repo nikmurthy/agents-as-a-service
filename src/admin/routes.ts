@@ -111,7 +111,7 @@ admin.post("/businesses", async (c) => {
     const r = await createTenant({ ...input, by: `admin:${a.email}` });
     return c.json({ id: r.id, googleLink: r.googleLink }, 201);
   } catch (e: any) {
-    if (e?.code === "23505") throw new HTTPException(409, { message: "That web address (slug) is already used by another business" });
+    if (e?.code === "23505") throw new HTTPException(409, { message: "That short name is already used by another business" });
     throw e;
   }
 });
@@ -1172,7 +1172,7 @@ const person = z.object({
 async function confirmedPerson(c: Context, tenantId: string) {
   const p = await parse(c, person);
   const t = await withTenant(tenantId, (db) => one<{ slug: string }>(db, "select slug from tenants where id = app_current_tenant()"));
-  if (!t || p.confirm !== t.slug) throw new HTTPException(400, { message: `Type the business's web address (${t?.slug}) to confirm` });
+  if (!t || p.confirm !== t.slug) throw new HTTPException(400, { message: `Type the business's short name (${t?.slug}) to confirm` });
   return p;
 }
 
