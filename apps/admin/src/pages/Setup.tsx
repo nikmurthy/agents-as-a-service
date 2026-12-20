@@ -3,7 +3,7 @@ import { get } from "../api";
 import { useBiz } from "../ctx";
 import { Card, useLoad } from "../ui";
 
-// Setup as a task list (GOV.UK "Complete multiple tasks"), with what you'll need to have to hand first (LEGO's "what's in the box").
+// Setup as a task list (GOV.UK "Complete multiple tasks").
 const STATUS: Record<string, [string, string]> = { done: ["Done", "good"], todo: ["To do", "info"], blocked: ["Can't start yet", "muted"] };
 
 export function SetupChecklist() {
@@ -13,10 +13,6 @@ export function SetupChecklist() {
   const done = data.steps.filter((s: any) => s.done).length;
   return (
     <Card title={`Get set up: ${done} of ${data.steps.length} done`}>
-      {data.needs?.length > 0 && (<>
-        <h3>What you'll need</h3>
-        <ul className="needs">{data.needs.map((n: string) => <li key={n}>{n}</li>)}</ul>
-      </>)}
       <ol className="tasklist">
         {data.steps.map((s: any) => {
           const href = s.fix.startsWith("/") ? s.fix : `/b/${id}${s.fix ? "/" + s.fix : ""}`;
