@@ -46,6 +46,12 @@ const ABOUT: Record<string, { name: string; job: string; does: string[]; never: 
     does: ["Searches the web (capped each month per business)", "Gives a source for every finding (findings without one are dropped)", "Suggests review replies for the owner to post themselves"],
     never: ["Contacts customers or posts anything", "Invents reviews or claims nobody else does something without searching"],
   },
+  team_router: {
+    name: "Team router (Your team: the Ask your team box)",
+    job: "Reads one question and says whether your marketing assistant or your salesperson should take it.",
+    does: ["Picks marketing or sales, or says it isn't sure and lets you choose", "Sees only the question, with contact details removed"],
+    never: ["Answers the question", "Contacts customers", "Starts anything itself (the question is sent only after the choice is checked)"],
+  },
   quote_writer: {
     name: "Quote writer (Your team: office manager)",
     job: "Turns the owner's notes from a visit or call into a draft quote from their price list.",

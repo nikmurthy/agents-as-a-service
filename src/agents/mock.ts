@@ -98,6 +98,9 @@ export async function mockAgent(id: string, input: unknown, ctx: ToolContext): P
     case "review_replier": { const i = input as any; return { reply: `Thanks so much${i.reviewer ? `, ${i.reviewer}` : ""}! Really glad it went well.`, needsOwner: /refund|solicitor|injur/i.test(i.review ?? "") }; }
     case "social_writer": return { title: "Posts: mock job", facebook: "Mock Facebook post.", instagram: "Mock Instagram post.\n#mock", google: "Mock Google update.",
       altText: "A finished job.", privacyChecks: (input as any).photoCount ? ["Blur the house number"] : [] };
+    case "team_router": { const q = String((input as any).question ?? "");
+      return /compet|review|facebook|instagram|post|social|website|offer/i.test(q) ? { member: "marketing", reason: "About how you are found." }
+        : /price|charge|quote|cost|lead|customer|new work/i.test(q) ? { member: "sales", reason: "About winning or pricing work." } : { member: "unsure", reason: "Not clear who this is for." }; }
     case "quote_writer": return { title: "Quote: mock job", summary: "Mock quote.", lines: [{ item: "Labour", quantity: "1 day", price: 250 }, { item: "Materials", quantity: "as needed", price: null }],
       total: null, assumptions: ["Prices exclude VAT."], questions: ["Price the materials."], customerText: "Thanks for having me round. Here's the quote." };
     default: throw new Error(`No mock for agent ${id}`);

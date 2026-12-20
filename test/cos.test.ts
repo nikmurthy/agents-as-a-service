@@ -14,7 +14,7 @@ const { migrate } = await import("../src/cli/migrate.js");
 const { syncAgents } = await import("../src/cli/agents-sync.js");
 const { createTenant } = await import("../src/onboarding.js");
 const { releaseQueue } = await import("../src/jobs/queue.js");
-const { runCosJob, nextRunAt, briefFacts, dueCosJobs, dayPlan } = await import("../src/workflows/chief-of-staff.js");
+const { runCosJob, nextRunAt, briefFacts, dueCosJobs, dayPlan, routeAsk, chooseMember } = await import("../src/workflows/chief-of-staff.js");
 const { loadTenant } = await import("../src/tenants.js");
 
 let A: string, B: string;
@@ -307,4 +307,50 @@ test("posts from job photos: photos go to the model as pictures and are deleted 
   assert.match(r.summary, /Blur the house number/);
   const left = await withTenant(A, (db) => one<any>(db, "select brief from cos_jobs where id = $1", [j]));
   assert.deepEqual(left.brief, {}, "photos aren't kept");
+});
+
+test("morning update offers duties that are not on yet: picked by code, never switched on, at most two, per business", async () => {
+  const C = (await createTenant({ slug: "cos-c", name: "Cos C", pack: "trades", owner: { name: "Cy", whatsapp: "07700 900013" } })).id;
+  const conn = (t: string, kind: string) => withTenant(t, (db) => db.query(
+    "insert into channel_connections (tenant_id, kind, external_id, secret_ciphertext, config) values (app_current_tenant(), $1, $1 || '-ext', 'x', '{}')", [kind]));
+  const facts = (t: string, now = new Date()) => withTenant(t, async (db) => briefFacts(db, await loadTenant(db, t), now));
+  const jobCount = (t: string) => withTenant(t, (db) => one<{ n: number }>(db, "select count(*)::int as n from cos_jobs")).then((r) => r!.n);
+
+  assert.deepEqual((await facts(C)).suggestions, [], "nothing to offer with nothing connected");
+  await conn(C, "google_business");
+  const before = await jobCount(C);
+  assert.deepEqual((await facts(C)).suggestions.map((s) => s.kind), ["google_reviews"]);
+  assert.equal(await jobCount(C), before, "building the brief creates no jobs");
+  assert.deepEqual((await facts(A)).suggestions, [], "a business with no connections is unaffected");
+
+  await conn(C, "xero");
+  await withTenant(C, (db) => db.query("insert into cos_jobs (tenant_id, kind, title, brief, schedule) values (app_current_tenant(), 'google_reviews', 'g', '{}', 'daily')"));
+  assert.deepEqual((await facts(C)).suggestions.map((s) => s.kind), ["invoice_chasing"], "a duty that is on is not offered again");
+
+  // two repeat bookings make a third candidate; still at most two are offered
+  await withTenant(C, async (db) => {
+    const c = await one<{ id: string }>(db, "insert into contacts (tenant_id, name) values (app_current_tenant(), 'Repeat Customer') returning id");
+    for (const d of [1, 2]) await db.query("insert into holds (tenant_id, contact_id, start_at, end_at, status) values (app_current_tenant(), $1, now() + ($2 || ' days')::interval, now() + ($2 || ' days')::interval + interval '1 hour', 'confirmed')", [c!.id, d]);
+  });
+  assert.ok((await facts(C)).suggestions.length <= 2);
+
+  // an offer already shown this week is not repeated
+  await withTenant(C, (db) => db.query("insert into cos_reports (tenant_id, job_id, kind, title, status, body) values (app_current_tenant(), null, 'morning_brief', 'x', 'done', $1)",
+    [JSON.stringify({ suggestions: [{ kind: "invoice_chasing", why: "x" }] })]));
+  assert.ok(!(await facts(C)).suggestions.some((s) => s.kind === "invoice_chasing"));
+  assert.ok((await facts(C, new Date(Date.now() + 8 * 86_400_000))).suggestions.some((s) => s.kind === "invoice_chasing"), "offered again after a week");
+});
+
+test("Ask your team: code checks the router's answer; the audit holds no question text", async () => {
+  const ask = (q: string) => withTenant(A, async (db) => routeAsk(db, await loadTenant(db, A), q));
+  assert.equal(await ask("What should I charge for a boiler service?"), "sales");
+  assert.equal(await ask("What are my competitors doing on Instagram?"), "marketing");
+  assert.equal(await ask("purple monkey dishwasher"), "unsure");
+  assert.equal(chooseMember("robot"), "unsure", "an answer outside the set becomes unsure");
+  assert.equal(chooseMember(undefined), "unsure");
+  assert.equal(chooseMember("sales"), "sales");
+  const rows = await withTenant(A, (db) => many<any>(db, "select detail from audit_log where action = 'cos.ask_routed'"));
+  assert.ok(rows.length >= 3);
+  assert.ok(rows.every((r) => Object.keys(r.detail).join() === "member"), "member only");
+  assert.ok(!JSON.stringify(rows).match(/boiler|competitors|monkey/));
 });

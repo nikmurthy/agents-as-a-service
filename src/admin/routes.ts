@@ -37,7 +37,8 @@ import { linkReferral, markPaying, referralEnquiries, referralSummary, rewardDue
 import { accountingConnectLink } from "../accounting.js";
 import { googleBusinessConnectLink } from "../google-business.js";
 import { ACCOUNTING_NAMES, type AccountingKind } from "../integrations/accounting.js";
-import { COS_KINDS, DEFAULT_MONTHLY_SEARCHES, MEMBER_NAMES, nextRunAt, searchBudget, type CosKind } from "../workflows/chief-of-staff.js";
+import { createProspectPage, listProspectPages, prospectInput } from "../prospect-pages.js";
+import { COS_KINDS, DEFAULT_MONTHLY_SEARCHES, MEMBER_NAMES, nextRunAt, routeAsk, searchBudget, type CosKind } from "../workflows/chief-of-staff.js";
 import { enqueue } from "../jobs/queue.js";
 import { welcomeEmail } from "../signup-emails.js";
 import { tryEnquiry } from "../workflows/try-enquiry.js";
@@ -284,6 +285,16 @@ admin.put("/businesses/:id/cos/team-names", async (c) => {
   });
   if (!done) throw new HTTPException(409, { message: "Your team isn't switched on yet." });
   return c.json({ ok: true, names });
+});
+
+admin.post("/businesses/:id/cos/ask", async (c) => {
+  const { tenantId } = tenantAccess(c, c.req.param("id"), "manage");
+  const { question } = await parse(c, z.object({ question: z.string().trim().min(3).max(1000) }));
+  const member = await withTenant(tenantId, async (db) => {
+    if (!(await one(db, "select 1 from tenant_use_cases where use_case = 'chief_of_staff' and enabled"))) throw new HTTPException(403, { message: "Your team isn't switched on for this business yet" });
+    return routeAsk(db, await loadTenant(db, tenantId), question);
+  });
+  return c.json({ member });
 });
 
 admin.post("/businesses/:id/cos/jobs", async (c) => {
@@ -1445,6 +1456,19 @@ admin.get("/platform/referrals", async (c) => {
      from referrals r join tenants t on t.id = r.tenant_id left join tenants n on n.id = r.referred_tenant_id left join waitlist w on w.id = r.waitlist_id
      order by r.created_at desc limit 300`));
   return c.json({ enquiries: await referralEnquiries(), referrals: rows });
+});
+
+// ---------------------------------------------------------------- pre-built pages for prospects (platform admin only; the public page comes later)
+admin.get("/platform/prospect-pages", async (c) => {
+  requireAdmin(c);
+  const pages = await listProspectPages();
+  return c.json({ pages: pages.map((p) => ({ id: p.id, businessName: p.business_name, trade: p.trade, status: p.status, expiresAt: p.expires_at, createdAt: p.created_at, link: `${env.siteUrl}/p/${p.token}` })) });
+});
+
+admin.post("/platform/prospect-pages", async (c) => {
+  const { email } = requireAdmin(c);
+  const p = await createProspectPage(`admin:${email}`, await parse(c, prospectInput));
+  return c.json({ id: p.id, link: `${env.siteUrl}/p/${p.token}`, expiresAt: p.expires_at });
 });
 
 admin.put("/platform/referrals", async (c) => {
