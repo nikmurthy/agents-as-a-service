@@ -401,11 +401,16 @@ test("the setup checklist shows what a business still needs, scoped to that busi
   const r = await api("ownerA", "GET", `/businesses/${A}/setup`);
   assert.equal(r.status, 200);
   const step = (k: string) => r.json.steps.find((x: any) => x.key === k);
-  assert.equal(step("claude").done, false);
+  assert.equal(step("claude"), undefined, "the platform's Claude key isn't a step for a business");
   assert.equal(step("approver"), undefined, "no WhatsApp approver to set up: replies are approved here");
   assert.equal(r.json.complete, false);
   // A task list: switching on can't start until the required steps are done; optional ones don't block it.
-  assert.equal(step("claude").status, "todo");
+  const before = await withAdmin((db) => one<any>(db, "select status from tenants where id = $1", [A]));
+  await setTenantStatus(A, "watching");
+  const off = (await api("ownerA", "GET", `/businesses/${A}/setup`)).json.steps.find((x: any) => x.key === "active");
+  await withAdmin((db) => db.query("update tenants set status = $2 where id = $1", [A, before.status]));
+  assert.equal(off.status, "blocked", "switching on still waits for the platform's Claude key");
+  assert.match(off.why, /AI service/);
   assert.equal(step("details").status, step("details").done ? "done" : "todo");
   assert.equal(step("active").status, step("active").done ? "done" : "blocked");
   assert.equal(step("reply").optional, true);

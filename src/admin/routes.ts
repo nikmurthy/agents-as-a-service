@@ -205,7 +205,6 @@ admin.get("/businesses/:id/setup", async (c) => {
   type SetupStep = { key: string; done: boolean; label: string; why: string; fix: string; needs?: string[]; admin?: boolean; optional?: boolean };
   const bookingMode = t.useCases.some((x) => x.use_case === "book_appointments" && x.enabled) ? "calendar" : "other";
   const list: SetupStep[] = [
-    { key: "claude", done: ready.claude, label: "Claude key is set", why: "The agents can't read or reply without it.", fix: "/platform", admin: true },
     { key: "details", done: Boolean(settings.services?.length && settings.signOff && settings.tone), label: "Your business details",
       why: "Services, prices and sign-off are what the assistant uses to reply in your voice.", fix: "settings", needs: ["Your price list"] },
     { key: "reply", done: Boolean(settings.replyStyle), label: "How replies sound", optional: true,
@@ -216,8 +215,10 @@ admin.get("/businesses/:id/setup", async (c) => {
       why: "Booking offers real free times from Google Calendar or your booking system (Cliniko, Halaxy or Calendly).", fix: "connections", needs: ["Your Google login, or your booking system's API key"] }] : []),
   ];
   // Switching on waits for everything that isn't optional.
-  const ready_ = list.every((x) => x.done || x.optional);
-  list.push({ key: "active", done: t.tenant.status === "active", label: "Switch on", why: ready_ ? "Nothing is answered until the business is switched on." : "Finish the steps above first.", fix: "" });
+  // The platform's Claude key is the team's job, so it isn't a step here. It still has to be set before anything can be switched on.
+  const ready_ = list.every((x) => x.done || x.optional) && ready.claude;
+  const holdUp = !ready.claude ? "The HeyWorkBot team is still setting up the AI service. They'll sort it." : "Finish the steps above first.";
+  list.push({ key: "active", done: t.tenant.status === "active", label: "Switch on", why: ready_ ? "Nothing is answered until the business is switched on." : holdUp, fix: "" });
   const steps = list.map((x) => ({ ...x, status: x.done ? "done" : x.key === "active" && !ready_ ? "blocked" : "todo" }));
   const needs = [...new Set(steps.filter((x) => !x.done && !x.admin).flatMap((x) => x.needs ?? []))];
   return c.json({ steps, needs, complete: steps.every((x) => x.done || x.optional) });
