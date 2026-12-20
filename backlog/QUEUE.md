@@ -57,7 +57,7 @@ _None._
 | HWB-013 | Build the "We've already built yours" page generator | HWB-038, HWB-039, HWB-040, HWB-041, HWB-042 |
 | HWB-014 | Pre-built page: lead with the owner's risk ("Nothing is sent without your OK", "If it gets something wrong") | HWB-040 |
 | HWB-015 | Pre-built page: label where each fact came from and add "this is wrong" buttons | HWB-040 |
-| HWB-016 | Pre-built page: one-screen plain-English "how your data is handled" card | HWB-013 |
+| HWB-016 | Pre-built page: one-screen plain-English "how your data is handled" card | HWB-040 |
 | HWB-017 | Pre-built page: "Send it the hardest enquiry you get" box, and a test chat that needs no email address | HWB-041 |
 | HWB-018 | Pre-built page: show a real-looking audit trail entry | HWB-040, HWB-041 |
 | HWB-019 | Pre-built page: "what a missed enquiry costs you" calculator using the owner's own figures | HWB-013 |
