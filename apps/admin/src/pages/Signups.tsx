@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { get } from "../api";
+import { previewHtml } from "../emailPreview";
 import { Empty, ErrorNote, Loading, Page, useLoad, when } from "../ui";
 
 // The welcome emails one person has been sent (loaded when opened), shown as they looked, with a plain-text view.
@@ -16,7 +17,7 @@ function SentEmails({ email }: { email: string }) {
           <summary>
             {m.step}. {m.subject} · {m.status === "sent" ? `sent ${when(m.sentAt)}` : m.status === "no_copy" ? "sent (no copy kept: wording shown is today's)" : m.due ? `not sent yet, due ${when(m.due)}` : "not sent yet"}
           </summary>
-          <iframe title={m.subject} sandbox="" srcDoc={m.html} style={{ width: "100%", height: 460, border: "1px solid #DDE3DF", borderRadius: 8, background: dark ? "#000" : "#fff", colorScheme: dark ? "dark" : "light" }} />
+          <iframe title={m.subject} sandbox="" srcDoc={previewHtml(m.html, dark)} style={{ width: "100%", height: 460, border: "1px solid #DDE3DF", borderRadius: 8, background: dark ? "#000" : "#fff", colorScheme: dark ? "dark" : "light" }} />
           <details><summary>Plain-text version</summary><pre style={{ whiteSpace: "pre-wrap" }}>{m.text}</pre></details>
           {m.providerId && <div className="muted small">Resend id: {m.providerId}</div>}
         </details>
