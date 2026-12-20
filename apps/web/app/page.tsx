@@ -2,6 +2,7 @@ import { QuietFortnight } from "@/components/QuietFortnight";
 import { Header } from "@/components/Header";
 import { Hero } from "@/components/Hero";
 import { ChatDemo } from "@/components/ChatDemo";
+import { MorningVideo } from "@/components/MorningVideo";
 import { WhyNow } from "@/components/WhyNow";
 import { Worries } from "@/components/Worries";
 import { WorksWith } from "@/components/WorksWith";
@@ -35,6 +36,7 @@ export default function Home() {
       <Header />
       <main id="main">
         <Hero />
+        <MorningVideo />
         <WhyNow />
         <Worries />
         <ChatDemo />

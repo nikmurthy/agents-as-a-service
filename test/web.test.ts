@@ -4,7 +4,7 @@ import { mkdtempSync, mkdirSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { Hono } from "hono";
-import { webSite } from "../src/web.js";
+import { byteRange, webSite } from "../src/web.js";
 
 const dir = mkdtempSync(join(tmpdir(), "web-"));
 const out = join(dir, "out");
@@ -13,6 +13,8 @@ writeFileSync(join(out, "index.html"), "<h1>HeyWorkBot</h1>");
 writeFileSync(join(out, "privacy.html"), "<h1>Privacy notice</h1>");
 writeFileSync(join(out, "_next", "static", "app.js"), "console.log(1)");
 writeFileSync(join(out, "opengraph-image"), "PNG");
+mkdirSync(join(out, "video"));
+writeFileSync(join(out, "video", "clip.mp4"), "0123456789");
 writeFileSync(join(dir, "secret.txt"), "not part of the site");
 
 const app = new Hono();
@@ -56,4 +58,29 @@ test("the website never serves anything outside its folder, and leaves the rest 
   assert.equal(await (await app.request("/admin/")).text(), "rest of the platform");
   assert.equal(await (await app.request("/app/")).text(), "rest of the platform");
   assert.equal(await (await app.request("/nothing-here")).text(), "rest of the platform");
+});
+
+test("videos are served as video/mp4 with byte ranges, so Safari will play them", async () => {
+  const whole = await app.request("/video/clip.mp4");
+  assert.equal(whole.status, 200);
+  assert.equal(whole.headers.get("content-type"), "video/mp4");
+  assert.equal(whole.headers.get("accept-ranges"), "bytes");
+  assert.equal(await whole.text(), "0123456789");
+
+  const part = await app.request("/video/clip.mp4", { headers: { Range: "bytes=2-5" } });
+  assert.equal(part.status, 206);
+  assert.equal(part.headers.get("content-range"), "bytes 2-5/10");
+  assert.equal(await part.text(), "2345");
+
+  const tail = await app.request("/video/clip.mp4", { headers: { Range: "bytes=-3" } });
+  assert.equal(await tail.text(), "789");
+  const open = await app.request("/video/clip.mp4", { headers: { Range: "bytes=8-" } });
+  assert.equal(await open.text(), "89");
+
+  const bad = await app.request("/video/clip.mp4", { headers: { Range: "bytes=20-30" } });
+  assert.equal(bad.status, 416);
+  assert.equal(bad.headers.get("content-range"), "bytes */10");
+
+  assert.equal(byteRange("bytes=0-1,4-5", 10), undefined);   // several ranges: send the whole file
+  assert.equal(byteRange(undefined, 10), undefined);
 });
