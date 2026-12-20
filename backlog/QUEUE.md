@@ -8,20 +8,38 @@ Open gates: meta-approval, meta-account-restored, dpia, google-verification, fir
 
 Take the first group from the top. Items in a group touch the same files, so do them in **one branch, one PR**.
 
-### Group 1 (2 items, shared files)
+### Group 1
+
+| ID | Title | Type | Effort | Score |
+|---|---|---|---|---|
+| HWB-051 | "Preview in dark mode" on the Sign-ups page does nothing | fix | S | 16 |
+
+### Group 2
+
+| ID | Title | Type | Effort | Score |
+|---|---|---|---|---|
+| HWB-052 | Plain-English help text on the "Your team (chief of staff)" card | fix | S | 13 |
+
+### Group 3 (2 items, shared files)
 
 | ID | Title | Type | Effort | Score |
 |---|---|---|---|---|
 | HWB-048 | One use-case registry in code so a new use case is one entry, with a test that catches a missed place | tech-debt | S | 9 |
 | HWB-045 | Order materials 1/3: save a supplier and a usual materials list per service (settings only, nothing sent) | feature | M | 3.5 |
 
-### Group 2
+### Group 4
 
 | ID | Title | Type | Effort | Score |
 |---|---|---|---|---|
 | HWB-006 | Prefer a permanent token in onboarding and warn when a temporary one is in use | feature | M | 8.5 |
 
-### Group 3
+### Group 5
+
+| ID | Title | Type | Effort | Score |
+|---|---|---|---|---|
+| HWB-054 | Much more demo data in Test Business so it can be shown to clients | feature | M | 7.5 |
+
+### Group 6
 
 | ID | Title | Type | Effort | Score |
 |---|---|---|---|---|
@@ -29,7 +47,9 @@ Take the first group from the top. Items in a group touch the same files, so do 
 
 ## 2. Needs triage (ideas without enough detail to build)
 
-_None._
+| ID | Title | Type | Effort | Score |
+|---|---|---|---|---|
+| HWB-053 | Call it "Admin" not "HeyWorkBot team", and keep platform-wide settings apart from business settings | tech-debt | M | 6 |
 
 ## 3. Needs you (owner tasks and approvals)
 
@@ -45,6 +65,7 @@ _None._
 | HWB-031 | Move Google Cloud and Fly to a business account | - | - |
 | HWB-033 | Tune the Checkatrade lead reader on a real lead email | - | - |
 | HWB-037 | After PR 83 is merged and migrated, run the demo-data command on Test Business | - | - |
+| HWB-055 | Multiple locations and teams under one business (e.g. an estate agent with 5 sites) | - | - |
 
 ## 4. Blocked
 
