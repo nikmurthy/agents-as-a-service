@@ -1,7 +1,7 @@
 ---
 id: HWB-004
 title: Group failure banners per conversation
-status: in-review
+status: merged
 type: fix
 impact: 3
 urgency: 3
