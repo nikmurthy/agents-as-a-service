@@ -3,6 +3,7 @@ import { get, put } from "../api";
 import { useBiz } from "../ctx";
 import { ModeCard } from "../client/Mode";
 import { CosSwitch } from "./CosSwitch";
+import { WelcomeEmailCard } from "../WelcomeEmail";
 import { SetupChecklist } from "./Setup";
 import { ReplyQueue } from "./Queue";
 import { Card, Empty, ErrorNote, Loading, Page, today, useAction, useLoad, when } from "../ui";
@@ -38,6 +39,7 @@ export function Overview() {
       </Card>
       <ModeCard className="card" />
       {isAdmin && <CosSwitch />}
+      {isAdmin && <WelcomeEmailCard businessId={id} />}
     </Page>
   );
 }

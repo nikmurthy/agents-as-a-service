@@ -119,6 +119,19 @@ admin.post("/businesses", async (c) => {
   }
 });
 
+admin.get("/businesses/:id/welcome-email", async (c) => {
+  requireAdmin(c);
+  const id = uuid(c.req.param("id"));
+  const t = await withTenant(id, async (db) => ({
+    business: await one<{ name: string }>(db, "select name from tenants where id = app_current_tenant()"),
+    owner: await one<{ name: string; email: string | null }>(db, "select name, email from tenant_members where role = 'owner' and email is not null order by created_at limit 1"),
+  }));
+  if (!t.business) throw notFound();
+  if (!t.owner?.email) throw new HTTPException(409, { message: "This business has no owner email yet. Add one under People first." });
+  const draft = welcomeDraft({ ownerName: t.owner.name, businessName: t.business.name, link: googleConnectLink(id) });
+  return c.json({ welcome: { from: emailFrom(), to: t.owner.email, ...draft } });
+});
+
 // The welcome email: the team reads and edits it, then presses Send. It always goes to the owner on file, from hello@heyworkbot.com.
 admin.post("/businesses/:id/welcome-email", async (c) => {
   const a = requireAdmin(c);
