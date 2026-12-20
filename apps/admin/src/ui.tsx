@@ -27,8 +27,13 @@ export const Loading = () => <p className="muted">Loading…</p>;
 export const ErrorNote = ({ message }: { message?: string }) => (message ? <p className="note error" role="alert">{message}</p> : null);
 export const Empty = ({ children }: { children: ReactNode }) => <p className="muted empty">{children}</p>;
 
-export function Card({ title, children }: { title?: string; children: ReactNode }) {
-  return <div className="card">{title && <h2>{title}</h2>}{children}</div>;
+/** A small tag for anything only the HeyWorkBot team can see, so it's clear business owners don't. */
+export function TeamTag() {
+  return <span className="pill team-tag" title="Only the HeyWorkBot team can see this. Business owners and staff can't.">Team only · owners can't see this</span>;
+}
+
+export function Card({ title, teamOnly, children }: { title?: string; teamOnly?: boolean; children: ReactNode }) {
+  return <div className={teamOnly ? "card team-only" : "card"}>{(title || teamOnly) && <h2>{title}{teamOnly && <> <TeamTag /></>}</h2>}{children}</div>;
 }
 
 export function Field({ label, hint, error, children }: { label: string; hint?: string; error?: string; children: ReactNode }) {

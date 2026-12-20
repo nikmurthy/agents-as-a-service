@@ -15,7 +15,7 @@ export function CosSwitch() {
   const value = cap === "" ? budget.cap : cap;
   const save = (on: boolean) => a.run(async () => { await put(`/businesses/${id}/cos/settings`, { enabled: on, monthlySearches: Number(value) }); d.reload(); });
   return (
-    <Card title="Your team (chief of staff)">
+    <Card title="Chief of staff: switch on for this business" teamOnly>
       <p className="muted small">WorkBot writes reports for the owner: a morning update, competitor and review checks, and answers to questions from the marketing assistant and the salesperson. It can look things up online. It never contacts customers.</p>
       <p className="muted small">Web searches cost about $10 per 1,000. Used this month: {budget.used} of {budget.cap}.</p>
       <label className="field"><span>Web searches a month</span>

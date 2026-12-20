@@ -35,7 +35,7 @@ export function WelcomeEmailCard({ businessId }: { businessId: string }) {
   const [draft, setDraft] = useState<WelcomeDraft>();
   const load = useAction();
   return (
-    <Card title="Welcome email">
+    <Card title="Welcome email" teamOnly>
       {!draft ? (
         <>
           <p className="muted">Prepare the email that welcomes the owner and gives them the link to connect Gmail and Google Calendar. You read it first; nothing is sent until you press Send.</p>

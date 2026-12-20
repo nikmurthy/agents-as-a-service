@@ -52,7 +52,7 @@ function NewBusiness({ onDone }: { onDone: () => void }) {
   };
   if (made) {
     return (
-      <Card title="Business created">
+      <Card title="Business created" teamOnly>
         <p>Here's the welcome email for the owner, ready to send. Read it, change anything you like, then press Send. Nothing goes out until you do.</p>
         <WelcomeEmailEditor businessId={made.id} draft={made.welcome} onDone={onDone} />
         <p className="muted small">The link in the email works for 7 days. You can make a new one from Connections.</p>
@@ -60,7 +60,7 @@ function NewBusiness({ onDone }: { onDone: () => void }) {
     );
   }
   return (
-    <Card title="New business">
+    <Card title="New business" teamOnly>
       <form onSubmit={submit} className="grid">
         <Field label="Business name"><input required value={f.name} onChange={setName} /></Field>
         <Field label="Short name (used inside HeyWorkBot)" hint="Not a website address, so no .com. Filled in from the business name; lowercase letters, numbers and hyphens, 3 to 40. Can't be changed later."><input required minLength={3} maxLength={40} value={f.slug} onChange={setSlug} /></Field>
