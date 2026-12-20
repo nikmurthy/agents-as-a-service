@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import { get, post } from "../api";
 import type { Me } from "../App";
 import { panel } from "../panel";
+import { slugify } from "../slug";
 import { Card, Empty, ErrorNote, Field, Loading, Page, Status, useAction, useLoad, when } from "../ui";
 
 export function Businesses({ me }: { me: Me }) {
@@ -36,7 +37,11 @@ function NewBusiness({ onDone }: { onDone: () => void }) {
   const { busy, error, field, run } = useAction();
   const [f, setF] = useState({ slug: "", name: "", pack: "trades", ownerName: "", ownerEmail: "" });
   const [link, setLink] = useState<string>();
+  const [slugEdited, setSlugEdited] = useState(false);
   const set = (k: keyof typeof f) => (e: { target: { value: string } }) => setF({ ...f, [k]: e.target.value });
+  // The web address follows the business name until someone types their own.
+  const setName = (e: { target: { value: string } }) => setF({ ...f, name: e.target.value, slug: slugEdited ? f.slug : slugify(e.target.value) });
+  const setSlug = (e: { target: { value: string } }) => { setSlugEdited(true); setF({ ...f, slug: e.target.value.toLowerCase().replace(/[^a-z0-9-]+/g, "-") }); };
   const submit = (e: FormEvent) => {
     e.preventDefault();
     run(async () => {
@@ -56,8 +61,8 @@ function NewBusiness({ onDone }: { onDone: () => void }) {
   return (
     <Card title="New business">
       <form onSubmit={submit} className="grid">
-        <Field label="Business name"><input required value={f.name} onChange={set("name")} /></Field>
-        <Field label="Short web address" hint="3 to 40 lowercase letters, numbers or hyphens. Can't be changed later."><input required value={f.slug} onChange={set("slug")} /></Field>
+        <Field label="Business name"><input required value={f.name} onChange={setName} /></Field>
+        <Field label="Short web address" hint="Filled in from the name. Lowercase letters, numbers and hyphens, 3 to 40. Can't be changed later."><input required minLength={3} maxLength={40} value={f.slug} onChange={setSlug} /></Field>
         <Field label="Type of business">
           <select value={f.pack} onChange={set("pack")}>
             <option value="trades">Trades</option><option value="flooring">Flooring</option><option value="practitioner">Practitioner</option>
