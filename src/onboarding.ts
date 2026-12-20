@@ -24,13 +24,15 @@ export interface NewTenant {
   by?: string;                         // audit actor, default "admin"
 }
 
-/** Creates a business from its sector template, with its owner. Returns the next-step links. */
+/** Creates a business from its sector template, with its owner. Returns the next-step links.
+ *  It starts in Watch only: WorkBot reads enquiries and shows what it would have done, and nothing is written for sending or sent.
+ *  That is the safe default, so nobody has to choose a mode; the team (or the owner) switches it On when set-up is done. */
 export async function createTenant(t: NewTenant) {
   const tpl = packTemplate(t.pack);
   const settings = { ...tpl.settings, ...t.settings };
   const phone = t.owner.whatsapp ? normalisePhone(t.owner.whatsapp) : undefined;
   const tenant = await withAdmin(async (db) => {
-    const row = await one<{ id: string }>(db, "insert into tenants (slug, name, pack, settings) values ($1, $2, $3, $4) returning id", [t.slug, t.name, t.pack, settings]);
+    const row = await one<{ id: string }>(db, "insert into tenants (slug, name, pack, settings, status) values ($1, $2, $3, $4, 'watching') returning id", [t.slug, t.name, t.pack, settings]);
     await audit(db, { tenantId: row!.id, actor: t.by ?? "admin", action: "tenant.created", detail: { pack: t.pack } });
     return row!;
   });
