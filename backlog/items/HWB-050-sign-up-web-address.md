@@ -10,7 +10,7 @@ blocked_by: []
 touches: [src/settings-schema.ts, apps/admin/src/pages/Businesses.tsx, apps/admin/src/slug.ts, test/admin.test.ts]
 source: issue #101
 added: 2026-12-20
-pr: 0
+pr: 102
 ---
 
 Issue #101: "Can't sign up any new business", with the message "3 to 40 lowercase letters, numbers or hyphens (slug)". The Short web address box was free text and the server refused anything with capitals, spaces or other characters, so a normal business name failed.
