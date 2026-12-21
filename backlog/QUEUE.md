@@ -31,12 +31,6 @@ Take the first group from the top. Items in a group touch the same files, so do 
 
 | ID | Title | Type | Effort | Score |
 |---|---|---|---|---|
-| HWB-054 | Much more demo data in Test Business so it can be shown to clients | feature | M | 7.5 |
-
-### Group 5
-
-| ID | Title | Type | Effort | Score |
-|---|---|---|---|---|
 | HWB-032 | Run an accessibility scan and take phone-width screenshots on every pull request | tech-debt | M | 6 |
 
 ## 2. Needs triage (ideas without enough detail to build)
@@ -97,3 +91,4 @@ _None._
 | HWB-043 | "Ask your team" one box: a router picks the right team member, code checks the choice | feature | M | 6 |
 | HWB-044 | Morning update suggests duties that are not switched on yet (offered, never switched on by code) | feature | S | 12 |
 | HWB-053 | Call it "Admin" not "HeyWorkBot team", and keep platform-wide settings apart from business settings | fix | M | 7.5 |
+| HWB-054 | Much more demo data in Test Business so it can be shown to clients | feature | M | 7.5 |
