@@ -713,13 +713,14 @@ admin.post("/businesses/:id/connections/whatsapp", async (c) => {
     console.warn("WhatsApp subscribe failed:", String(e?.message ?? e).slice(0, 200));
     throw new HTTPException(400, { message: "Meta wouldn't link that WhatsApp Business Account to the app, so messages wouldn't arrive. In Meta, WhatsApp → API Setup: copy the \"WhatsApp Business Account ID\", and check the token has whatsapp_business_management and is for the same app." });
   }
+  let tokenWarning: string | undefined;
   try {
-    await connectWhatsApp(tenantId, phoneNumberId, accessToken, actor.audit, display);
+    ({ tokenWarning } = await connectWhatsApp(tenantId, phoneNumberId, accessToken, actor.audit, display));
   } catch (e: any) {
     if (/row-level security|duplicate key/.test(String(e?.message))) throw new HTTPException(409, { message: "That number is already connected to a business" });
     throw e;
   }
-  return c.json({ ok: true, display });
+  return c.json({ ok: true, display, tokenWarning });
 });
 
 admin.post("/businesses/:id/connections/webhook", async (c) => {

@@ -37,6 +37,7 @@ export function fakeWhatsApp() {
   const sent: { kind: "text" | "buttons" | "template"; from: string; to: string; text: string; buttons?: string[] }[] = [];
   let n = 0;
   const client: WhatsAppClient = {
+    inspectToken: async (token) => token.startsWith("temp-") ? { known: true, valid: true, expiresAt: new Date(Date.now() + 20 * 3600_000) } : token.startsWith("broken-") ? { known: false, valid: true, expiresAt: null } : { known: true, valid: true, expiresAt: null },
     checkSender: async (from) => ({ ok: true, detail: `Sending as Test (${from.phoneNumberId}).` }),
     sendText: async (from, to, text) => { sent.push({ kind: "text", from: from.phoneNumberId, to, text }); return { id: `wamid.${++n}` }; },
     sendButtons: async (from, to, body, buttons) => { sent.push({ kind: "buttons", from: from.phoneNumberId, to, text: body, buttons: buttons.map((b) => b.id) }); return { id: `wamid.${++n}` }; },
