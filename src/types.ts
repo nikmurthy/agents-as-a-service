@@ -95,3 +95,6 @@ export interface RunEvent {
   /** Web searches the provider ran for this agent (charged per search). */
   searches?: number;
 }
+
+/** One branch of a business. Every business has at least one (its default, named after the business). */
+export interface Location { id: string; name: string; slug: string; timezone: string; active: boolean; is_default: boolean }
