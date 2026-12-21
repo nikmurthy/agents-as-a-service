@@ -1,7 +1,8 @@
 ---
 id: HWB-032
 title: Run an accessibility scan and take phone-width screenshots on every pull request
-status: in-review
+status: merged
+pr: 125
 type: tech-debt
 impact: 3
 urgency: 2

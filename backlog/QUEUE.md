@@ -76,7 +76,6 @@ Take the first group from the top. Items in a group touch the same files, so do 
 |---|---|---|---|---|
 | HWB-010 | Finish Meta app review, Tech Provider status and Embedded Signup | owner-task | L | 5.5 |
 | HWB-021 | Live-trials scoreboard against the 100 by 31 January goal | growth | S | 15 |
-| HWB-032 | Run an accessibility scan and take phone-width screenshots on every pull request | tech-debt | M | 6 |
 | HWB-038 | Pre-built page 1/5: store a prospect's draft and give it a private link (admin only) | feature | M | 12.5 |
 | HWB-043 | "Ask your team" one box: a router picks the right team member, code checks the choice | feature | M | 6 |
 | HWB-044 | Morning update suggests duties that are not switched on yet (offered, never switched on by code) | feature | S | 12 |
