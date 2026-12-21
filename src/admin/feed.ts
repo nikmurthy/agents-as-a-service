@@ -179,7 +179,7 @@ export function describe(r: any, tz: string): FeedItem | undefined {
       const approver = r.decided_name ? first(r.decided_name) : "you";
       const tag = { authorship: r.detail?.authorship, draftId: r.entity_id };
       switch (r.detail?.authorship) {
-        case "agent": return item("assistant", `Sent the ${kind} to ${name} by ${by}, as WorkBot wrote it.`, `Approved unchanged by ${approver}.`, tag);
+        case "agent": return item("assistant", `${approver === "you" ? "You" : approver} approved WorkBot's ${kind} to ${name}, and it was sent by ${by}.`, "Sent exactly as WorkBot wrote it, with no changes.", tag);
         case "agent_edited": return item("you", `Sent the ${kind} to ${name} by ${by}, after ${approver} changed WorkBot's draft.`,
           `About ${r.detail?.editedPct ?? 1}% of the wording was changed.`, { ...tag, editedPct: r.detail?.editedPct });
         case "human": return item("you", `Sent ${approver === "you" ? "your" : `${approver}'s`} own ${kind} to ${name} by ${by}.`, undefined, tag);
