@@ -16,12 +16,6 @@ Take the first group from the top. Items in a group touch the same files, so do 
 | HWB-060 | Locations 5/6: enquiries counted for the whole business, optional monthly cap per location | feature | M | 8.5 |
 | HWB-058 | Locations 3/6: per-location hours, booking links, time slots, phone/WhatsApp and calendar | feature | L | 4.3 |
 
-### Group 2
-
-| ID | Title | Type | Effort | Score |
-|---|---|---|---|---|
-| HWB-061 | Locations 6/6: Admin shows each business with its branches listed under it | feature | M | 8.5 |
-
 ## 2. Needs triage (ideas without enough detail to build)
 
 | ID | Title | Type | Effort | Score |
@@ -71,3 +65,4 @@ Take the first group from the top. Items in a group touch the same files, so do 
 | HWB-006 | Prefer a permanent token in onboarding and warn when a temporary one is in use | feature | M | 8.5 |
 | HWB-010 | Finish Meta app review, Tech Provider status and Embedded Signup | owner-task | L | 5.5 |
 | HWB-040 | Pre-built page 3/5: the private page itself (samples, approval note, log example), noindex | site | M | 12.5 |
+| HWB-061 | Locations 6/6: Admin shows each business with its branches listed under it | feature | M | 8.5 |
