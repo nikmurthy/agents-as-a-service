@@ -76,7 +76,7 @@ after(async () => { await releaseQueue(); await closePool(); });
 test("each draft keeps what the drafting agent was given (masked) and which version wrote it", async () => {
   const { draft } = await enquiry();
   assert.ok(draft.agent_input, "input kept");
-  assert.equal(draft.agent_version, "1.5.0");
+  assert.equal(draft.agent_version, "1.6.0");
   const input = JSON.stringify(draft.agent_input);
   assert.match(input, /laminate/);
   assert.doesNotMatch(input, /07700 ?900123/, "phone number masked, as agents see it");
@@ -116,7 +116,7 @@ test("a test run replays real decided replies and says whether the new version i
 
   const r = await evaluateTenant(A, "drafting", { actor: "admin:test" });
   assert.equal(r.cases, MIN_CASES + 4);
-  assert.equal(r.candidateVersion, "1.5.0");
+  assert.equal(r.candidateVersion, "1.6.0");
   assert.equal(r.newPass, r.oldPass, "same version, same results");
   assert.deepEqual(r.regressions, []);
   assert.ok(r.graderAgreement! >= 0.8, "the grader agrees with the owner's real decisions");

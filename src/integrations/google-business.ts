@@ -16,12 +16,24 @@ export interface GbpReview {
   replied: boolean;
 }
 
+/** The parts of a Business Profile we use to help fill in settings (Business Information API v1). */
+export interface GbpProfile {
+  regularHours?: { periods?: { openDay?: string; openTime?: { hours?: number; minutes?: number }; closeTime?: { hours?: number; minutes?: number } }[] };
+  serviceItems?: {
+    freeFormServiceItem?: { label?: { displayName?: string } };
+    structuredServiceItem?: { serviceTypeId?: string };
+    price?: { currencyCode?: string; units?: string };
+  }[];
+  websiteUri?: string;
+}
+
 export interface GoogleBusinessClient {
   authUrl(state: string, redirectUri: string): string;
   exchangeCode(code: string, redirectUri: string): Promise<GoogleTokens>;
   locations(token: string): Promise<GbpLocation[]>;
   reviews(token: string, loc: Pick<GbpLocation, "account" | "location">): Promise<GbpReview[]>;
   reply(token: string, reviewName: string, comment: string): Promise<void>;
+  profile(token: string, location: string): Promise<GbpProfile>;
 }
 
 const STARS: Record<string, number> = { ONE: 1, TWO: 2, THREE: 3, FOUR: 4, FIVE: 5 };
@@ -70,5 +82,9 @@ export const googleBusinessRest: GoogleBusinessClient = {
   },
   async reply(token, reviewName, comment) {
     await call(token, `https://mybusiness.googleapis.com/v4/${reviewName}/reply`, { method: "PUT", body: JSON.stringify({ comment }) });
+  },
+  async profile(token, location) {
+    const q = new URLSearchParams({ readMask: "regularHours,serviceItems,websiteUri" });
+    return (await call(token, `https://mybusinessbusinessinformation.googleapis.com/v1/${location}?${q}`)) ?? {};
   },
 };

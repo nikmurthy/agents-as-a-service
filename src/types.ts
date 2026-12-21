@@ -19,10 +19,11 @@ export interface TenantSettings {
   tone: string;
   signOff: string;
   timezone: string;                    // IANA, e.g. Europe/London
-  services: { name: string; durationMinutes: number; price?: string }[];
+  services: { name: string; durationMinutes?: number; price?: string }[];
   priceGuide?: { item: string; range: string }[];
   replyGuidance?: string;
-  replyVia: Partial<Record<ChannelKind, ReplyRoute[]>>;
+  /** No longer used: replies go back the way the customer got in touch (see chooseRoute). */
+  replyVia?: Partial<Record<ChannelKind, ReplyRoute[]>>;
   workingHours: { days: number[]; start: string; end: string };   // 1=Mon..7=Sun, "08:00"
   serviceArea?: string[];
   escalationName: string;
@@ -110,3 +111,7 @@ export interface LocationSettings {
   /** A different Google Calendar id for this location's diary. */
   calendarId?: string;
 }
+
+/** A service with no length set is booked as one hour. */
+export const DEFAULT_SERVICE_MINUTES = 60;
+export const serviceMinutes = (s: { durationMinutes?: number }) => s.durationMinutes ?? DEFAULT_SERVICE_MINUTES;

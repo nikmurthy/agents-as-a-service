@@ -1,6 +1,7 @@
 // Deterministic stand-ins for the agents (AGENT_MODE=mock). Used by the automated tests so the whole platform
 // can be exercised without model calls. They say nothing about real agent quality.
 import type { BookingResult, DraftResult, ReviewResult, TriageResult } from "../types.js";
+import { serviceMinutes } from "../types.js";
 import { tools, type ToolContext } from "./tools.js";
 import { formatLocal } from "../time.js";
 import { editRatio } from "../authorship.js";
@@ -14,6 +15,8 @@ async function triage(input: any): Promise<TriageResult> {
   if (has(all, /smell(ing)? gas|through (the )?ceiling/)) return { ...base, intent: "emergency", urgency: "emergency", needsHuman: true, nextStep: "escalate", reason: "Emergency." };
   if (has(all, /unsubscribe|trade prices/)) return { ...base, intent: "spam", urgency: "low", needsHuman: false, nextStep: "ignore", reason: "Marketing." };
   if (has(all, /\bpint\b|pub tonight|love you|happy birthday/)) return { ...base, intent: "other", urgency: "low", needsHuman: false, nextStep: "ignore", reason: "A personal message." };
+  // Like the real model sometimes does: a genuine job the business doesn't list, wrongly marked ignore. Code overrules it.
+  if (has(all, /roof tiles/)) return { ...base, intent: "quote_request", urgency: "normal", needsHuman: false, nextStep: "ignore", reason: "Roofing is not a listed service." };
   if (has(all, /inverness|\biv\d/)) return { ...base, inServiceArea: false, intent: "quote_request", urgency: "normal", needsHuman: false, nextStep: "reply_with_info", reason: "Outside the service area." };
   if (has(all, /black square tiles|not happy|gaps opening|complain/)) return { ...base, intent: "complaint", urgency: "normal", needsHuman: true, nextStep: "escalate", reason: "Needs the owner." };
   if (input.offeredTimes?.length && has(all, /works|suits|perfect|that one|book me in|monday|tuesday|wednesday|thursday|friday|saturday/))
@@ -29,7 +32,7 @@ async function booking(input: any, ctx: ToolContext): Promise<BookingResult> {
     const pick = offered.find((o) => text.includes(formatLocal(o.start).split(" ")[0].toLowerCase())) ?? offered[0];
     if (pick) return { action: "confirm_slot", holdId: pick.holdId, slots: [{ start: pick.start, end: pick.end }], service: pick.service ?? service.name, notes: "Mock: matched by weekday." };
   }
-  const free = await tools.get_availability.run(ctx, { durationMinutes: service.durationMinutes });
+  const free = await tools.get_availability.run(ctx, { durationMinutes: serviceMinutes(service) });
   // Spread across days, like the real agent is asked to.
   const byDay: typeof free = [];
   for (const s of free) if (!byDay.some((b) => b.start.slice(0, 10) === s.start.slice(0, 10))) byDay.push(s);

@@ -102,7 +102,11 @@ export async function answerEnquiry(tenantId: string, messageId: string, now = n
       const lead = msg.channel === "checkatrade" && isNewLead(msg.structured) ? suggestForLead(triage) : undefined;
       if (lead) await recordLead(db, { id: messageId, conv_id: msg.conv_id, structured: msg.structured }, lead);
       // A Checkatrade lead to turn down shows in the Inbox with the steps (Checkatrade has no API for it).
-      if (triage.intent === "spam" || triage.nextStep === "ignore") return finish("ignored", "Spam or irrelevant.", { triage });
+      // Agents judge; code decides: only spam and personal chats are set aside. A real enquiry, even for work the
+      // business doesn't list, always gets a reply drafted for the owner to approve.
+      if (triage.nextStep === "ignore" && triage.intent !== "spam" && triage.intent !== "other") triage.nextStep = "reply_with_info";
+      if (triage.intent === "spam" || triage.nextStep === "ignore")
+        return finish("ignored", String(triage.reason ?? "").trim().slice(0, 300) || "Spam or a personal message.", { triage });
       // Someone new: add them to the business's job system (Jobber), once this run has saved.
       if (!msg.known) for (const connId of await leadPushFor(db)) pushes.push({ connId, conversationId: msg.conv_id });
       const mustEscalate = triage.urgency === "emergency" || triage.nextStep === "escalate" || ESCALATE_INTENTS.has(triage.intent);
@@ -218,12 +222,15 @@ async function applyBooking(db: Db, tenant: Tenant, b: BookingResult, msg: any, 
   return { ...b, holdIds };
 }
 
-/** First route in the tenant's preference list that we can actually use for this customer. */
+/**
+ * How to reply: the same way the customer got in touch (owner's choice, Dec 2026), falling back only when that isn't
+ * possible (e.g. WhatsApp's 24-hour window has closed, or a website form, which has no reply channel of its own).
+ * The old per-business "How replies are sent" setting (settings.replyVia) is no longer used.
+ */
 export async function chooseRoute(
   db: Db, tenant: Tenant, channel: string, contact: { email?: string; phone?: string; facebook?: string; instagram?: string },
   opts: { whatsappOpen?: boolean; dmOpen?: boolean } = {},
 ): Promise<ReplyRoute> {
-  const prefs: ReplyRoute[] = (tenant.settings.replyVia as any)?.[channel] ?? [];
   const hasWa = !!(await getConnection(db, "whatsapp"));
   const hasGmail = !!(await getConnection(db, "gmail")) || !!(await getConnection(db, "outlook"));
   // Messenger and Instagram: only within 24 hours of the person's last message, to someone who messaged that way.
@@ -238,5 +245,5 @@ export async function chooseRoute(
     : false;
   const fallback: ReplyRoute[] = channel === "facebook" || channel === "instagram" ? [channel, "email", "whatsapp", "phone"]
     : channel === "whatsapp" ? ["whatsapp", "phone"] : channel === "sms" ? ["sms", "whatsapp", "phone"] : channel === "checkatrade" ? ["email", "checkatrade_message", "phone"] : ["email", "whatsapp", "phone"];
-  return [...prefs, ...fallback].find(ok) ?? "phone";
+  return fallback.find(ok) ?? "phone";
 }

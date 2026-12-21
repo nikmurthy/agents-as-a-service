@@ -198,6 +198,15 @@ test("a personal message from a new number is read, set aside, and not answered"
   assert.equal(run?.outcome, "ignored");
 });
 
+test("a real enquiry for work the business doesn't list is never set aside: a reply is drafted, and set-asides say why", async () => {
+  const ROOF = "+447700900901";
+  await say(ROOF, "Can you replace some roof tiles for me?", "Rory");
+  await drain();
+  assert.equal((await draftsFor(ROOF)).length, 1, "a reply is drafted for the owner to approve");
+  const items = await withTenant(A, (db) => feed(db, "Europe/London"));
+  assert.ok(items.some((i) => i.text.startsWith("A message was set aside") && i.why === "A personal message."), "the set-aside reason is shown");
+});
+
 test("owner answers a customer themselves in the app: our draft is dropped and its held times freed", async () => {
   const [d] = await draftsFor(NEWBIE);
   const held = await withTenant(A, (db) => many(db, "select h.id from holds h join drafts d on d.conversation_id = h.conversation_id where d.id = $1 and h.status = 'held'", [d.id]));

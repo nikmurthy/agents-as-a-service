@@ -39,7 +39,8 @@ import { forgetSeoCache, seoOverrides, sitePages } from "../seo.js";
 import { FEATURES, featureModes, featuresFor, setFeatureMode, type FeatureId } from "../features.js";
 import { linkReferral, markPaying, referralEnquiries, referralSummary, rewardDue } from "../referrals.js";
 import { accountingConnectLink } from "../accounting.js";
-import { googleBusinessConnectLink } from "../google-business.js";
+import { googleBusinessConnectLink, googleBusinessConnection, googleBusinessToken } from "../google-business.js";
+import { ImportError, suggestFromWebsite, suggestionFromGoogle } from "../settings-import.js";
 import { ACCOUNTING_NAMES, type AccountingKind } from "../integrations/accounting.js";
 import { createProspectPage, listProspectPages, prospectInput } from "../prospect-pages.js";
 import { COS_KINDS, DEFAULT_MONTHLY_SEARCHES, MEMBER_NAMES, nextRunAt, routeAsk, searchBudget, type CosKind } from "../workflows/chief-of-staff.js";
@@ -556,9 +557,10 @@ admin.get("/businesses/:id/observations", async (c) => {
 // ---------------------------------------------------------------- settings
 admin.get("/businesses/:id/settings", async (c) => {
   const { tenantId, role } = tenantAccess(c, c.req.param("id"));
-  const t = await withTenant(tenantId, (db) => one(db, "select name, pack, status, settings from tenants where id = app_current_tenant()"));
+  const t = await withTenant(tenantId, (db) => one(db,
+    "select name, pack, status, settings, exists(select 1 from tenant_use_cases where use_case = 'book_appointments' and enabled) as books from tenants where id = app_current_tenant()"));
   if (!t) throw notFound();
-  return c.json({ name: t.name, pack: t.pack, status: t.status, settings: t.settings, canEdit: role === "admin" || role === "owner" });
+  return c.json({ name: t.name, pack: t.pack, status: t.status, settings: t.settings, books: t.books, canEdit: role === "admin" || role === "owner" });
 });
 
 admin.put("/businesses/:id/settings", async (c) => {
@@ -580,6 +582,38 @@ admin.put("/businesses/:id/settings", async (c) => {
     }
   });
   return c.json({ ok: true });
+});
+
+// Set-up help: suggest services, hours, a price guide and areas from the business's website or Google Business Profile.
+// Nothing is saved: the owner ticks what to keep in the form and presses Save.
+const importing = new Set<string>();
+admin.post("/businesses/:id/settings/suggest", async (c) => {
+  const { tenantId, actor } = tenantAccess(c, c.req.param("id"), "manage");
+  const body = await parse(c, z.discriminatedUnion("source", [
+    z.object({ source: z.literal("website"), url: z.string().trim().min(4, "Paste your website address").max(500) }),
+    z.object({ source: z.literal("google") }),
+  ]));
+  if (importing.has(tenantId)) throw new HTTPException(429, { message: "Still reading the last one. Give it a moment." });
+  importing.add(tenantId);
+  try {
+    let suggestion;
+    if (body.source === "website") suggestion = await suggestFromWebsite(body.url);
+    else {
+      suggestion = await withTenant(tenantId, async (db) => {
+        const conn = await googleBusinessConnection(db);
+        if (!conn) throw new ImportError("Connect your Google Business Profile first, under Connections.");
+        const token = await googleBusinessToken(db, conn);
+        const profile = await clients.googleBusiness.profile(token, (conn.config as any).location).catch(() => { throw new ImportError("Google didn't let us read your profile just now. Try again later."); });
+        return suggestionFromGoogle(profile);
+      });
+    }
+    await withTenant(tenantId, (db) => audit(db, { tenantId, actor: actor.audit, action: "settings.import_suggested", entity: "tenant", entityId: tenantId,
+      detail: { source: body.source, services: suggestion.services.length, hours: !!suggestion.workingHours, priceGuide: suggestion.priceGuide.length, areas: suggestion.serviceArea.length } }));
+    return c.json({ suggestion });
+  } catch (e) {
+    if (e instanceof ImportError) throw new HTTPException(422, { message: e.message });
+    throw e;
+  } finally { importing.delete(tenantId); }
 });
 
 /** Example replies are the business's own text: keep them out of the audit log. */

@@ -52,7 +52,7 @@ export async function feed(db: Db, tz: string, opts: { limit?: number; before?: 
        d.kind as draft_kind, d.category, d.reply_route, d.auto_sent, d.conversation_id as draft_conv, dm.name as decided_name,
        coalesce(dc.name, hc.name, mc.name, cc.name, rc.name) as customer,
        h.start_at, h.expires_at, h.service, h.conversation_id as hold_conv, h.status as hold_status, h.booking_connection_id is not null as in_system,
-       msg.channel as msg_channel, msg.conversation_id as msg_conv, rm.conversation_id as run_conv,
+       msg.channel as msg_channel, msg.conversation_id as msg_conv, rm.conversation_id as run_conv, rn.outcome_reason as run_reason,
        exists(select 1 from runs rr where rr.message_id = msg.id and rr.outcome = 'ignored') as set_aside,
        au.state as auto_state, au.updated_at as auto_since,
        ar.state as cat_state, ar.updated_at as cat_since
@@ -123,7 +123,10 @@ export function describe(r: any, tz: string): FeedItem | undefined {
     case "run.needs_attention":
       return item("assistant", "A reply is written, flagged for a closer look before it goes.");
     case "run.ignored":
-      return item("assistant", "A message was set aside as spam or a personal chat. Nothing was sent.");
+      // The triage agent's one-line reason (its rules keep names, contact and health details out of it), so the owner
+      // can see why and say "Not a customer?" if it got it wrong.
+      return item("assistant", "A message was set aside as spam or a personal chat. Nothing was sent.",
+        r.run_reason && r.run_reason !== "Spam or irrelevant." ? r.run_reason : undefined);
     case "cos.report_ready":
       return item("assistant", `${COS_NAME[r.detail?.kind] ?? "Your team: a report is ready"}.`, r.detail?.searches ? `It ran ${r.detail.searches} web searches.` : undefined);
     case "cos.failed":

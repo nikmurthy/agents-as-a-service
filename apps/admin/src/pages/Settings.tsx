@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from "react";
-import { get, put } from "../api";
+import { get, post, put } from "../api";
 import { useBiz } from "../ctx";
 import { Card, ErrorNote, Field, Loading, Page, useAction, useLoad } from "../ui";
 import { LocationsCard } from "./Locations";
@@ -31,12 +31,14 @@ function Form({ id, initial, canEdit }: { id: string; initial: any; canEdit: boo
     run(() => put(`/businesses/${id}/settings`, { name, settings }), "Saved.");
   };
   const wh = s.workingHours ?? { days: [1, 2, 3, 4, 5], start: "09:00", end: "17:00" };
+  const books: boolean = !!initial.books;
 
   return (
     <Page title="Settings">
       {!canEdit && <p className="note">You can look at these settings. Only owners can change them.</p>}
       <form onSubmit={submit}>
         <fieldset disabled={!canEdit || busy}>
+          {canEdit && <FillIn id={id} s={s} setS={setS} />}
           <Card title="Business">
             <Field label="Business name"><input value={name} onChange={(e) => setName(e.target.value)} required /></Field>
             <Field label="Timezone" hint="For example Europe/London"><input value={s.timezone ?? ""} onChange={(e) => set("timezone", e.target.value)} /></Field>
@@ -69,12 +71,12 @@ function Form({ id, initial, canEdit }: { id: string; initial: any; canEdit: boo
             {(s.services ?? []).map((sv: any, i: number) => (
               <div key={i} className="grid three">
                 <Field label="Name"><input value={sv.name} onChange={(e) => set("services", s.services.map((x: any, j: number) => (j === i ? { ...x, name: e.target.value } : x)))} /></Field>
-                <Field label="Minutes"><input type="number" min={5} value={sv.durationMinutes} onChange={(e) => set("services", s.services.map((x: any, j: number) => (j === i ? { ...x, durationMinutes: num(e.target.value) } : x)))} /></Field>
+                {(books || sv.durationMinutes != null) && <Field label="Minutes" hint={books ? "How long to book. Leave empty for an hour." : undefined}><input type="number" min={5} value={sv.durationMinutes ?? ""} onChange={(e) => set("services", s.services.map((x: any, j: number) => (j === i ? { ...x, durationMinutes: e.target.value === "" ? undefined : num(e.target.value) } : x)))} /></Field>}
                 <Field label="Price (optional)"><input value={sv.price ?? ""} onChange={(e) => set("services", s.services.map((x: any, j: number) => (j === i ? { ...x, price: e.target.value || undefined } : x)))} /></Field>
                 <button type="button" onClick={() => set("services", s.services.filter((_: any, j: number) => j !== i))}>Remove</button>
               </div>
             ))}
-            <button type="button" onClick={() => set("services", [...(s.services ?? []), { name: "", durationMinutes: 60 }])}>Add a service</button>
+            <button type="button" onClick={() => set("services", [...(s.services ?? []), { name: "" }])}>Add a service</button>
           </Card>
 
           <Card title="Price guide">
@@ -89,22 +91,6 @@ function Form({ id, initial, canEdit }: { id: string; initial: any; canEdit: boo
             <button type="button" onClick={() => set("priceGuide", [...(s.priceGuide ?? []), { item: "", range: "" }])}>Add a price</button>
           </Card>
 
-          <Card title="How replies are sent">
-            <p className="muted">Pick the first choice for each kind of enquiry, then a fallback if it isn't possible.</p>
-            {CHANNELS.map(([ch, label]) => {
-              const routes: string[] = s.replyVia?.[ch] ?? [];
-              const pick = (idx: number, v: string) => {
-                const next = [...routes]; if (v) next[idx] = v; else next.splice(idx, 1);
-                set("replyVia", { ...s.replyVia, [ch]: next.filter(Boolean) });
-              };
-              return (
-                <div key={ch} className="grid two">
-                  <Field label={`${label}: first choice`}><RouteSelect value={routes[0]} onChange={(v) => pick(0, v)} required /></Field>
-                  <Field label="Fallback"><RouteSelect value={routes[1]} onChange={(v) => pick(1, v)} disabled={!routes[0]} /></Field>
-                </div>
-              );
-            })}
-          </Card>
 
           <Card title="Suppliers and usual materials">
             <p className="muted">Where you buy materials, and what a job usually needs. This is only saved for now: nothing is sent to a supplier.</p>
@@ -166,5 +152,67 @@ function RouteSelect({ value, onChange, disabled, required }: { value?: string; 
       {required && !value && <option value="">Choose…</option>}
       {ROUTES.map(([v, l]) => <option key={v} value={v}>{l}</option>)}
     </select>
+  );
+}
+
+type Suggestion = { services: { name: string; price?: string }[]; workingHours?: { days: number[]; start: string; end: string }; priceGuide: { item: string; range: string }[]; serviceArea: string[] };
+
+// Read the business's website or Google Business Profile and offer services, hours, prices and areas to add.
+// Nothing is saved until the owner presses Save at the bottom of the page.
+function FillIn({ id, s, setS }: { id: string; s: any; setS: (v: any) => void }) {
+  const [url, setUrl] = useState("");
+  const [got, setGot] = useState<Suggestion>();
+  const [skip, setSkip] = useState<Set<string>>(new Set());
+  const [added, setAdded] = useState<string>();
+  const act = useAction();
+  const ask = (body: object) => act.run(async () => { setAdded(undefined); setSkip(new Set()); setGot((await post(`/businesses/${id}/settings/suggest`, body)).suggestion); });
+  const tick = (k: string) => (e: { target: { checked: boolean } }) => { const n = new Set(skip); e.target.checked ? n.delete(k) : n.add(k); setSkip(n); };
+  const have = new Set((s.services ?? []).map((x: any) => String(x.name).toLowerCase()));
+  const add = () => {
+    if (!got) return;
+    const services = got.services.filter((x, i) => !skip.has(`s${i}`) && !have.has(x.name.toLowerCase()));
+    const guide = got.priceGuide.filter((_, i) => !skip.has(`p${i}`));
+    const areas = got.serviceArea.filter((_, i) => !skip.has(`a${i}`));
+    setS({
+      ...s,
+      services: [...(s.services ?? []), ...services],
+      ...(guide.length ? { priceGuide: [...(s.priceGuide ?? []), ...guide] } : {}),
+      ...(got.workingHours && !skip.has("h") ? { workingHours: got.workingHours } : {}),
+      ...(areas.length ? { serviceArea: [...new Set([...(s.serviceArea ?? []), ...areas])] } : {}),
+    });
+    setGot(undefined);
+    setAdded("Added to the form below. Check it, then press Save.");
+  };
+  const days = (d: number[]) => d.map((n) => DAYS[n - 1]).join(", ");
+  return (
+    <Card title="Fill this in from your website or Google">
+      <p className="muted small">We read your site or your Google Business Profile and suggest services, opening hours, prices and areas. You choose what to keep. Nothing is saved until you press Save.</p>
+      <div className="grid two">
+        <Field label="Your website"><input placeholder="e.g. yourbusiness.co.uk" value={url} onChange={(e) => setUrl(e.target.value)} /></Field>
+        <div style={{ alignSelf: "end", display: "flex", gap: 8, flexWrap: "wrap" }}>
+          <button type="button" disabled={act.busy || !url.trim()} onClick={() => ask({ source: "website", url })}>{act.busy ? "Reading…" : "Read my website"}</button>
+          <button type="button" disabled={act.busy} onClick={() => ask({ source: "google" })}>Use my Google profile</button>
+        </div>
+      </div>
+      <ErrorNote message={act.error} />
+      {added && <p className="note">{added}</p>}
+      {got && (
+        <div>
+          {got.services.length > 0 && <><h3>Services</h3>{got.services.map((x, i) => (
+            <label key={i} className="check"><input type="checkbox" checked={!skip.has(`s${i}`) && !have.has(x.name.toLowerCase())} disabled={have.has(x.name.toLowerCase())} onChange={tick(`s${i}`)} />
+              {x.name}{x.price ? ` · ${x.price}` : ""}{have.has(x.name.toLowerCase()) ? " (already listed)" : ""}</label>))}</>}
+          {got.workingHours && <><h3>Opening hours</h3>
+            <label className="check"><input type="checkbox" checked={!skip.has("h")} onChange={tick("h")} />{days(got.workingHours.days)}, {got.workingHours.start} to {got.workingHours.end} (replaces your current hours)</label></>}
+          {got.priceGuide.length > 0 && <><h3>Price guide</h3>{got.priceGuide.map((x, i) => (
+            <label key={i} className="check"><input type="checkbox" checked={!skip.has(`p${i}`)} onChange={tick(`p${i}`)} />{x.item}: {x.range}</label>))}</>}
+          {got.serviceArea.length > 0 && <><h3>Areas</h3>{got.serviceArea.map((x, i) => (
+            <label key={i} className="check"><input type="checkbox" checked={!skip.has(`a${i}`)} onChange={tick(`a${i}`)} />{x}</label>))}</>}
+          <p style={{ display: "flex", gap: 8 }}>
+            <button type="button" className="primary" onClick={add}>Add ticked to the form</button>
+            <button type="button" onClick={() => setGot(undefined)}>Cancel</button>
+          </p>
+        </div>
+      )}
+    </Card>
   );
 }
