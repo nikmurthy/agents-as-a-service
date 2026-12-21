@@ -33,7 +33,7 @@ const EXTRA_ROUTES = ["/pricing", "/try", "/ai-cheat-sheet/read"];
 // Problems already on the site when this check was added. Each needs its own
 // backlog item. Format: "rule | route | selector".
 const KNOWN_ISSUES = new Set([
-  // (filled in from the first run)
+
 ]);
 
 async function routesFromSitemap() {

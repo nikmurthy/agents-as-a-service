@@ -24,6 +24,7 @@ Take the first group from the top. Items in a group touch the same files, so do 
 
 | ID | Title | Type | Effort | Score |
 |---|---|---|---|---|
+| HWB-062 | Fix the 21 accessibility problems the new scan found on the public site | tech-debt | S | 12 |
 | HWB-049 | Admin Flows and Canvas list use cases from the registry instead of by hand | tech-debt | M | 3.5 |
 
 ## 3. Needs you (owner tasks and approvals)
