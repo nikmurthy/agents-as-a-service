@@ -21,7 +21,6 @@ import { Signups } from "./pages/Signups";
 import { Scoreboard } from "./pages/Scoreboard";
 import { TeamReports } from "./pages/TeamReports";
 import { Reports } from "./client/Reports";
-import { Canvas } from "./client/Canvas";
 import { ChiefOfStaff, CosReport } from "./client/ChiefOfStaff";
 import { Refer } from "./client/Refer";
 import { Referrals, Testing } from "./pages/Testing";
@@ -172,7 +171,8 @@ function Signed() {
           </>}
           <Route path="settings" element={<Settings />} />
           <Route path="flows" element={<Flows />} />
-          <Route path="canvas" element={<Canvas />} />
+          {/* Canvas hidden from owners (Dec 2026: it complicated set-up). The screen stays in the code; this sends old links to Flows. */}
+          <Route path="canvas" element={<Navigate to="../flows" replace />} />
           <Route path="staff" element={<ChiefOfStaff />} />
           <Route path="staff/:rid" element={<CosReport />} />
           <Route path="refer" element={<Refer />} />
