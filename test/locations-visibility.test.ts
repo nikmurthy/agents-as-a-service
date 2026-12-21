@@ -79,6 +79,8 @@ test("staff at Westbury cannot read Clifton's conversations through the API when
   const waiting = await api("westStaff", "GET", `/businesses/${A}/waiting`);
   assert.deepEqual(waiting.json.waiting.map((w: any) => w.name), ["Wendy West"]);
   assert.equal((await api("westStaff", "GET", `/businesses/${A}/conversations`)).json.needsYou, 1);
+  // The Inbox badge counts what the Inbox lists: staff at Westbury see 1, not Clifton's draft as well.
+  assert.equal((await api("westStaff", "GET", `/businesses/${A}`)).json.numbers.drafts_waiting, 1);
   const feed = await api("westStaff", "GET", `/businesses/${A}/feed`);
   assert.ok(feed.json.items.every((i: any) => i.conversationId !== cliftonConv));
   // And Clifton's draft was not touched by the refused attempts.

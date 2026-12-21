@@ -59,3 +59,5 @@ _Nothing is marked `ready` yet. Triage the ideas below._
 | HWB-006 | Prefer a permanent token in onboarding and warn when a temporary one is in use | feature | M | 8.5 |
 | HWB-010 | Finish Meta app review, Tech Provider status and Embedded Signup | owner-task | L | 5.5 |
 | HWB-040 | Pre-built page 3/5: the private page itself (samples, approval note, log example), noindex | site | M | 12.5 |
+| HWB-064 | Inbox badge counts only what the Inbox lists | fix | S | 18 |
+| HWB-065 | Every "Get set up" card opens its set-up screen | feature | S | 13 |

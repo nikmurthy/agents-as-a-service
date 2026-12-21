@@ -16,18 +16,20 @@ export function SetupChecklist() {
       <ol className="tasklist">
         {data.steps.map((s: any) => {
           const href = s.fix.startsWith("/") ? s.fix : `/b/${id}${s.fix ? "/" + s.fix : ""}`;
-          const canFix = s.status === "todo" && s.fix && (!s.admin || isAdmin);
+          // The whole row opens the screen where the step is done (or changed, once done), not just the title.
+          const canOpen = !!s.fix && (!s.admin || isAdmin);
           const [word, tone] = STATUS[s.status] ?? STATUS.todo;
-          return (
-            <li key={s.key} className={s.status}>
+          const inner = (
+            <>
               <div>
-                {canFix ? <Link to={href}><strong>{s.label}</strong></Link> : <strong>{s.label}</strong>}
+                <strong>{s.label}</strong>
                 {s.optional && !s.done && <span className="muted small"> (optional)</span>}
                 {!s.done && <div className="muted small">{s.why}{s.admin && !isAdmin ? " The HeyWorkBot admins sort this out." : ""}{s.key === "active" && s.status === "todo" ? " Use the switch below." : ""}</div>}
               </div>
               <span className={`pill ${tone}`}>{word}</span>
-            </li>
+            </>
           );
+          return <li key={s.key} className={s.status}>{canOpen ? <Link to={href} className="steplink">{inner}</Link> : inner}</li>;
         })}
       </ol>
     </Card>
