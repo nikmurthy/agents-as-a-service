@@ -1,7 +1,7 @@
 ---
 id: HWB-044
 title: Morning update suggests duties that are not switched on yet (offered, never switched on by code)
-status: in-review
+status: merged
 pr: 90
 type: feature
 impact: 3

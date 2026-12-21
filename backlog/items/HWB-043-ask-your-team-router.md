@@ -1,7 +1,7 @@
 ---
 id: HWB-043
 title: "Ask your team" one box: a router picks the right team member, code checks the choice
-status: in-review
+status: merged
 pr: 90
 type: feature
 impact: 3

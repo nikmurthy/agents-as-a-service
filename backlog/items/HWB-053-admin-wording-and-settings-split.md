@@ -1,7 +1,7 @@
 ---
 id: HWB-053
 title: Call it "Admin" not "HeyWorkBot team", and keep platform-wide settings apart from business settings
-status: in-review
+status: merged
 pr: 118
 type: fix
 impact: 3

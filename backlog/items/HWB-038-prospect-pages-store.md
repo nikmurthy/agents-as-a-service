@@ -1,7 +1,7 @@
 ---
 id: HWB-038
 title: Pre-built page 1/5: store a prospect's draft and give it a private link (admin only)
-status: in-review
+status: merged
 pr: 90
 type: feature
 impact: 5

@@ -1,7 +1,7 @@
 ---
 id: HWB-021
 title: Live-trials scoreboard against the 100 by 31 January goal
-status: in-review
+status: merged
 pr: 76
 type: growth
 impact: 3
