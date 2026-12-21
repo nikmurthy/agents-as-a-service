@@ -44,6 +44,7 @@ export function ClientShell({ me }: { me: Me }) {
         {id && business && (
           <div className="cbiz" data-tour="business">
             <strong>{business.name}</strong>
+            {me.businesses.find((b) => b.id === id)?.role === "staff" && (biz.data?.locations ?? []).length === 1 && (biz.data?.locations?.[0]?.name !== business.name) && <span className="muted"> · {biz.data.locations[0].name}</span>}
             <span className={`biz-status ${business.status}`}><i aria-hidden="true" />{STATUS_WORDS[business.status] ?? business.status}</span>
             {me.businesses.length > 1 && <NavLink to="/" end className="small">Switch business</NavLink>}
           </div>

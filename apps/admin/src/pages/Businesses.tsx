@@ -18,16 +18,25 @@ export function Businesses({ me }: { me: Me }) {
       {data && !data.businesses.length && <Empty>No businesses yet.</Empty>}
       <div className="list">
         {data?.businesses.map((b: any) => (
-          <Link key={b.id} to={`/b/${b.id}`} className="row">
-            <div><strong>{b.name}</strong><div className="muted">{b.slug}</div></div>
-            <div className="row-meta">
-              {b.drafts_waiting > 0 && <span className="pill warn">{b.drafts_waiting} waiting</span>}
-              {b.connection_problems > 0 && <span className="pill bad">connection problem</span>}
-              {b.is_test && <span className="pill">Test</span>}
-              <Status value={b.status} />
-              {b.last_message_at && <span className="muted">{when(b.last_message_at)}</span>}
-            </div>
-          </Link>
+          <div key={b.id}>
+            <Link to={`/b/${b.id}`} className="row">
+              <div><strong>{b.name}</strong><div className="muted">{b.slug}</div></div>
+              <div className="row-meta">
+                {b.drafts_waiting > 0 && <span className="pill warn">{b.drafts_waiting} waiting</span>}
+                {b.connection_problems > 0 && <span className="pill bad">connection problem</span>}
+                {b.is_test && <span className="pill">Test</span>}
+                <Status value={b.status} />
+                {b.last_message_at && <span className="muted">{when(b.last_message_at)}</span>}
+              </div>
+            </Link>
+            {(b.locations ?? []).length > 1 && (
+              <ul className="branches" aria-label={`Locations of ${b.name}`} style={{ listStyle: "none", margin: "4px 0 8px", padding: "0 0 0 28px" }}>
+                {b.locations.map((l: any) => (
+                  <li key={l.id} className="muted">{l.name}{l.isDefault ? " (main)" : ""}{l.active ? "" : " · switched off"}</li>
+                ))}
+              </ul>
+            )}
+          </div>
         ))}
       </div>
     </Page>
