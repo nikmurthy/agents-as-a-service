@@ -1,7 +1,8 @@
 ---
 id: HWB-060
 title: Locations 5/6: enquiries counted for the whole business, optional monthly cap per location
-status: ready
+status: in-review
+pr: 134
 type: feature
 impact: 4
 urgency: 3

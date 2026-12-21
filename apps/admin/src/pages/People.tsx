@@ -3,7 +3,7 @@ import { del, get, post, put } from "../api";
 import { useBiz } from "../ctx";
 import { Card, ErrorNote, Field, Loading, Page, useAction, useLoad } from "../ui";
 
-type Draft = { name: string; email: string; role: "owner" | "staff"; whatsapp: string; isApprover: boolean };
+type Draft = { name: string; email: string; role: "owner" | "staff"; whatsapp: string; isApprover: boolean; locationIds?: string[] };
 const blank: Draft = { name: "", email: "", role: "staff", whatsapp: "", isApprover: false };
 
 export function People() {
@@ -41,9 +41,10 @@ export function People() {
 }
 
 function Editor({ id, member, onDone }: { id: string; member?: any; onDone: () => void }) {
-  const [f, setF] = useState<Draft>(member ? { name: member.name, email: member.email ?? "", role: member.role, whatsapp: member.whatsapp ?? "", isApprover: member.isApprover } : blank);
+  const [f, setF] = useState<Draft>(member ? { name: member.name, email: member.email ?? "", role: member.role, whatsapp: member.whatsapp ?? "", isApprover: member.isApprover, locationIds: member.locationIds } : blank);
+  const { data: locs } = useLoad(() => get(`/businesses/${id}/locations`), [id]);
   const { busy, error, run } = useAction();
-  const body = () => ({ name: f.name, email: f.email || undefined, role: f.role, whatsapp: f.whatsapp || undefined, isApprover: f.isApprover });
+  const body = () => ({ name: f.name, email: f.email || undefined, role: f.role, whatsapp: f.whatsapp || undefined, isApprover: f.isApprover, locationIds: f.locationIds });
   const submit = (e: FormEvent) => {
     e.preventDefault();
     run(async () => { await (member ? put(`/businesses/${id}/members/${member.id}`, body()) : post(`/businesses/${id}/members`, body())); onDone(); });
@@ -56,6 +57,16 @@ function Editor({ id, member, onDone }: { id: string; member?: any; onDone: () =
         <Field label="Role">
           <select value={f.role} onChange={(e) => setF({ ...f, role: e.target.value as Draft["role"] })}><option value="staff">Staff</option><option value="owner">Owner</option></select>
         </Field>
+        {locs && locs.locations.length > 1 && (
+          <Field label="Works at" hint="Staff see only the locations ticked here, unless your business shares everything.">
+            <div role="group" aria-label="Locations">
+              {locs.locations.map((l: any) => (
+                <label key={l.id} className="check"><input type="checkbox" checked={(f.locationIds ?? [locs.locations.find((x: any) => x.is_default)?.id]).includes(l.id)}
+                  onChange={(e) => { const cur = f.locationIds ?? [locs.locations.find((x: any) => x.is_default)?.id]; setF({ ...f, locationIds: e.target.checked ? [...cur, l.id] : cur.filter((x: string) => x !== l.id) }); }} />{l.name}</label>
+              ))}
+            </div>
+          </Field>
+        )}
         <ErrorNote message={error} />
         <div className="buttons"><button className="primary" disabled={busy}>Save</button><button type="button" onClick={onDone}>Cancel</button></div>
       </form>

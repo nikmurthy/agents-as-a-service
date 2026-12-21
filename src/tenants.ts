@@ -13,7 +13,7 @@ export async function useCaseEnabled(db: Db, useCase: string): Promise<boolean> 
   return !!(await one(db, "select 1 from tenant_use_cases where use_case = $1 and enabled", [useCase]));
 }
 
-const COLS = "id, name, slug, timezone, active, is_default";
+const COLS = "id, name, slug, timezone, active, is_default, settings, monthly_cap";
 const slugOf = (name: string) => name.toLowerCase().normalize("NFKD").replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 40) || "location";
 
 /** A business's locations, default first. */

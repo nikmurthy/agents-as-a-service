@@ -1,7 +1,8 @@
 ---
 id: HWB-059
 title: Locations 4/6: people per location, and staff see only their own location
-status: ready
+status: in-review
+pr: 134
 type: feature
 impact: 4
 urgency: 3
