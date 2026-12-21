@@ -97,4 +97,16 @@ export interface RunEvent {
 }
 
 /** One branch of a business. Every business has at least one (its default, named after the business). */
-export interface Location { id: string; name: string; slug: string; timezone: string; active: boolean; is_default: boolean }
+export interface Location { id: string; name: string; slug: string; timezone: string; active: boolean; is_default: boolean; settings: LocationSettings; monthly_cap: number | null }
+
+/** What one location can set for itself. Anything left out falls back to the business setting. */
+export interface LocationSettings {
+  workingHours?: { days: number[]; start: string; end: string };
+  /** How far apart offered times start, in minutes. Business default is 30. */
+  slotMinutes?: number;
+  bookingUrl?: string;
+  phone?: string;
+  whatsapp?: string;
+  /** A different Google Calendar id for this location's diary. */
+  calendarId?: string;
+}

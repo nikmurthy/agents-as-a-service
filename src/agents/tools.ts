@@ -1,3 +1,4 @@
+import { locationOfConversation } from "../locations.js";
 import type { Db } from "../db.js";
 import { many } from "../db.js";
 import type { Tenant } from "../types.js";
@@ -24,7 +25,7 @@ export const tools = {
         required: ["durationMinutes"],
       },
     },
-    run: (ctx: ToolContext, input: any) => availability(ctx.db, ctx.tenant, ctx.now, input),
+    run: async (ctx: ToolContext, input: any) => availability(ctx.db, ctx.tenant, ctx.now, { ...input, locationId: (await locationOfConversation(ctx.db, ctx.conversationId)) ?? null }),
   },
   list_offered_times: {
     definition: {

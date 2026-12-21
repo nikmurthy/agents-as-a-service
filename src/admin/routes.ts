@@ -18,7 +18,8 @@ import { addContactDetails } from "../leads.js";
 import { answerOffer, automationState, CATEGORIES, DEFAULT_LEARN_AFTER, learnAfter, unchangedStreak } from "../automation.js";
 import { CHASE_AFTER_DAYS } from "../workflows/chase-quotes.js";
 import { FEEDBACK_AFTER_DAYS, feedbackWording } from "../workflows/ask-feedback.js";
-import { createLocation, loadTenant, renameLocation, setLocationActive } from "../tenants.js";
+import { createLocation, listLocations, loadTenant, renameLocation, setLocationActive } from "../tenants.js";
+import { locationOfConversation, monthlyCapSchema, setLocationCap, setMemberLocations, updateLocationSettings, visibleLocationIds, memberLocationIds, staffVisibility } from "../locations.js";
 import { releaseHold } from "../calendar.js";
 import { clients } from "../integrations/index.js";
 import { replyPlan, sendOwnerReply } from "../owner-reply.js";
@@ -72,6 +73,35 @@ admin.use("*", async (c, next) => {
   await next();
 });
 admin.use("*", requireUser);
+
+// Staff at one location don't see another location's customers unless the business has chosen to share them
+// (people, location settings). Owners and the HeyWorkBot team see everything. The check is made here, in the query, not in the screen.
+type Scope = string[] | null;
+async function scopeOf(c: Context, tenantId: string): Promise<Scope> {
+  const t = tenantAccess(c, tenantId);
+  return withTenant(tenantId, (db) => visibleLocationIds(db, { role: t.role, memberId: t.actor.memberId }));
+}
+admin.use("/businesses/:id/conversations/:convId/*", async (c, next) => {
+  const scope = await scopeOf(c, c.req.param("id"));
+  if (scope && !(await withTenant(c.req.param("id"), (db) => one(db, "select 1 from conversations where id::text = $1 and location_id = any($2::uuid[])", [c.req.param("convId"), scope])))) throw notFound();
+  await next();
+});
+admin.use("/businesses/:id/conversations/:convId", async (c, next) => {
+  const scope = await scopeOf(c, c.req.param("id"));
+  if (scope && !(await withTenant(c.req.param("id"), (db) => one(db, "select 1 from conversations where id::text = $1 and location_id = any($2::uuid[])", [c.req.param("convId"), scope])))) throw notFound();
+  await next();
+});
+admin.use("/businesses/:id/drafts/:draftId/*", async (c, next) => {
+  const scope = await scopeOf(c, c.req.param("id"));
+  if (scope && !(await withTenant(c.req.param("id"), (db) => one(db,
+    "select 1 from drafts d join conversations v on v.id = d.conversation_id where d.id::text = $1 and v.location_id = any($2::uuid[])", [c.req.param("draftId"), scope])))) throw notFound();
+  await next();
+});
+admin.use("/businesses/:id/bookings/:holdId/*", async (c, next) => {
+  const scope = await scopeOf(c, c.req.param("id"));
+  if (scope && !(await withTenant(c.req.param("id"), (db) => one(db, "select 1 from holds where id::text = $1 and location_id = any($2::uuid[])", [c.req.param("holdId"), scope])))) throw notFound();
+  await next();
+});
 
 async function parse<S extends ZodTypeAny>(c: Context, schema: S): Promise<z.infer<S>> {
   let raw: unknown;
@@ -203,6 +233,7 @@ admin.post("/businesses/:id/welcome-email", async (c) => {
 admin.get("/businesses/:id", async (c) => {
   const t = tenantAccess(c, c.req.param("id"));
   const tenantId = t.tenantId;
+  const scope = await scopeOf(c, tenantId);
   return c.json(await withTenant(tenantId, async (db) => {
     const business = await one<any>(db, "select id, slug, name, pack, status, created_at, is_test, paying_since, bonus_enquiries from tenants where id = app_current_tenant()");
     if (!business) throw notFound();
@@ -218,11 +249,12 @@ admin.get("/businesses/:id", async (c) => {
       // customer has had a later reply, and not for ever: after a week it's history, still shown in the conversation.
       failedSends: (business.is_test ? [] : await many(db, `select d.id, d.conversation_id, d.created_at, d.reply_route, (select o.error from outbox o where o.draft_id = d.id) as send_error
                                     from drafts d where d.status = 'failed' and d.created_at > now() - interval '7 days'
+                                      and ($1::uuid[] is null or exists (select 1 from conversations v where v.id = d.conversation_id and v.location_id = any($1)))
                                       and not exists (select 1 from messages m where m.conversation_id = d.conversation_id and m.direction = 'out'
                                                         and m.draft_id is distinct from d.id and m.received_at > coalesce(d.decided_at, d.created_at))
-                                    order by d.created_at desc limit 20`))
+                                    order by d.created_at desc limit 20`, [scope]))
         .map((d: any) => ({ ...d, problem: explainSendError(d.send_error, d.reply_route) })),
-      flaggedDrafts: await many(db, "select id, conversation_id, attention_reason, created_at from drafts where status = 'pending_approval' and needs_attention order by created_at desc limit 20"),
+      flaggedDrafts: await many(db, "select id, conversation_id, attention_reason, created_at from drafts d where status = 'pending_approval' and needs_attention and ($1::uuid[] is null or exists (select 1 from conversations v where v.id = d.conversation_id and v.location_id = any($1))) order by created_at desc limit 20", [scope]),
       brokenConnections: await many(db, "select id, kind, label, last_error from channel_connections where status = 'error'"),
       failedRuns: await many(db, "select id, error, created_at from runs where status = 'failed' and created_at > now() - interval '7 days' order by created_at desc limit 20"),
     };
@@ -239,6 +271,7 @@ admin.get("/businesses/:id", async (c) => {
 // Overview → replies waiting, one at a time: each reply with what the customer said, the most urgent first.
 admin.get("/businesses/:id/waiting", async (c) => {
   const { tenantId } = tenantAccess(c, c.req.param("id"));
+  const scope = await scopeOf(c, tenantId);
   const rows = await withTenant(tenantId, (db) => many(db,
     `select d.id, d.conversation_id, d.kind, d.category, d.reply_route, d.body, d.needs_attention, d.attention_reason, d.created_at,
        coalesce((d.review->>'pass')::boolean, true) as review_pass, ct.name,
@@ -247,7 +280,7 @@ admin.get("/businesses/:id/waiting", async (c) => {
        (select count(*)::int from holds h where h.conversation_id = d.conversation_id and h.status = 'held') as held,
        (d.kind = 'reply' and exists (select 1 from checkatrade_leads l where l.conversation_id = d.conversation_id and l.decision = 'pending')) as lead_pending
      from drafts d join conversations v on v.id = d.conversation_id join contacts ct on ct.id = v.contact_id
-     where d.status = 'pending_approval' order by d.needs_attention desc, d.created_at limit 50`));
+     where d.status = 'pending_approval' and ($1::uuid[] is null or v.location_id = any($1)) order by d.needs_attention desc, d.created_at limit 50`, [scope]));
   return c.json({ waiting: rows });
 });
 
@@ -497,11 +530,12 @@ admin.get("/platform/reports", async (c) => {
 // ---------------------------------------------------------------- watch mode: what WorkBot would have done with real messages
 admin.get("/businesses/:id/observations", async (c) => {
   const { tenantId } = tenantAccess(c, c.req.param("id"));
+  const scope = await scopeOf(c, tenantId);
   const rows = await withTenant(tenantId, (db) => many(db,
     `select o.id, o.conversation_id, o.steps, o.reply, o.route, o.review, o.created_at,
             m.channel, m.received_at, coalesce(m.from_name, ct.name) as from_name, m.subject, left(m.body, 600) as body
      from observations o join messages m on m.id = o.message_id join conversations cv on cv.id = o.conversation_id
-     join contacts ct on ct.id = cv.contact_id order by o.created_at desc limit 30`));
+     join contacts ct on ct.id = cv.contact_id where ($1::uuid[] is null or cv.location_id = any($1)) order by o.created_at desc limit 30`, [scope]));
   return c.json({ observations: rows });
 });
 
@@ -976,12 +1010,15 @@ const memberFields = z.object({
   role: z.enum(["owner", "staff"]),
   whatsapp: z.string().trim().min(6).max(30).optional(),
   isApprover: z.boolean().default(true),
+  /** Which locations this person works at. Left out: the business's default location (new people) or unchanged (edits). */
+  locationIds: z.array(z.string().uuid()).min(1, "Pick at least one location").max(50).optional(),
 });
 
 admin.get("/businesses/:id/members", async (c) => {
   const { tenantId } = tenantAccess(c, c.req.param("id"));
   const members = await withTenant(tenantId, (db) => many(db,
-    `select id, name, email, role, whatsapp_phone as whatsapp, is_approver as "isApprover", (user_id is not null) as "hasLoggedIn"
+    `select id, name, email, role, whatsapp_phone as whatsapp, is_approver as "isApprover", (user_id is not null) as "hasLoggedIn",
+       array(select location_id from tenant_members x where x.id = tenant_members.id union select location_id from member_locations ml where ml.member_id = tenant_members.id) as "locationIds"
      from tenant_members order by created_at`));
   return c.json({ members });
 });
@@ -997,6 +1034,7 @@ admin.post("/businesses/:id/members", async (c) => {
       "insert into tenant_members (tenant_id, name, email, role, whatsapp_phone, is_approver) values (app_current_tenant(), $1, $2, $3, $4, $5) returning id",
       [m.name, email ?? null, m.role, phone ?? null, m.isApprover]);
     await audit(db, { tenantId, actor: actor.audit, action: "member.added", entity: "member", entityId: row!.id, detail: { role: m.role } });
+    if (m.locationIds) await setMemberLocations(db, tenantId, actor.audit, row!.id, m.locationIds).catch((e) => { throw new HTTPException(400, { message: e.message }); });
     return row!.id;
   });
   if (email && m.role === "owner") await linkReferral(email, tenantId);   // a referred sign-up, set up by hand
@@ -1015,6 +1053,7 @@ admin.put("/businesses/:id/members/:memberId", async (c) => {
     await db.query("update tenant_members set name = $2, email = $3, role = $4, whatsapp_phone = $5, is_approver = $6 where id = $1",
       [memberId, m.name, normaliseEmail(m.email) ?? null, m.role, phone ?? null, m.isApprover]);
     await audit(db, { tenantId, actor: actor.audit, action: "member.updated", entity: "member", entityId: memberId, detail: { role: m.role } });
+    if (m.locationIds) await setMemberLocations(db, tenantId, actor.audit, memberId, m.locationIds).catch((e) => { throw new HTTPException(400, { message: e.message }); });
   });
   return c.json({ ok: true });
 });
@@ -1038,20 +1077,70 @@ async function assertAnotherOwner(db: Parameters<Parameters<typeof withTenant>[1
   }
 }
 
+// ---------------------------------------------------------------- locations
+// Staff see their own location(s) (or all, if the business has chosen that); owners and the team see all.
+admin.get("/businesses/:id/locations", async (c) => {
+  const { tenantId, role } = tenantAccess(c, c.req.param("id"));
+  const scope = await scopeOf(c, tenantId);
+  const out = await withTenant(tenantId, async (db) => {
+    const all = await listLocations(db);
+    const used = await many<{ location_id: string; n: number }>(db,
+      "select location_id, count(*)::int as n from conversations where (created_at at time zone coalesce((select nullif(settings->>'timezone', '') from tenants where id = app_current_tenant()), 'Europe/London')) >= date_trunc('month', now() at time zone coalesce((select nullif(settings->>'timezone', '') from tenants where id = app_current_tenant()), 'Europe/London')) group by 1");
+    const n = new Map(used.map((u) => [u.location_id, u.n]));
+    return { locations: all.filter((l) => !scope || scope.includes(l.id)).map((l) => ({ ...l, enquiriesThisMonth: n.get(l.id) ?? 0 })), staffVisibility: await staffVisibility(db) };
+  });
+  return c.json({ ...out, canEdit: role === "admin" || role === "owner" });
+});
+
+admin.put("/businesses/:id/locations/:locId/settings", async (c) => {
+  const { tenantId, actor } = tenantAccess(c, c.req.param("id"), "manage");
+  const body = await c.req.json().catch(() => { throw new HTTPException(400, { message: "Send a JSON body" }); });
+  const loc = await withTenant(tenantId, (db) => updateLocationSettings(db, tenantId, actor.audit, uuid(c.req.param("locId")), body).catch((e) => {
+    if (e instanceof ZodError) throw e;
+    throw notFound();
+  }));
+  return c.json({ location: loc });
+});
+
+admin.put("/businesses/:id/locations/:locId/cap", async (c) => {
+  const { tenantId, actor } = tenantAccess(c, c.req.param("id"), "manage");
+  const { cap } = await parse(c, z.object({ cap: monthlyCapSchema }));
+  await withTenant(tenantId, (db) => setLocationCap(db, tenantId, actor.audit, uuid(c.req.param("locId")), cap).catch((e) => { if (e instanceof ZodError) throw e; throw notFound(); }));
+  return c.json({ ok: true });
+});
+
+// Platform admins only: whether staff see just their own location or all of them.
+admin.put("/businesses/:id/staff-visibility", async (c) => {
+  const a = requireAdmin(c);
+  const id = uuid(c.req.param("id"));
+  const { value } = await parse(c, z.object({ value: z.enum(["own_location", "all_locations"]) }));
+  const ok = await withAdmin(async (db) => {
+    const r = await db.query("update tenants set staff_visibility = $1 where id = $2", [value, id]);
+    if (!r.rowCount) return false;
+    await audit(db, { tenantId: id, actor: `admin:${a.email}`, action: "business.staff_visibility_changed", entity: "tenant", entityId: id, detail: { value } });
+    return true;
+  });
+  if (!ok) throw notFound();
+  return c.json({ ok: true });
+});
+
 // ---------------------------------------------------------------- inbox
 admin.get("/businesses/:id/conversations", async (c) => {
   const { tenantId } = tenantAccess(c, c.req.param("id"));
   const waiting = c.req.query("waiting") === "1";
+  const scope = await scopeOf(c, tenantId);
   const rows = await withTenant(tenantId, (db) => many(db,
     `select v.id, v.status, ct.name, greatest(v.last_inbound_at, v.created_at) as last_activity_at,
        (select left(m.body, 140) from messages m where m.conversation_id = v.id order by m.received_at desc limit 1) as preview,
        (select count(*)::int from drafts d where d.conversation_id = v.id and d.status = 'pending_approval') as drafts_waiting,
-       exists (select 1 from drafts d where d.conversation_id = v.id and d.status = 'pending_approval' and d.needs_attention) as needs_attention
-     from conversations v join contacts ct on ct.id = v.contact_id
+       exists (select 1 from drafts d where d.conversation_id = v.id and d.status = 'pending_approval' and d.needs_attention) as needs_attention,
+       v.location_id, l.name as location_name, v.over_cap
+     from conversations v join contacts ct on ct.id = v.contact_id join locations l on l.id = v.location_id
      where ($1::boolean is false or exists (select 1 from drafts d where d.conversation_id = v.id and d.status = 'pending_approval'))
-     order by greatest(v.last_inbound_at, v.created_at) desc limit $2`, [waiting, limitOf(c, 50, 100)]));
+       and ($3::uuid[] is null or v.location_id = any($3))
+     order by greatest(v.last_inbound_at, v.created_at) desc limit $2`, [waiting, limitOf(c, 50, 100), scope]));
   const needsYou = await withTenant(tenantId, (db) => one<{ n: number }>(db,
-    "select count(distinct conversation_id)::int as n from drafts where status = 'pending_approval'"));
+    "select count(distinct d.conversation_id)::int as n from drafts d join conversations v on v.id = d.conversation_id where d.status = 'pending_approval' and ($1::uuid[] is null or v.location_id = any($1))", [scope]));
   return c.json({ conversations: rows, needsYou: needsYou!.n });
 });
 
@@ -1060,7 +1149,8 @@ admin.get("/businesses/:id/conversations/:convId", async (c) => {
   const convId = uuid(c.req.param("convId"));
   const out = await withTenant(tenantId, async (db) => {
     const conv = await one(db,
-      `select v.id, v.status, v.quoted_at, v.chased_at, v.completed_at, v.feedback_asked_at, ct.name, ct.ignored_at,
+      `select v.id, v.status, v.quoted_at, v.chased_at, v.completed_at, v.feedback_asked_at, ct.name, ct.ignored_at, v.over_cap,
+         (select l.name from locations l where l.id = v.location_id) as location_name,
          (select max(h.end_at) from holds h where h.conversation_id = v.id and h.status = 'confirmed') as booked_until
        from conversations v join contacts ct on ct.id = v.contact_id where v.id = $1`, [convId]);
     if (!conv) return undefined;
@@ -1213,11 +1303,12 @@ admin.post("/businesses/:id/drafts/:draftId/edit", async (c) => {
 // ---------------------------------------------------------------- bookings
 admin.get("/businesses/:id/bookings", async (c) => {
   const { tenantId } = tenantAccess(c, c.req.param("id"));
+  const scope = await scopeOf(c, tenantId);
   const rows = await withTenant(tenantId, (db) => many(db,
     `select h.id, h.service, h.start_at, h.end_at, h.status, h.expires_at, h.conversation_id, ct.name as customer
      from holds h left join contacts ct on ct.id = h.contact_id
-     where h.status in ('held', 'confirmed') or h.start_at > now() - interval '30 days'
-     order by h.start_at desc limit 200`));
+     where (h.status in ('held', 'confirmed') or h.start_at > now() - interval '30 days') and ($1::uuid[] is null or h.location_id = any($1))
+     order by h.start_at desc limit 200`, [scope]));
   return c.json({ bookings: rows });
 });
 
@@ -1269,6 +1360,13 @@ admin.get("/businesses/:id/feed", async (c) => {
     const tz = (await one<{ tz: string }>(db, "select coalesce(settings->>'timezone', 'Europe/London') as tz from tenants where id = app_current_tenant()"))?.tz ?? "Europe/London";
     return feed(db, tz, { before, limit: limitOf(c, 60, 200) });
   });
+  // Steps about another location's customers are left out for staff who only see their own.
+  const scope = await scopeOf(c, tenantId);
+  if (scope) {
+    const convIds = [...new Set(items.map((i) => i.conversationId).filter((x): x is string => !!x))];
+    const ok = new Set((await withTenant(tenantId, (db) => many<{ id: string }>(db, "select id from conversations where id = any($1::uuid[]) and location_id = any($2::uuid[])", [convIds, scope]))).map((r) => r.id));
+    return c.json({ items: items.filter((i) => !i.conversationId || ok.has(i.conversationId)) });
+  }
   return c.json({ items });
 });
 

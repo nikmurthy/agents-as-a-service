@@ -9,6 +9,7 @@ import { env } from "./env.js";
 import { audit } from "./audit.js";
 import { bookingSystem, bookingSystemById, connectionProblem, personFor } from "./booking-systems.js";
 import { BookingSystemError, pickType } from "./integrations/booking.js";
+import { effectiveSchedule, loadLocation } from "./locations.js";
 
 // Availability = working hours, minus busy time in the business's Google Calendar, minus our own open holds.
 // Holds are written to Google as tentative events too, so the owner sees them in their diary.
@@ -31,7 +32,8 @@ interface Diary {
   patch(id: string, p: Partial<CalendarEvent>): Promise<void>;
   remove(id: string): Promise<void>;
 }
-export async function diary(db: Db, conn: Connection): Promise<Diary> {
+/** `calendarId` is a location's own Google Calendar; without it the business's connected calendar is used. */
+export async function diary(db: Db, conn: Connection, calendarId?: string | null): Promise<Diary> {
   if (conn.kind === "outlook_calendar") {
     const t = await microsoftToken(db, conn);
     const m = clients.microsoft;
@@ -39,7 +41,7 @@ export async function diary(db: Db, conn: Connection): Promise<Diary> {
   }
   const t = await googleToken(db, conn);
   const g = clients.google;
-  const cal = conn.external_id;
+  const cal = calendarId || conn.external_id;
   return { busy: (f, to) => g.freeBusy(t, cal, f, to), insert: (ev) => g.insertEvent(t, cal, ev), patch: (id, p) => g.patchEvent(t, cal, id, p), remove: (id) => g.deleteEvent(t, cal, id) };
 }
 
@@ -50,21 +52,27 @@ export async function canOfferTimes(db: Db): Promise<boolean> {
 
 export async function availability(
   db: Db, tenant: Tenant, now: Date,
-  args: { durationMinutes: number; fromDate?: string; toDate?: string; limit?: number; service?: string },
+  args: { durationMinutes: number; fromDate?: string; toDate?: string; limit?: number; service?: string; locationId?: string | null },
 ): Promise<Slot[]> {
   const conn = await calendarConnection(db);
   const sys = await bookingSystem(db);
   if (!conn && !sys) return [];
   const tz = tenant.settings.timezone;
+  // A location's own hours, slot length and calendar win over the business's; a location with none uses the business's.
+  const loc = args.locationId ? await loadLocation(db, args.locationId) : undefined;
+  const sched = effectiveSchedule(tenant, loc);
+  const ownCalendar = conn?.kind === "google_calendar" ? loc?.settings.calendarId : undefined;
   const nowLocal = utcToLocal(now, tz);
   const fromDate = args.fromDate && args.fromDate > nowLocal.slice(0, 10) ? args.fromDate : nowLocal.slice(0, 10);
   const toDate = args.toDate ?? addDaysLocal(nowLocal, 14);
   const rangeStart = localToUtc(fromDate + "T00:00", tz);
   const rangeEnd = localToUtc(addDaysLocal(toDate, 1) + "T00:00", tz);
 
-  const busyGoogle = conn ? await (await diary(db, conn)).busy(rangeStart.toISOString(), rangeEnd.toISOString()) : [];
+  const busyGoogle = conn ? await (await diary(db, conn, ownCalendar)).busy(rangeStart.toISOString(), rangeEnd.toISOString()) : [];
   const busyHolds = await many<{ start_at: Date; end_at: Date }>(db,
-    "select start_at, end_at from holds where status in ('held', 'confirmed') and end_at > $1 and start_at < $2", [rangeStart, rangeEnd]);
+    // Holds in a location's own calendar only block that location; the shared business diary is blocked by all of them.
+    `select start_at, end_at from holds where status in ('held', 'confirmed') and end_at > $1 and start_at < $2
+       and ($3::text is null or calendar_id = $3 or location_id = $4)`, [rangeStart, rangeEnd, ownCalendar ?? null, args.locationId ?? null]);
   const busy = [
     ...busyGoogle.map((b) => [Date.parse(b.start), Date.parse(b.end)]),
     ...busyHolds.map((h) => [h.start_at.getTime(), h.end_at.getTime()]),
@@ -97,13 +105,13 @@ export async function availability(
   }
 
   const dur = args.durationMinutes * 60_000;
-  const { days, start, end } = tenant.settings.workingHours;
+  const { days, start, end } = sched.workingHours;
   for (let d = fromDate; d <= toDate; d = addDaysLocal(d, 1)) {
     const dow = isoWeekday(d);
     if (!days.includes(dow)) continue;
     const open = localToUtc(`${d}T${start}`, tz).getTime();
     const close = localToUtc(`${d}T${end}`, tz).getTime();
-    for (let s = open; s + dur <= close; s += 30 * 60_000) {
+    for (let s = open; s + dur <= close; s += sched.slotMinutes * 60_000) {
       if (s < earliest) continue;
       if (busy.some(([b0, b1]) => s < b1 && s + dur > b0)) continue;
       slots.push({ start: utcToLocal(new Date(s), tz), end: utcToLocal(new Date(s + dur), tz), day: DAY[dow] });
@@ -113,19 +121,19 @@ export async function availability(
   return slots;
 }
 
-export async function isFree(db: Db, tenant: Tenant, now: Date, slot: Slot): Promise<boolean> {
+export async function isFree(db: Db, tenant: Tenant, now: Date, slot: Slot, locationId?: string | null): Promise<boolean> {
   const tz = tenant.settings.timezone;
   const dur = Math.round((localToUtc(slot.end, tz).getTime() - localToUtc(slot.start, tz).getTime()) / 60_000);
   if (!(dur > 0)) return false;
   const day = slot.start.slice(0, 10);
-  const free = await availability(db, tenant, now, { durationMinutes: dur, fromDate: day, toDate: day, limit: 200 });
+  const free = await availability(db, tenant, now, { durationMinutes: dur, fromDate: day, toDate: day, limit: 200, locationId });
   return free.some((f) => f.start === slot.start.slice(0, 16));
 }
 
 /** Holds a slot: a tentative event in Google Calendar plus a hold row that expires if the customer doesn't pick it. */
 export async function createHold(
   db: Db, tenant: Tenant,
-  h: { conversationId: string; contactId: string; contactName?: string; service?: string; slot: Slot },
+  h: { conversationId: string; contactId: string; contactName?: string; service?: string; slot: Slot; locationId?: string | null },
 ): Promise<string> {
   const conn = await calendarConnection(db);
   const sys = await bookingSystem(db);
@@ -134,16 +142,18 @@ export async function createHold(
   const startAt = localToUtc(h.slot.start, tz);
   const endAt = localToUtc(h.slot.end, tz);
   const type = sys ? pickType(sys.cfg, Math.round((endAt.getTime() - startAt.getTime()) / 60_000), h.service) : undefined;
+  const loc = h.locationId ? await loadLocation(db, h.locationId) : undefined;
+  const calendarId = conn?.kind === "google_calendar" ? loc?.settings.calendarId ?? null : null;
   const row = await one<{ id: string }>(db,
-    `insert into holds (tenant_id, conversation_id, contact_id, calendar_connection_id, booking_connection_id, external_type_id, service, start_at, end_at, expires_at)
-     values (app_current_tenant(), $1, $2, $3, $4, $5, $6, $7, $8, now() + make_interval(hours => $9)) returning id`,
-    [h.conversationId, h.contactId, conn?.id ?? null, sys?.connId ?? null, type?.id ?? null, h.service ?? null, startAt, endAt, env.holdHours]);
+    `insert into holds (tenant_id, conversation_id, contact_id, calendar_connection_id, booking_connection_id, external_type_id, service, start_at, end_at, expires_at, location_id, calendar_id)
+     values (app_current_tenant(), $1, $2, $3, $4, $5, $6, $7, $8, now() + make_interval(hours => $9), $10, $11) returning id`,
+    [h.conversationId, h.contactId, conn?.id ?? null, sys?.connId ?? null, type?.id ?? null, h.service ?? null, startAt, endAt, env.holdHours, h.locationId ?? null, calendarId]);
   if (!conn) {
     // The booking system has no "pencilled in" state: the time is kept free here until the customer picks.
     await audit(db, { tenantId: tenant.id, actor: "system", action: "booking.held", entity: "hold", entityId: row!.id });
     return row!.id;
   }
-  const ev = await (await diary(db, conn)).insert({
+  const ev = await (await diary(db, conn, calendarId)).insert({
     summary: `HELD: ${h.service ?? "Appointment"} – ${h.contactName ?? "customer"}`,
     description: "Held automatically while the customer chooses a time. Released if not chosen.",
     start: { dateTime: h.slot.start + ":00", timeZone: tz },
@@ -182,7 +192,7 @@ export async function confirmHold(db: Db, holdId: string, contactName?: string, 
   }
   const conn = hold.calendar_connection_id ? await one<Connection>(db, "select * from channel_connections where id = $1", [hold.calendar_connection_id]) : undefined;
   if (conn && hold.calendar_event_id) {
-    await (await diary(db, conn)).patch(hold.calendar_event_id, {
+    await (await diary(db, conn, hold.calendar_id)).patch(hold.calendar_event_id, {
       summary: `${hold.service ?? "Appointment"} – ${contactName ?? "customer"}`, status: "confirmed",
     });
   }
@@ -212,7 +222,7 @@ export async function releaseHold(db: Db, holdId: string, status: "released" | "
     const conn = await one<Connection>(db, "select * from channel_connections where id = $1", [hold.calendar_connection_id]);
     if (conn) {
       try {
-        await (await diary(db, conn)).remove(hold.calendar_event_id);
+        await (await diary(db, conn, hold.calendar_id)).remove(hold.calendar_event_id);
       } catch { /* already gone from the diary: fine */ }
     }
   }

@@ -7,6 +7,7 @@ import { loadAgents } from "../agents/registry.js";
 import { runAgent } from "../agents/runner.js";
 import type { ToolContext } from "../agents/tools.js";
 import { modelView } from "../privacy.js";
+import { locationOfConversation } from "../locations.js";
 import { canOfferTimes, confirmHold, createHold, isFree, openHolds, releaseHold } from "../calendar.js";
 import { getConnection } from "../connections.js";
 import { audit } from "../audit.js";
@@ -202,13 +203,14 @@ async function applyBooking(db: Db, tenant: Tenant, b: BookingResult, msg: any, 
     return { ...b, action: "none" as const, slots: [] };
   }
   if (b.action === "propose_slots" || b.action === "move_appointment") {
+    const location = await locationOfConversation(db, msg.conv_id);
     const valid = [];
-    for (const s of b.slots.slice(0, 3)) if (await isFree(db, tenant, now, s)) valid.push(s);
+    for (const s of b.slots.slice(0, 3)) if (await isFree(db, tenant, now, s, location)) valid.push(s);
     if (valid.length < b.slots.length) events.push({ step: "guard", detail: `removed ${b.slots.length - valid.length} slot(s) not free in the diary` });
     // A fresh offer replaces any earlier unconfirmed one.
     for (const o of offered) await releaseHold(db, o.holdId, "released");
     for (const s of valid) {
-      holdIds.push(await createHold(db, tenant, { conversationId: msg.conv_id, contactId: msg.contact_id, contactName: msg.contact_name ?? msg.from_name, service: b.service, slot: s }));
+      holdIds.push(await createHold(db, tenant, { conversationId: msg.conv_id, contactId: msg.contact_id, contactName: msg.contact_name ?? msg.from_name, service: b.service, slot: s, locationId: location }));
     }
     events.push({ step: "booking", detail: `held ${holdIds.length} slot(s)` });
     return { ...b, slots: valid, holdIds };

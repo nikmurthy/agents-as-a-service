@@ -2,6 +2,7 @@ import { useState, type FormEvent } from "react";
 import { get, put } from "../api";
 import { useBiz } from "../ctx";
 import { Card, ErrorNote, Field, Loading, Page, useAction, useLoad } from "../ui";
+import { LocationsCard } from "./Locations";
 
 const KNOWN = ["tone", "signOff", "timezone", "services", "priceGuide", "replyGuidance", "replyVia", "workingHours", "serviceArea", "escalationName",
   "spotCheckEvery", "reviewerPassScore", "checkatradeSenders", "retentionDays", "sensitiveRetentionDays", "suppliers", "materials"];
@@ -153,6 +154,7 @@ function Form({ id, initial, canEdit }: { id: string; initial: any; canEdit: boo
         {done && <p className="note good" role="status">{done}</p>}
         {canEdit && <div className="sticky"><button className="primary" disabled={busy}>{busy ? "Saving…" : "Save changes"}</button></div>}
       </form>
+      <LocationsCard />
     </Page>
   );
 }

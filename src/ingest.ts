@@ -1,3 +1,4 @@
+import { checkLocationCap } from "./locations.js";
 import type { Db } from "./db.js";
 import { one, withTenant } from "./db.js";
 import type { InboundMessage } from "./types.js";
@@ -85,8 +86,11 @@ async function openConversation(db: Db, contactId: string, m: InboundMessage, lo
   }
   // A location that has been switched off takes no new enquiries: they go to the main location (null = the default).
   const open = locationId && (await one(db, "select 1 from locations where id = $1 and active", [locationId])) ? locationId : null;
-  const c = await one<{ id: string }>(db,
-    "insert into conversations (tenant_id, contact_id, last_inbound_at, whatsapp_window_closes_at, email_thread, dm_window_closes_at, location_id) values (app_current_tenant(), $1, $2, $3, $4, $5, $6) returning id",
+  const c = await one<{ id: string; tenant_id: string; location_id: string }>(db,
+    "insert into conversations (tenant_id, contact_id, last_inbound_at, whatsapp_window_closes_at, email_thread, dm_window_closes_at, location_id) values (app_current_tenant(), $1, $2, $3, $4, $5, $6) returning id, tenant_id, location_id",
     [contactId, m.receivedAt, windowCloses, thread, dmCloses, open]);
+  // A location with a monthly cap: the enquiry past it is flagged, nothing is stopped. The business total still drives the allowance.
+  const tz = (await one<{ tz: string }>(db, "select coalesce(nullif(settings->>'timezone', ''), 'Europe/London') as tz from tenants where id = app_current_tenant()"))?.tz;
+  await checkLocationCap(db, c!.tenant_id, c!.id, c!.location_id, tz);
   return c!.id;
 }
