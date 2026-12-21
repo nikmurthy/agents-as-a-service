@@ -8,7 +8,25 @@ Open gates: meta-approval, meta-account-restored, dpia, google-verification, fir
 
 Take the first group from the top. Items in a group touch the same files, so do them in **one branch, one PR**.
 
-_Nothing is marked `ready` yet. Triage the ideas below._
+### Group 1
+
+| ID | Title | Type | Effort | Score |
+|---|---|---|---|---|
+| HWB-057 | Locations 2/6: route each enquiry to one location | feature | M | 8.5 |
+
+### Group 2 (3 items, shared files)
+
+| ID | Title | Type | Effort | Score |
+|---|---|---|---|---|
+| HWB-059 | Locations 4/6: people per location, and staff see only their own location | feature | M | 8.5 |
+| HWB-060 | Locations 5/6: enquiries counted for the whole business, optional monthly cap per location | feature | M | 8.5 |
+| HWB-058 | Locations 3/6: per-location hours, booking links, time slots, phone/WhatsApp and calendar | feature | L | 4.3 |
+
+### Group 3
+
+| ID | Title | Type | Effort | Score |
+|---|---|---|---|---|
+| HWB-061 | Locations 6/6: Admin shows each business with its branches listed under it | feature | M | 8.5 |
 
 ## 2. Needs triage (ideas without enough detail to build)
 
@@ -51,11 +69,6 @@ _Nothing is marked `ready` yet. Triage the ideas below._
 | HWB-041 | Pre-built page 4/5: a 10-message test chat on the page, no email address needed | HWB-040 |
 | HWB-042 | Pre-built page 5/5: "Make this mine" starts the trial and carries the draft into setup | HWB-040 |
 | HWB-047 | Order materials 3/3: when a job is confirmed, draft the supplier order for delivery the day before | HWB-046 |
-| HWB-057 | Locations 2/6: route each enquiry to one location | HWB-056 |
-| HWB-058 | Locations 3/6: per-location hours, booking links, time slots, phone/WhatsApp and calendar | HWB-056 |
-| HWB-059 | Locations 4/6: people per location, and staff see only their own location | HWB-056 |
-| HWB-060 | Locations 5/6: enquiries counted for the whole business, optional monthly cap per location | HWB-056 |
-| HWB-061 | Locations 6/6: Admin shows each business with its branches listed under it | HWB-056 |
 
 ## 5. In flight
 
@@ -64,4 +77,3 @@ _Nothing is marked `ready` yet. Triage the ideas below._
 | HWB-006 | Prefer a permanent token in onboarding and warn when a temporary one is in use | feature | M | 8.5 |
 | HWB-010 | Finish Meta app review, Tech Provider status and Embedded Signup | owner-task | L | 5.5 |
 | HWB-040 | Pre-built page 3/5: the private page itself (samples, approval note, log example), noindex | site | M | 12.5 |
-| HWB-056 | Locations 1/6: a business has many named locations (data model) | feature | M | 8.5 |
