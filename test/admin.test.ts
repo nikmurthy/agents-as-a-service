@@ -158,6 +158,22 @@ test("connecting a number by ID: Meta is asked first, so a wrong ID is refused w
   assert.equal(conn?.label, "+44 7700 900777");
 });
 
+test("a temporary WhatsApp token is saved with a warning that names the expiry date; permanent and unknown tokens give none, and the token is never audited", async () => {
+  const body = (accessToken: string) => ({ phoneNumberId: "106540352242922", wabaId: "200000000000001", accessToken });
+  const temp = await api("ownerA", "POST", `/businesses/${A}/connections/whatsapp`, body("temp-token-abcdef"));
+  assert.equal(temp.status, 200, "saved anyway");
+  assert.match(temp.json.tokenWarning, /This token expires on \d{1,2} \w+ \d{4}\. Replies will stop sending then\./);
+  const perm = await api("ownerA", "POST", `/businesses/${A}/connections/whatsapp`, body("permanent-token-abc"));
+  assert.equal(perm.status, 200);
+  assert.equal(perm.json.tokenWarning, undefined);
+  const unknown = await api("ownerA", "POST", `/businesses/${A}/connections/whatsapp`, body("broken-token-abcdef"));
+  assert.equal(unknown.status, 200, "a failed Meta check never blocks saving");
+  assert.equal(unknown.json.tokenWarning, undefined);
+  const rows = await withTenant(A, (db) => db.query("select detail::text as d from audit_log where action = 'whatsapp.connected' order by at desc limit 3"));
+  assert.ok(rows.rows.length >= 3 && rows.rows.every((r: any) => !/token-/.test(r.d) && /token_expires/.test(r.d)), "audit says only token_expires true/false");
+  assert.ok(rows.rows.some((r: any) => /true/.test(r.d)));
+});
+
 test("staff can look and decide on replies but not change settings or people", async () => {
   assert.equal((await api("staffA", "GET", `/businesses/${A}/settings`)).json.canEdit, false);
   const s = (await api("ownerA", "GET", `/businesses/${A}/settings`)).json.settings;

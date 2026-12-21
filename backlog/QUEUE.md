@@ -12,12 +12,6 @@ Take the first group from the top. Items in a group touch the same files, so do 
 
 | ID | Title | Type | Effort | Score |
 |---|---|---|---|---|
-| HWB-006 | Prefer a permanent token in onboarding and warn when a temporary one is in use | feature | M | 8.5 |
-
-### Group 2
-
-| ID | Title | Type | Effort | Score |
-|---|---|---|---|---|
 | HWB-056 | Locations 1/6: a business has many named locations (data model) | feature | M | 8.5 |
 
 ## 2. Needs triage (ideas without enough detail to build)
@@ -74,6 +68,7 @@ Take the first group from the top. Items in a group touch the same files, so do 
 
 | ID | Title | Type | Effort | Score |
 |---|---|---|---|---|
+| HWB-006 | Prefer a permanent token in onboarding and warn when a temporary one is in use | feature | M | 8.5 |
 | HWB-010 | Finish Meta app review, Tech Provider status and Embedded Signup | owner-task | L | 5.5 |
 | HWB-021 | Live-trials scoreboard against the 100 by 31 January goal | growth | S | 15 |
 | HWB-038 | Pre-built page 1/5: store a prospect's draft and give it a private link (admin only) | feature | M | 12.5 |

@@ -22,7 +22,7 @@ You need: your phone with WhatsApp, a Facebook login, and Bitwarden.
 1. Go to **developers.facebook.com** → **My Apps** → **Create app**. Choose the use case **Connect with customers through WhatsApp**, and the business portfolio you want it under. Name it, for example, "Assistant test business".
 2. Open **WhatsApp → API Setup**. Meta has given the app a **test number**. Note its **Phone number ID** (not the phone number itself).
 3. Under **To**, add **your own WhatsApp number**. Meta sends a code to your WhatsApp; type it in. (The test number can only send to numbers added here, up to 5.)
-4. Make a token that doesn't expire: **business.facebook.com → Settings → Users → System users** → add one (Admin) → **Assign assets**: the app and the WhatsApp account, with full control → **Generate token** with the permissions `whatsapp_business_messaging` and `whatsapp_business_management`. Copy it straight into Bitwarden as a note for now (it goes into the admin app in A3, not into Fly).
+4. Make a token that doesn't expire: **business.facebook.com → Settings → Users → System users** → add one (Admin) → **Assign assets**: the app and the WhatsApp account, with full control → **Generate token** with the permissions `whatsapp_business_messaging` and `whatsapp_business_management`. Copy it straight into Bitwarden as a note for now (it goes into the admin app in A3, not into Fly). How to tell which you have: a token from the API Setup page is temporary and lasts about a day; the admin app warns with the expiry date if you paste one. A system-user token doesn't expire and gives no warning.
 5. **App settings → Basic → App secret** → Show → copy it into Bitwarden as `WA_APP_SECRET`.
 6. Make up a random string and save it in Bitwarden as `WA_VERIFY_TOKEN`.
 

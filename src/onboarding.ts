@@ -4,6 +4,7 @@ import { encryptJson, randomToken } from "./crypto.js";
 import { normalisePhone } from "./channels/parse.js";
 import { audit } from "./audit.js";
 import { env } from "./env.js";
+import { clients } from "./integrations/index.js";
 import { googleConnectLink } from "./google-link.js";
 import { linkReferral } from "./referrals.js";
 import type { TenantSettings } from "./types.js";
@@ -54,14 +55,21 @@ export async function tenantBySlug(slug: string) {
 }
 
 /** Until Meta Embedded Signup is set up: store the business's WhatsApp phone number id and token by hand. */
-export async function connectWhatsApp(tenantId: string, phoneNumberId: string, accessToken: string, by = "admin", label?: string) {
+export async function connectWhatsApp(tenantId: string, phoneNumberId: string, accessToken: string, by = "admin", label?: string): Promise<{ tokenWarning?: string }> {
+  // A temporary test token stops working after a day or so and replies silently stop sending. Warn, but still save it (the owner may be testing).
+  const info = await clients.whatsapp.inspectToken(accessToken).catch(() => ({ known: false, valid: true, expiresAt: null as Date | null }));
+  const expires = info.expiresAt;
+  const tokenWarning = expires
+    ? `This token expires on ${expires.toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "Europe/London" })}. Replies will stop sending then. Use a system-user token that doesn't expire.`
+    : undefined;
   await withTenant(tenantId, async (db) => {
     await db.query(
       `insert into channel_connections (tenant_id, kind, external_id, secret_ciphertext, label) values (app_current_tenant(), 'whatsapp', $1, $2, $3)
        on conflict (kind, external_id) do update set secret_ciphertext = excluded.secret_ciphertext, label = coalesce(excluded.label, channel_connections.label), status = 'active'`,
       [phoneNumberId, encryptJson({ accessToken }), label ?? null]);
-    await audit(db, { tenantId, actor: by, action: "whatsapp.connected" });
+    await audit(db, { tenantId, actor: by, action: "whatsapp.connected", detail: { token_expires: expires !== null } });
   });
+  return tokenWarning ? { tokenWarning } : {};
 }
 
 export const HOOK_PATH = { web_form: "forms", checkatrade_webhook: "checkatrade", sms_relay: "sms" } as const;

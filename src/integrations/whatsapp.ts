@@ -7,6 +7,8 @@ export interface WhatsAppClient {
   sendButtons(from: WaSender, to: string, body: string, buttons: { id: string; title: string }[]): Promise<{ id: string }>;
   /** Pre-approved template: works outside the 24-hour window. Quick-reply payloads come back as button replies. */
   sendTemplate(from: WaSender, to: string, name: string, lang: string, bodyParams: string[], quickReplyPayloads: string[]): Promise<{ id: string }>;
+  /** Asks Meta whether a token is valid and when it expires (expiresAt is null if it never expires or Meta couldn't say). Never throws. */
+  inspectToken(token: string): Promise<{ known: boolean; valid: boolean; expiresAt: Date | null }>;
   /** Looks the number up with Meta using its token. Sends nothing. */
   checkSender(from: WaSender): Promise<{ ok: boolean; detail: string }>;
 
@@ -50,6 +52,19 @@ async function graph(from: WaSender, payload: Record<string, unknown>): Promise<
 }
 
 export const whatsAppCloud: WhatsAppClient = {
+  async inspectToken(token) {
+    const unknown = { known: false, valid: true, expiresAt: null };
+    if (!env.metaAppId || !env.metaAppSecret) return unknown;
+    try {
+      // Meta's debug_token: data.is_valid, and data.expires_at in seconds since 1970 (0 means it never expires).
+      const j = await graphCall("debug_token", "", { query: { input_token: token, access_token: `${env.metaAppId}|${env.metaAppSecret}` } });
+      if (typeof j?.data?.is_valid !== "boolean") return unknown;
+      const exp = Number(j.data.expires_at ?? 0);
+      return { known: true, valid: j.data.is_valid, expiresAt: exp > 0 ? new Date(exp * 1000) : null };
+    } catch {
+      return unknown;   // never block saving, and never put the token in a message
+    }
+  },
   async checkSender(from) {
     const res = await fetch(`https://graph.facebook.com/${env.graphApiVersion}/${from.phoneNumberId}?fields=display_phone_number,verified_name`, {
       headers: { Authorization: `Bearer ${from.accessToken}` },
