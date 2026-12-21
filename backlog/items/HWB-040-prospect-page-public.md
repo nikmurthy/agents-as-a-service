@@ -2,7 +2,7 @@
 id: HWB-040
 title: Pre-built page 3/5: the private page itself (samples, approval note, log example), noindex
 status: in-review
-pr: PRNUM
+pr: 130
 type: site
 impact: 5
 urgency: 5
