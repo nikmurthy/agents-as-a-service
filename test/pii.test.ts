@@ -34,6 +34,13 @@ test("the AI sees the postcode area only, no street address, doctor, GP practice
   assert.equal(v.customerFirstName, "Kit");
 });
 
+test("measurements are not mistaken for addresses; real squares still are", () => {
+  const v = modelView({ channel: "whatsapp", receivedAt: "2026-12-21T22:37:00Z", fromName: "Nik", text: "Quote for a kitchen floor? It's about 12 square metres, and the hall is 20 sq ft. We're at 4 Berkeley Square." });
+  assert.match(v.text, /12 square metres/);
+  assert.match(v.text, /20 sq ft/);
+  assert.doesNotMatch(v.text, /Berkeley Square/);
+});
+
 test("a reply that leaks or asks for sensitive details is held for the owner", () => {
   assert.match(personalDataInReply("Hi Kit, see you at [street address] on Tuesday.")!, /gap where someone's personal details were hidden/);
   assert.match(personalDataInReply("Your NHS number 943 476 5919 is on file.")!, /ID, card or bank number/);
