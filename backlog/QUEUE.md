@@ -28,7 +28,9 @@ Take the first group from the top. Items in a group touch the same files, so do 
 
 ## 2. Needs triage (ideas without enough detail to build)
 
-_None._
+| ID | Title | Type | Effort | Score |
+|---|---|---|---|---|
+| HWB-049 | Admin Flows and Canvas list use cases from the registry instead of by hand | tech-debt | M | 3.5 |
 
 ## 3. Needs you (owner tasks and approvals)
 
@@ -44,6 +46,7 @@ _None._
 | HWB-031 | Move Google Cloud and Fly to a business account | - | - |
 | HWB-033 | Tune the Checkatrade lead reader on a real lead email | - | - |
 | HWB-037 | After PR 83 is merged and migrated, run the demo-data command on Test Business | - | - |
+| HWB-046 | Order materials 2/3: decide how a supplier order may be sent (a supplier is not a customer) | HWB-047 | - |
 
 ## 4. Blocked
 
@@ -65,9 +68,7 @@ _None._
 | HWB-040 | Pre-built page 3/5: the private page itself (samples, approval note, log example), noindex | HWB-038, HWB-039 |
 | HWB-041 | Pre-built page 4/5: a 10-message test chat on the page, no email address needed | HWB-040 |
 | HWB-042 | Pre-built page 5/5: "Make this mine" starts the trial and carries the draft into setup | HWB-040 |
-| HWB-046 | Order materials 2/3: decide how a supplier order may be sent (a supplier is not a customer) | HWB-045 |
-| HWB-047 | Order materials 3/3: when a job is confirmed, draft the supplier order for delivery the day before | HWB-045, HWB-046 |
-| HWB-049 | Admin Flows and Canvas list use cases from the registry instead of by hand | HWB-048 |
+| HWB-047 | Order materials 3/3: when a job is confirmed, draft the supplier order for delivery the day before | HWB-046 |
 | HWB-057 | Locations 2/6: route each enquiry to one location | HWB-056 |
 | HWB-058 | Locations 3/6: per-location hours, booking links, time slots, phone/WhatsApp and calendar | HWB-056 |
 | HWB-059 | Locations 4/6: people per location, and staff see only their own location | HWB-056 |
@@ -83,7 +84,4 @@ _None._
 | HWB-038 | Pre-built page 1/5: store a prospect's draft and give it a private link (admin only) | feature | M | 12.5 |
 | HWB-043 | "Ask your team" one box: a router picks the right team member, code checks the choice | feature | M | 6 |
 | HWB-044 | Morning update suggests duties that are not switched on yet (offered, never switched on by code) | feature | S | 12 |
-| HWB-045 | Order materials 1/3: save a supplier and a usual materials list per service (settings only, nothing sent) | feature | M | 3.5 |
-| HWB-048 | One use-case registry in code so a new use case is one entry, with a test that catches a missed place | tech-debt | S | 9 |
 | HWB-053 | Call it "Admin" not "HeyWorkBot team", and keep platform-wide settings apart from business settings | fix | M | 7.5 |
-| HWB-054 | Much more demo data in Test Business so it can be shown to clients | feature | M | 7.5 |
