@@ -211,6 +211,16 @@ test("owner edits settings; invalid settings are refused with a clear reason; un
   assert.equal(log.detail.previous.signOff, cur.settings.signOff, "the previous version is kept in the audit log");
 });
 
+test("services without minutes save and come back as saved", async () => {
+  const cur = (await api("ownerA", "GET", `/businesses/${A}/settings`)).json;
+  const settings = { ...cur.settings }; delete settings.agentVersions;
+  const services = [{ name: "Measure-up and quote visit", price: "Free" }, { name: "Fitting job", durationMinutes: null }];
+  const r = await api("ownerA", "PUT", `/businesses/${A}/settings`, { settings: { ...settings, services, priceGuide: [{ item: "Laminate, fitting only", range: "£12–£18 per m²" }] } });
+  assert.equal(r.status, 200, JSON.stringify(r.json));
+  const back = (await api("ownerA", "GET", `/businesses/${A}/settings`)).json.settings;
+  assert.deepEqual(back.services, [{ name: "Measure-up and quote visit", price: "Free" }, { name: "Fitting job" }]);
+});
+
 test("approving in the Inbox sends once, and a second tap does nothing", async () => {
   const { draftId } = await makeDraft(A);
   const first = await api("ownerA", "POST", `/businesses/${A}/drafts/${draftId}/approve`);
