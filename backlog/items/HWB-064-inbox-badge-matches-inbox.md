@@ -2,7 +2,7 @@
 id: HWB-064
 title: Inbox badge counts only what the Inbox lists
 status: in-review
-pr: 0
+pr: 155
 type: fix
 impact: 3
 urgency: 4

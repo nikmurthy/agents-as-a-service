@@ -2,7 +2,7 @@
 id: HWB-065
 title: Every "Get set up" card opens its set-up screen
 status: in-review
-pr: 0
+pr: 155
 type: feature
 impact: 2
 urgency: 3
