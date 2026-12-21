@@ -1,7 +1,7 @@
 ---
 id: HWB-062
 title: Fix the 21 accessibility problems the new scan found on the public site
-status: idea
+status: merged
 type: tech-debt
 impact: 3
 urgency: 2
@@ -19,3 +19,5 @@ The accessibility check (HWB-032) found, at 375px:
 Remove each fixed line from `KNOWN_ISSUES` in `scripts/a11y-scan.mjs`. This changes how the public site looks (underlines), so check the look against `design/landing.html` and ask Charlotte if unsure.
 
 **Acceptance:** `KNOWN_ISSUES` is empty and the Accessibility check passes.
+
+Built in PR #127 (merged).
