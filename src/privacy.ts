@@ -29,7 +29,8 @@ const DOB = new RegExp(`\\b(?:d\\.?o\\.?b\\.?|date of birth|born(?: on)?)\\s*:?\
 const RECORD_NO = /\b(?:hospital|patient|mrn|chi|medical record)\s*(?:no\.?|number|#|id)\s*(?:is\s*)?:?\s*[A-Z0-9][A-Z0-9 -]{4,14}[A-Z0-9]\b/gi;
 const NHS_LABELLED = /\b(nhs\s*(?:no\.?|number|#)\s*(?:is\s*)?:?\s*)\d[\d -]{8,11}\d\b/gi;
 const POSTCODE = /\b([A-Z]{1,2}\d[A-Z\d]?) ?(\d[A-Z]{2})\b/gi;
-const STREET = /\b(?:(?:flat|apartment|apt|unit)\s*\d+[a-z]?,?\s*)?\d{1,4}[a-z]?,?\s+(?:[a-z'’-]+\s+){0,3}(?:road|rd|street|st|avenue|ave|drive|dr|lane|ln|close|crescent|cres|way|place|pl|court|ct|terrace|grove|gardens|gdns|hill|park|square|sq|walk|mews|row|view|rise|parade|green)\b\.?/gi;
+// A measurement such as "12 square metres" or "20 sq ft" is not an address (Dec 2026: it was hidden from the agents).
+const STREET = /\b(?:(?:flat|apartment|apt|unit)\s*\d+[a-z]?,?\s*)?\d{1,4}[a-z]?,?\s+(?:[a-z'’-]+\s+){0,3}(?:road|rd|street|st|avenue|ave|drive|dr|lane|ln|close|crescent|cres|way|place|pl|court|ct|terrace|grove|gardens|gdns|hill|park|square|sq|walk|mews|row|view|rise|parade|green)\b(?!\s*(?:m\b|m2|m²|met(?:re|er)s?|ft\b|feet|foot|yards?|yds?\b|in\b|inch(?:es)?|cm\b|mm\b))\.?/gi;
 const DOCTOR = /\bDr\.?\s+[A-Z][a-z'’-]+(?:\s+[A-Z][a-z'’-]+)?/g;
 const PRACTICE = /\b(?:[A-Z][a-z'’-]+\s+){1,3}(?:Surgery|Medical Centre|Medical Center|Health Centre|Medical Practice|Group Practice|Health Center)\b/g;
 
