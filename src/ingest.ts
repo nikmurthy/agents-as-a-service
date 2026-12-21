@@ -83,8 +83,10 @@ async function openConversation(db: Db, contactId: string, m: InboundMessage, lo
       [existing.id, m.receivedAt, windowCloses, thread, dmCloses]);
     return existing.id;
   }
+  // A location that has been switched off takes no new enquiries: they go to the main location (null = the default).
+  const open = locationId && (await one(db, "select 1 from locations where id = $1 and active", [locationId])) ? locationId : null;
   const c = await one<{ id: string }>(db,
     "insert into conversations (tenant_id, contact_id, last_inbound_at, whatsapp_window_closes_at, email_thread, dm_window_closes_at, location_id) values (app_current_tenant(), $1, $2, $3, $4, $5, $6) returning id",
-    [contactId, m.receivedAt, windowCloses, thread, dmCloses, locationId]);
+    [contactId, m.receivedAt, windowCloses, thread, dmCloses, open]);
   return c!.id;
 }

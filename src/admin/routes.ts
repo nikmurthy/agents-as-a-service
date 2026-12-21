@@ -18,7 +18,7 @@ import { addContactDetails } from "../leads.js";
 import { answerOffer, automationState, CATEGORIES, DEFAULT_LEARN_AFTER, learnAfter, unchangedStreak } from "../automation.js";
 import { CHASE_AFTER_DAYS } from "../workflows/chase-quotes.js";
 import { FEEDBACK_AFTER_DAYS, feedbackWording } from "../workflows/ask-feedback.js";
-import { loadTenant } from "../tenants.js";
+import { createLocation, loadTenant, renameLocation, setLocationActive } from "../tenants.js";
 import { releaseHold } from "../calendar.js";
 import { clients } from "../integrations/index.js";
 import { replyPlan, sendOwnerReply } from "../owner-reply.js";
@@ -112,10 +112,47 @@ admin.get("/businesses", async (c) => {
          (select max(received_at) from messages m where m.tenant_id = t.id and m.direction = 'in') as last_message_at,
          (select count(*)::int from drafts d where d.tenant_id = t.id and d.status = 'pending_approval') as drafts_waiting,
          (select count(*)::int from channel_connections k where k.tenant_id = t.id and k.status = 'error') as connection_problems
-       , t.is_test, t.paying_since from tenants t order by t.is_test, t.created_at desc`));
+       , t.is_test, t.paying_since,
+         ${LOCATIONS_JSON} as locations
+       from tenants t order by t.is_test, t.created_at desc`));
     return c.json({ businesses: rows });
   }
-  return c.json({ businesses: a.memberships.map((m) => ({ id: m.tenantId, slug: m.slug, name: m.name, status: m.status, role: m.role })) });
+  // Owners see every location of their business; staff see only their own.
+  const locs = await withAdmin((db) => many<{ tenant_id: string; location_id: string; locations: any[] }>(db,
+    `select t.id as tenant_id, m.location_id, ${LOCATIONS_JSON} as locations
+     from tenant_members m join tenants t on t.id = m.tenant_id where m.id = any($1::uuid[])`, [a.memberships.map((m) => m.memberId)]));
+  return c.json({ businesses: a.memberships.map((m) => {
+    const l = locs.find((x) => x.tenant_id === m.tenantId);
+    return { id: m.tenantId, slug: m.slug, name: m.name, status: m.status, role: m.role,
+      locations: (l?.locations ?? []).filter((x: any) => m.role === "owner" || x.id === l?.location_id) };
+  }) });
+});
+
+// ---------------------------------------------------------------- locations (a business's branches)
+/** The branches of a business as JSON, default first, for the Businesses list and the business screen. */
+const LOCATIONS_JSON = `coalesce((select json_agg(json_build_object('id', l.id, 'name', l.name, 'active', l.active, 'isDefault', l.is_default) order by l.is_default desc, l.name)
+  from locations l where l.tenant_id = t.id), '[]'::json)`;
+
+admin.post("/businesses/:id/locations", async (c) => {
+  const { tenantId, actor } = tenantAccess(c, c.req.param("id"), "manage");
+  const { name, timezone } = await parse(c, z.object({ name: z.string().trim().min(1, "A location needs a name").max(120), timezone: z.string().trim().max(60).optional() }));
+  const loc = await withTenant(tenantId, (db) => createLocation(db, tenantId, actor.audit, { name, timezone }));
+  return c.json({ location: loc }, 201);
+});
+
+// Rename a location, or switch it off (it keeps its history; new enquiries on its channels go to the main location instead).
+admin.put("/businesses/:id/locations/:locId", async (c) => {
+  const { tenantId, actor } = tenantAccess(c, c.req.param("id"), "manage");
+  const locId = uuid(c.req.param("locId"));
+  const body = await parse(c, z.object({ name: z.string().trim().min(1, "A location needs a name").max(120).optional(), active: z.boolean().optional() }).strict());
+  const loc = await withTenant(tenantId, async (db) => {
+    let l = await one<any>(db, "select id, name, is_default from locations where id = $1", [locId]);
+    if (!l) throw notFound();
+    if (body.name !== undefined) l = await renameLocation(db, tenantId, actor.audit, locId, body.name);
+    if (body.active !== undefined) await setLocationActive(db, tenantId, actor.audit, locId, body.active).catch((e) => { throw new HTTPException(409, { message: e.message }); });
+    return one(db, "select id, name, slug, active, is_default from locations where id = $1", [locId]);
+  });
+  return c.json({ location: loc });
 });
 
 admin.post("/businesses", async (c) => {
@@ -164,7 +201,8 @@ admin.post("/businesses/:id/welcome-email", async (c) => {
 
 // ---------------------------------------------------------------- overview and status
 admin.get("/businesses/:id", async (c) => {
-  const { tenantId } = tenantAccess(c, c.req.param("id"));
+  const t = tenantAccess(c, c.req.param("id"));
+  const tenantId = t.tenantId;
   return c.json(await withTenant(tenantId, async (db) => {
     const business = await one<any>(db, "select id, slug, name, pack, status, created_at, is_test, paying_since, bonus_enquiries from tenants where id = app_current_tenant()");
     if (!business) throw notFound();
@@ -189,7 +227,12 @@ admin.get("/businesses/:id", async (c) => {
       failedRuns: await many(db, "select id, error, created_at from runs where status = 'failed' and created_at > now() - interval '7 days' order by created_at desc limit 20"),
     };
     const cos = !!(await one(db, "select 1 from tenant_use_cases where use_case = 'chief_of_staff' and enabled"));
-    return { business: { ...business, features: await featuresFor(tenantId) }, numbers, attention, week: await weekNumbers(db), cos };
+    // Owners and the team see every branch; staff see only their own.
+    const locations = await many(db,
+      `select l.id, l.name, l.active, l.is_default as "isDefault" from locations l
+       where $1::uuid is null or l.id = (select location_id from tenant_members where id = $1) order by l.is_default desc, l.name`,
+      [t.role === "staff" ? t.actor.memberId : null]);
+    return { business: { ...business, features: await featuresFor(tenantId) }, numbers, attention, week: await weekNumbers(db), cos, locations };
   }));
 });
 
