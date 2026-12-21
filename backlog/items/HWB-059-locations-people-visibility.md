@@ -1,7 +1,7 @@
 ---
 id: HWB-059
 title: Locations 4/6: people per location, and staff see only their own location
-status: in-review
+status: merged
 pr: 134
 type: feature
 impact: 4
