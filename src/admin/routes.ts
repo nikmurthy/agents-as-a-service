@@ -243,10 +243,12 @@ admin.get("/businesses/:id", async (c) => {
     const numbers = await one(db,
       `select
          (select count(*)::int from messages where direction = 'in' and received_at > now() - interval '24 hours') as messages_today,
-         (select count(*)::int from drafts where status = 'pending_approval') as drafts_waiting,
+         -- Counted exactly as the Inbox lists them (same joins, same locations), so the badge never says 1 over an empty Inbox.
+         (select count(*)::int from drafts d join conversations v on v.id = d.conversation_id join contacts ct on ct.id = v.contact_id
+            where d.status = 'pending_approval' and ($1::uuid[] is null or v.location_id = any($1))) as drafts_waiting,
          (select count(*)::int from drafts where status = 'sent' and decided_at > now() - interval '24 hours') as replies_sent_today,
          (select count(*)::int from holds where status = 'held') as times_held,
-         (select count(*)::int from holds where status = 'confirmed' and start_at > now()) as upcoming_bookings`);
+         (select count(*)::int from holds where status = 'confirmed' and start_at > now()) as upcoming_bookings`, [scope]);
     const attention = {
       // Only what the owner can still act on. Not a test business (it never sends, by design), not once the
       // customer has had a later reply, and not for ever: after a week it's history, still shown in the conversation.
