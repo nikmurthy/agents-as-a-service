@@ -12,9 +12,15 @@ Take the first group from the top. Items in a group touch the same files, so do 
 
 | ID | Title | Type | Effort | Score |
 |---|---|---|---|---|
-| HWB-006 | Prefer a permanent token in onboarding and warn when a temporary one is in use | feature | M | 8.5 |
+| HWB-039 | Pre-built page 2/5: turn pasted public facts into three sample enquiries with replies in the owner's tone | feature | M | 12.5 |
 
 ### Group 2
+
+| ID | Title | Type | Effort | Score |
+|---|---|---|---|---|
+| HWB-006 | Prefer a permanent token in onboarding and warn when a temporary one is in use | feature | M | 8.5 |
+
+### Group 3
 
 | ID | Title | Type | Effort | Score |
 |---|---|---|---|---|
@@ -24,6 +30,7 @@ Take the first group from the top. Items in a group touch the same files, so do 
 
 | ID | Title | Type | Effort | Score |
 |---|---|---|---|---|
+| HWB-027 | "Your team" layer: a coordinator agent that directs other agents and works overnight | feature | L | 3.5 |
 | HWB-049 | Admin Flows and Canvas list use cases from the registry instead of by hand | tech-debt | M | 3.5 |
 
 ## 3. Needs you (owner tasks and approvals)
@@ -47,7 +54,7 @@ Take the first group from the top. Items in a group touch the same files, so do 
 | ID | Title | Waiting on |
 |---|---|---|
 | HWB-011 | Customers connect their own WhatsApp number with Embedded Signup | meta-approval |
-| HWB-013 | Build the "We've already built yours" page generator | HWB-038, HWB-039, HWB-040, HWB-041, HWB-042 |
+| HWB-013 | Build the "We've already built yours" page generator | HWB-039, HWB-040, HWB-041, HWB-042 |
 | HWB-014 | Pre-built page: lead with the owner's risk ("Nothing is sent without your OK", "If it gets something wrong") | HWB-040 |
 | HWB-015 | Pre-built page: label where each fact came from and add "this is wrong" buttons | HWB-040 |
 | HWB-016 | Pre-built page: one-screen plain-English "how your data is handled" card | HWB-040 |
@@ -55,11 +62,9 @@ Take the first group from the top. Items in a group touch the same files, so do 
 | HWB-018 | Pre-built page: show a real-looking audit trail entry | HWB-040, HWB-041 |
 | HWB-019 | Pre-built page: "what a missed enquiry costs you" calculator using the owner's own figures | HWB-040 |
 | HWB-020 | Track opens, test-chat starts and "Make this mine" presses per pre-built page | HWB-040 |
-| HWB-027 | "Your team" layer: a coordinator agent that directs other agents and works overnight | HWB-043, HWB-044 |
 | HWB-028 | Billing (Stripe) and self-serve sign-up | first-customer-live |
 | HWB-030 | Separate development and production Supabase projects; restrict database network access to the app host | owner-decision |
-| HWB-039 | Pre-built page 2/5: turn pasted public facts into three sample enquiries with replies in the owner's tone | HWB-038 |
-| HWB-040 | Pre-built page 3/5: the private page itself (samples, approval note, log example), noindex | HWB-038, HWB-039 |
+| HWB-040 | Pre-built page 3/5: the private page itself (samples, approval note, log example), noindex | HWB-039 |
 | HWB-041 | Pre-built page 4/5: a 10-message test chat on the page, no email address needed | HWB-040 |
 | HWB-042 | Pre-built page 5/5: "Make this mine" starts the trial and carries the draft into setup | HWB-040 |
 | HWB-047 | Order materials 3/3: when a job is confirmed, draft the supplier order for delivery the day before | HWB-046 |
@@ -74,8 +79,3 @@ Take the first group from the top. Items in a group touch the same files, so do 
 | ID | Title | Type | Effort | Score |
 |---|---|---|---|---|
 | HWB-010 | Finish Meta app review, Tech Provider status and Embedded Signup | owner-task | L | 5.5 |
-| HWB-021 | Live-trials scoreboard against the 100 by 31 January goal | growth | S | 15 |
-| HWB-038 | Pre-built page 1/5: store a prospect's draft and give it a private link (admin only) | feature | M | 12.5 |
-| HWB-043 | "Ask your team" one box: a router picks the right team member, code checks the choice | feature | M | 6 |
-| HWB-044 | Morning update suggests duties that are not switched on yet (offered, never switched on by code) | feature | S | 12 |
-| HWB-053 | Call it "Admin" not "HeyWorkBot team", and keep platform-wide settings apart from business settings | fix | M | 7.5 |
