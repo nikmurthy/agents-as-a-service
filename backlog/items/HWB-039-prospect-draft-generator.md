@@ -1,7 +1,8 @@
 ---
 id: HWB-039
 title: Pre-built page 2/5: turn pasted public facts into three sample enquiries with replies in the owner's tone
-status: ready
+status: in-review
+pr: PRNUM
 type: feature
 impact: 5
 urgency: 5
@@ -21,3 +22,5 @@ Second piece of HWB-013. Checked 18 Dec: `src/workflows/try-enquiry.ts` runs a d
 - AI cost: use the same cheap model as `TRY_MODEL`, and cap one build per page per run. No new paid tool.
 
 **Acceptance:** with a fake model client (`clients` in `src/integrations/index.ts`), a test builds a page from pasted text and gets exactly three sample enquiries, one of them handed to the owner, every fact carrying a source, and no email address or phone number reaching the model input.
+
+**Built (21 Dec 2026):** followed the `try-draft` approach (prompt in code, `TRY_MODEL`, no tenant) instead of a new `config/agents` file, so nothing needs an agents sync. Not wired to a button yet: HWB-040 calls `buildProspectDraft(pageId)`.
