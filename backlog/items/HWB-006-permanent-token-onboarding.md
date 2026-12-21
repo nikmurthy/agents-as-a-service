@@ -2,6 +2,7 @@
 id: HWB-006
 title: Prefer a permanent token in onboarding and warn when a temporary one is in use
 status: in-review
+pr: 126
 type: feature
 impact: 4
 urgency: 3
