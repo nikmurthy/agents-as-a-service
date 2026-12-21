@@ -1,0 +1,69 @@
+// The private prospect page route (HWB-040). Needs a throwaway Postgres in TEST_DATABASE_URL: it is wiped.
+import { test, before, after } from "node:test";
+import assert from "node:assert/strict";
+import { randomBytes } from "node:crypto";
+
+process.env.DATABASE_URL = process.env.TEST_DATABASE_URL ?? "postgres://platform_dev:platform_dev@localhost:5432/platform_test";
+process.env.DATA_ENCRYPTION_KEY = randomBytes(32).toString("base64");
+process.env.SIGNING_SECRET = "test-signing-secret";
+process.env.AGENT_MODE = "mock";
+process.env.WA_APP_SECRET = "x"; process.env.WA_VERIFY_TOKEN = "x"; process.env.GOOGLE_CLIENT_ID = "x"; process.env.GOOGLE_CLIENT_SECRET = "x";
+
+const { getPool, closePool, withAdmin } = await import("../src/db.js");
+const { migrate } = await import("../src/cli/migrate.js");
+const { releaseQueue } = await import("../src/jobs/queue.js");
+const { createProspectPage } = await import("../src/prospect-pages.js");
+const { app } = await import("../src/app.js");
+const { resetProspectViewLimitForTests } = await import("../src/prospect-view-limit.js");
+
+before(async () => {
+  await getPool().query("drop schema if exists graphile_worker cascade; drop schema if exists public cascade; create schema public;");
+  await migrate(() => {});
+});
+after(async () => { await releaseQueue(); await closePool(); });
+
+const samples = [
+  { enquiry: "Can I book a cut on Friday?", reply: "Thanks, let me check. [your name]" },
+  { enquiry: "Do you do trials?", reply: "Yes, tell me your date. [your name]" },
+  { enquiry: "I want my money back <script>alert(1)</script>", reply: "Passed to you. WorkBot doesn't answer this one: it flags it for you to reply to yourself." },
+];
+
+test("a valid token shows the three samples and the approval line, never indexed, no referrer", async () => {
+  resetProspectViewLimitForTests();
+  const p = await createProspectPage("admin:t", { businessName: "Rose Hair Studio", trade: "hairdresser", facts: [{ value: "Open Tuesday to Saturday", source: "from your website" }], sampleEnquiries: samples });
+  const r = await app.request(`/p/${p.token}`);
+  assert.equal(r.status, 200);
+  const html = await r.text();
+  assert.match(html, /Nothing is sent without your OK/);
+  for (const s of samples) assert.ok(html.includes(s.enquiry.replace(/</g, "&lt;").replace(/>/g, "&gt;")));
+  assert.ok(!html.includes("<script>alert"));
+  assert.match(html, /from your website/);
+  assert.match(r.headers.get("x-robots-tag")!, /noindex/);
+  assert.equal(r.headers.get("referrer-policy"), "no-referrer");
+  assert.match(html, /name="robots" content="noindex/);
+  assert.ok(!/£/.test(html));
+});
+
+test("unknown, expired and claimed links all show the same ended page", async () => {
+  resetProspectViewLimitForTests();
+  const a = await createProspectPage("admin:t", { businessName: "Old Co", trade: "plumber", facts: [], sampleEnquiries: [] });
+  await withAdmin((db) => db.query("update prospect_pages set expires_at = now() - interval '1 day' where id = $1", [a.id]));
+  const b = await createProspectPage("admin:t", { businessName: "Claimed Co", trade: "plumber", facts: [], sampleEnquiries: [] });
+  await withAdmin((db) => db.query("update prospect_pages set status = 'claimed' where id = $1", [b.id]));
+  const bodies = await Promise.all([`/p/${a.token}`, `/p/${b.token}`, "/p/" + "x".repeat(30), "/p/short"].map(async (u) => { const r = await app.request(u); assert.equal(r.status, 200); return r.text(); }));
+  assert.ok(bodies.every((t) => t === bodies[0] && /This link has ended/.test(t) && !/Old Co|Claimed Co/.test(t)));
+});
+
+test("too many views from one address are refused", async () => {
+  resetProspectViewLimitForTests();
+  let last = 200;
+  for (let i = 0; i < 61; i++) last = (await app.request("/p/" + "y".repeat(30), { headers: { "fly-client-ip": "9.9.9.9" } })).status;
+  assert.equal(last, 429);
+  resetProspectViewLimitForTests();
+});
+
+test("the sitemap and llms.txt do not mention /p/", async () => {
+  const { readFileSync, existsSync } = await import("node:fs");
+  const files = ["apps/web/app/sitemap.ts", "apps/web/public/llms.txt", "apps/web/app/robots.ts"].filter(existsSync);
+  for (const f of files) assert.ok(!readFileSync(f, "utf8").includes("/p/"), f);
+});

@@ -1,7 +1,7 @@
 ---
 id: HWB-039
 title: Pre-built page 2/5: turn pasted public facts into three sample enquiries with replies in the owner's tone
-status: in-review
+status: merged
 pr: 129
 type: feature
 impact: 5

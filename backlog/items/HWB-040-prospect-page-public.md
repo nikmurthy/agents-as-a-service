@@ -1,7 +1,8 @@
 ---
 id: HWB-040
 title: Pre-built page 3/5: the private page itself (samples, approval note, log example), noindex
-status: ready
+status: in-review
+pr: PRNUM
 type: site
 impact: 5
 urgency: 5
@@ -21,3 +22,5 @@ Third piece of HWB-013. Checked 18 Dec: `apps/web/app` has `for/[slug]`, `pricin
 - Brand: match `design/landing.html` and `CLAUDE.md` colours and fonts.
 
 **Acceptance:** a web test shows a valid token renders the three samples and the "Nothing is sent without your OK" line, the response carries `noindex`, an expired token shows the ended page, and the sitemap does not list `/p/`.
+
+**Built (21 Dec 2026):** the website is a static export, so a per-token Next route can't work. The page is rendered by the server instead: `GET /p/:token` in `src/app.ts`, HTML from `src/prospect-page-html.ts`. Route name `/p/<token>` is the one to veto.

@@ -12,9 +12,15 @@ Take the first group from the top. Items in a group touch the same files, so do 
 
 | ID | Title | Type | Effort | Score |
 |---|---|---|---|---|
-| HWB-006 | Prefer a permanent token in onboarding and warn when a temporary one is in use | feature | M | 8.5 |
+| HWB-040 | Pre-built page 3/5: the private page itself (samples, approval note, log example), noindex | site | M | 12.5 |
 
 ### Group 2
+
+| ID | Title | Type | Effort | Score |
+|---|---|---|---|---|
+| HWB-006 | Prefer a permanent token in onboarding and warn when a temporary one is in use | feature | M | 8.5 |
+
+### Group 3
 
 | ID | Title | Type | Effort | Score |
 |---|---|---|---|---|
@@ -48,7 +54,7 @@ Take the first group from the top. Items in a group touch the same files, so do 
 | ID | Title | Waiting on |
 |---|---|---|
 | HWB-011 | Customers connect their own WhatsApp number with Embedded Signup | meta-approval |
-| HWB-013 | Build the "We've already built yours" page generator | HWB-039, HWB-040, HWB-041, HWB-042 |
+| HWB-013 | Build the "We've already built yours" page generator | HWB-040, HWB-041, HWB-042 |
 | HWB-014 | Pre-built page: lead with the owner's risk ("Nothing is sent without your OK", "If it gets something wrong") | HWB-040 |
 | HWB-015 | Pre-built page: label where each fact came from and add "this is wrong" buttons | HWB-040 |
 | HWB-016 | Pre-built page: one-screen plain-English "how your data is handled" card | HWB-040 |
@@ -58,7 +64,6 @@ Take the first group from the top. Items in a group touch the same files, so do 
 | HWB-020 | Track opens, test-chat starts and "Make this mine" presses per pre-built page | HWB-040 |
 | HWB-028 | Billing (Stripe) and self-serve sign-up | first-customer-live |
 | HWB-030 | Separate development and production Supabase projects; restrict database network access to the app host | owner-decision |
-| HWB-040 | Pre-built page 3/5: the private page itself (samples, approval note, log example), noindex | HWB-039 |
 | HWB-041 | Pre-built page 4/5: a 10-message test chat on the page, no email address needed | HWB-040 |
 | HWB-042 | Pre-built page 5/5: "Make this mine" starts the trial and carries the draft into setup | HWB-040 |
 | HWB-047 | Order materials 3/3: when a job is confirmed, draft the supplier order for delivery the day before | HWB-046 |
@@ -73,4 +78,3 @@ Take the first group from the top. Items in a group touch the same files, so do 
 | ID | Title | Type | Effort | Score |
 |---|---|---|---|---|
 | HWB-010 | Finish Meta app review, Tech Provider status and Embedded Signup | owner-task | L | 5.5 |
-| HWB-039 | Pre-built page 2/5: turn pasted public facts into three sample enquiries with replies in the owner's tone | feature | M | 12.5 |
