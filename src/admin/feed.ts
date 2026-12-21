@@ -1,3 +1,4 @@
+import { HISTORY_START } from "../clear-history.js";
 import type { Db } from "../db.js";
 import { many } from "../db.js";
 import { CATEGORIES, type Category } from "../automation.js";
@@ -70,7 +71,7 @@ export async function feed(db: Db, tz: string, opts: { limit?: number; before?: 
      left join runs rn on a.entity = 'run' and rn.id::text = a.entity_id
      left join messages rm on rm.id = rn.message_id
      left join conversations rv on rv.id = rm.conversation_id left join contacts rc on rc.id = rv.contact_id
-     where ($1::bigint is null or a.id < $1)
+     where ($1::bigint is null or a.id < $1) and ${HISTORY_START}
        and a.action not in ('approval.requested', 'platform.key_tested')
        -- "A reply is ready" is told by the reply itself in the main feed; a job's trail keeps it as a step.
        and ($3::uuid is not null or a.action not in ('run.ready_for_approval', 'run.needs_attention'))

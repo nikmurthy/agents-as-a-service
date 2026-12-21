@@ -5,6 +5,7 @@ import { many, one, withAdmin, withTenant } from "../db.js";
 import { audit } from "../audit.js";
 import { env } from "../env.js";
 import { requireUser, requireAdmin, tenantAccess, type Access } from "./auth.js";
+import { clearHistory, HISTORY_START } from "../clear-history.js";
 import { newBusinessSchema, replyStyleSchema, scrubExample, tenantSettingsSchema, USE_CASES } from "../settings-schema.js";
 import { addWebhook, connectWhatsApp, createTenant, HOOK_PATH, setTenantStatus, type HookKind } from "../onboarding.js";
 import { googleConnectLink, microsoftConnectLink } from "../google-link.js";
@@ -1388,8 +1389,8 @@ admin.get("/businesses/:id/audit", async (c) => {
   const prefix = (c.req.query("action") ?? "").replace(/[%_\\]/g, "");
   const before = Number(c.req.query("before")) || null;
   const rows = await withTenant(tenantId, (db) => many(db,
-    `select id, at, actor, action, entity, entity_id, detail from audit_log
-     where ($1 = '' or action like $1 || '%') and ($2::bigint is null or id < $2) order by id desc limit $3`, [prefix, before, limitOf(c, 100, 500)]));
+    `select id, at, actor, action, entity, entity_id, detail from audit_log a
+     where ($1 = '' or action like $1 || '%') and ($2::bigint is null or id < $2) and ${HISTORY_START} order by id desc limit $3`, [prefix, before, limitOf(c, 100, 500)]));
   return c.json({ entries: rows });
 });
 
@@ -1615,6 +1616,19 @@ admin.get("/map", async (c) => {
 admin.get("/platform/status", (c) => {
   requireAdmin(c);
   return c.json(platformStatus());
+});
+
+// Wipes a business's customer history (contacts, conversations, messages, replies, runs, held times, audit trail) so it can
+// be demoed from a clean start. Platform admins only, never for a business that has paid, and only with its name typed back.
+admin.post("/businesses/:id/clear-history", async (c) => {
+  const { email } = requireAdmin(c);
+  const id = uuid(c.req.param("id"));
+  const { confirm } = await parse(c, z.object({ confirm: z.string().trim() }));
+  const t = await withAdmin((db) => one<{ name: string; paying_since: string | null }>(db, "select name, paying_since from tenants where id = $1", [id]));
+  if (!t) throw notFound();
+  if (t.paying_since) throw new HTTPException(409, { message: "This business has paid, so its history can't be wiped." });
+  if (confirm.toLowerCase() !== t.name.trim().toLowerCase()) throw new HTTPException(400, { message: `Type the business name, ${t.name}, to confirm.` });
+  return c.json({ ok: true, ...(await clearHistory(id, `admin:${email}`)) });
 });
 
 // ---------------------------------------------------------------- test businesses and new features (platform admin)
