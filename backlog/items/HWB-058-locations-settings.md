@@ -1,7 +1,7 @@
 ---
 id: HWB-058
 title: Locations 3/6: per-location hours, booking links, time slots, phone/WhatsApp and calendar
-status: in-review
+status: merged
 pr: 134
 type: feature
 impact: 4
