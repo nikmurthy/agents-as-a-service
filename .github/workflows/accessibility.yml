@@ -1,0 +1,43 @@
+# Scans the public site for accessibility problems at phone width and saves a
+# screenshot of every page. Only runs when the website changes. No secrets.
+name: Accessibility
+
+on:
+  pull_request:
+    paths: ["apps/web/**", "scripts/a11y-scan.mjs", ".github/workflows/accessibility.yml"]
+
+permissions:
+  contents: read
+
+jobs:
+  scan:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: apps/web
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: apps/web/package-lock.json
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - run: npm run build
+      - name: Start the site
+        run: |
+          npm start > ../../site.log 2>&1 &
+          for i in $(seq 1 60); do curl -sf http://localhost:3000 >/dev/null && exit 0; sleep 1; done
+          echo 'site did not start'; cat ../../site.log; exit 1
+      - name: Scan every page
+        run: node ../../scripts/a11y-scan.mjs http://localhost:3000
+        env:
+          A11Y_OUT: ${{ github.workspace }}/a11y-screenshots
+          A11Y_PRINT_KNOWN: "1"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: phone-screenshots
+          path: a11y-screenshots/*.png
+          if-no-files-found: ignore
