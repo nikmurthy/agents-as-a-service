@@ -27,7 +27,7 @@ jobs:
       - run: npm run build
       - name: Start the site
         run: |
-          npm start > ../../site.log 2>&1 &
+          npx --yes serve@14.2.4 out -l 3000 > ../../site.log 2>&1 &
           for i in $(seq 1 60); do curl -sf http://localhost:3000 >/dev/null && exit 0; sleep 1; done
           echo 'site did not start'; cat ../../site.log; exit 1
       - name: Scan every page
