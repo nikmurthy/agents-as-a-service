@@ -92,6 +92,21 @@ jobs:
         # --ha=false: one machine per process to start with; scale with `fly scale count`.
         run: flyctl deploy --app "$FLY_APP" --remote-only --ha=false
 
+      # A deploy leaves a stopped machine stopped. The worker writes and sends every reply, so it must be running:
+      # start any stopped worker, then fail the run if one isn't up (Dec 2026: it sat stopped for weeks unnoticed).
+      - name: Make sure the worker is running
+        env:
+          FLY_API_TOKEN: ${{ secrets.FLY_API_TOKEN }}
+        run: |
+          workers() { flyctl machine list --app "$FLY_APP" --json | jq -r '.[] | select(.config.metadata.fly_process_group == "worker") | "\(.id) \(.state)"'; }
+          [ -n "$(workers)" ] || { echo "::error::No worker machine found"; exit 1; }
+          workers | while read -r id state; do
+            if [ "$state" != "started" ]; then echo "Starting worker $id (was $state)"; flyctl machine start "$id" --app "$FLY_APP"; fi
+          done
+          sleep 20
+          if workers | grep -qv " started$"; then echo "::error::A worker machine isn't running after the deploy. Check its logs in Fly."; workers; exit 1; fi
+          echo "Worker running:"; workers
+
       - name: Check the live app
         run: |
           for i in $(seq 1 12); do
