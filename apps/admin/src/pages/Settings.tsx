@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import { get, post, put } from "../api";
 import { useBiz } from "../ctx";
 import { Card, ErrorNote, Field, Loading, Page, useAction, useLoad } from "../ui";
@@ -25,10 +25,28 @@ function Form({ id, initial, canEdit }: { id: string; initial: any; canEdit: boo
   const set = (k: string, v: unknown) => setS({ ...s, [k]: v });
   const num = (v: string) => (v === "" ? NaN : Number(v));
 
+  // What was last saved, so the page can say "Unsaved changes" and warn before leaving with them (Dec 2026: edits were
+  // lost because the save message showed at the very bottom of the page, out of sight).
+  const snapshot = () => JSON.stringify({ name, s });
+  const [savedAs, setSavedAs] = useState(() => JSON.stringify({ name: initial.name, s: initial.settings }));
+  const dirty = snapshot() !== savedAs;
+  useEffect(() => {
+    if (!dirty) return;
+    const warnUnload = (e: BeforeUnloadEvent) => { e.preventDefault(); e.returnValue = ""; };
+    const warnLink = (e: MouseEvent) => {
+      const a = (e.target as HTMLElement)?.closest?.("a[href]");
+      if (a && !confirm("You have unsaved changes on this page. Leave without saving?")) { e.preventDefault(); e.stopPropagation(); }
+    };
+    window.addEventListener("beforeunload", warnUnload);
+    document.addEventListener("click", warnLink, true);
+    return () => { window.removeEventListener("beforeunload", warnUnload); document.removeEventListener("click", warnLink, true); };
+  }, [dirty]);
+
   const submit = (e: FormEvent) => {
     e.preventDefault();
     const settings = Object.fromEntries(Object.entries(s).filter(([k, v]) => KNOWN.includes(k) && v !== undefined));
-    run(() => put(`/businesses/${id}/settings`, { name, settings }), "Saved.");
+    const at = snapshot();
+    run(async () => { const r = await put(`/businesses/${id}/settings`, { name, settings }); setSavedAs(at); return r; }, "Saved.");
   };
   const wh = s.workingHours ?? { days: [1, 2, 3, 4, 5], start: "09:00", end: "17:00" };
   const books: boolean = !!initial.books;
@@ -138,7 +156,14 @@ function Form({ id, initial, canEdit }: { id: string; initial: any; canEdit: boo
         </fieldset>
         <ErrorNote message={error ? `${error}${field ? ` (${field})` : ""}` : undefined} />
         {done && <p className="note good" role="status">{done}</p>}
-        {canEdit && <div className="sticky"><button className="primary" disabled={busy}>{busy ? "Saving…" : "Save changes"}</button></div>}
+        {canEdit && (
+          <div className="sticky" style={{ display: "flex", alignItems: "center", gap: 12, flexWrap: "wrap" }}>
+            <button className="primary" disabled={busy}>{busy ? "Saving…" : "Save changes"}</button>
+            {error ? <span role="alert" className="error-text" style={{ color: "#B42318" }}>Not saved: {error}{field ? ` (${field})` : ""}</span>
+              : dirty ? <span className="muted">Unsaved changes</span>
+              : done ? <span role="status" style={{ color: "#1F7A5C" }}>Saved</span> : null}
+          </div>
+        )}
       </form>
       <LocationsCard />
     </Page>
