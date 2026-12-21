@@ -18,7 +18,8 @@ export const tenantSettingsSchema = z.object({
   timezone,
   services: z.array(z.object({
     name: z.string().trim().min(1, "Every service needs a name").max(120),
-    durationMinutes: z.number().int().min(5, "At least 5 minutes").max(24 * 60),
+    /** Only used to offer booking times; left out for businesses that don't book from a diary (DEFAULT_SERVICE_MINUTES). */
+    durationMinutes: z.number().int().min(5, "At least 5 minutes").max(24 * 60).nullish().transform((v) => v ?? undefined),
     price: z.string().trim().max(200).optional(),
   })).max(50),
   priceGuide: z.array(z.object({
@@ -26,7 +27,8 @@ export const tenantSettingsSchema = z.object({
     range: z.string().trim().min(1).max(120),
   })).max(100).optional(),
   replyGuidance: z.string().trim().max(4000).optional(),
-  replyVia: z.partialRecord(channel, z.array(replyRoute).min(1, "Pick at least one reply route")),
+  /** No longer used: replies always go back the way the customer got in touch. Kept so older settings still save. */
+  replyVia: z.partialRecord(channel, z.array(replyRoute)).optional(),
   workingHours: z.object({
     days: z.array(z.number().int().min(1).max(7)).min(1, "Pick at least one working day"),
     start: time,

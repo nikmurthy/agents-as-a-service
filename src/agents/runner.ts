@@ -35,7 +35,7 @@ export function tenantSummary(tenant: Tenant, now: Date): string {
     `Tone: ${s.tone}`,
     `Sign-off: ${s.signOff}`,
     s.serviceArea?.length ? `Service area (postcode districts): ${s.serviceArea.join(", ")}` : undefined,
-    `Services: ${s.services.map((x) => `${x.name} (${x.durationMinutes} min${x.price ? `, ${x.price}` : ""})`).join("; ")}`,
+    `Services: ${s.services.map((x) => `${x.name}${[x.durationMinutes ? `${x.durationMinutes} min` : "", x.price ?? ""].filter(Boolean).length ? ` (${[x.durationMinutes ? `${x.durationMinutes} min` : "", x.price ?? ""].filter(Boolean).join(", ")})` : ""}`).join("; ")}`,
     s.priceGuide?.length ? `Price guide (ranges only, never a firm quote):\n${s.priceGuide.map((p) => `  - ${p.item}: ${p.range}`).join("\n")}` : undefined,
     ...styleLines(s.replyStyle),
     s.replyGuidance ? `How to shape replies: ${s.replyGuidance}` : undefined,
