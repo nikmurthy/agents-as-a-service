@@ -101,7 +101,7 @@ test("every message sent records who wrote it and who approved it, in the thread
 
   const items = await withTenant(T, (db) => feed(db, "Europe/London"));
   const sentItems = items.filter((i) => i.authorship);
-  assert.ok(sentItems.some((i) => i.authorship === "agent" && /as WorkBot wrote it/.test(i.text) && /Approved unchanged by Kit/.test(i.why!)));
+  assert.ok(sentItems.some((i) => i.authorship === "agent" && /Kit approved WorkBot's reply/.test(i.text) && /exactly as WorkBot wrote it/.test(i.why!)));
   assert.ok(sentItems.some((i) => i.authorship === "agent_edited" && /after Kit changed WorkBot's draft/.test(i.text) && i.draftId));
   assert.ok(sentItems.some((i) => i.authorship === "human" && /Kit's own reply/.test(i.text)));
 

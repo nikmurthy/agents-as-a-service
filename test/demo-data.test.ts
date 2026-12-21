@@ -65,7 +65,7 @@ test("seeds customers, waiting replies, bookings and demo connections, leaving t
   assert.ok(reports.n >= 3);
 
   const items = await withTenant(A, (db) => feed(db, "Europe/London", { limit: 1000 }));
-  assert.ok(items.some((i) => /Sent the reply to Kit/.test(i.text)), "the trail tells the story with names");
+  assert.ok(items.some((i) => /(Sent the|approved WorkBot's) reply to Kit/.test(i.text)), "the trail tells the story with names");
   assert.ok(items.some((i) => /New message from Tom/.test(i.text)));
   assert.ok(!items.some((i) => /the customer/i.test(i.text)), "no line has lost its customer's name");
 });
