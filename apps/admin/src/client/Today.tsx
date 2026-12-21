@@ -25,15 +25,17 @@ export function Today() {
   // One banner per conversation, saying why, so two failures on the same job aren't two identical lines.
   const failedByJob = new Map<string, any[]>();
   for (const d of a?.failedSends ?? []) failedByJob.set(d.conversation_id, [...(failedByJob.get(d.conversation_id) ?? []), d]);
-  const problems: { key: string; text: string; to: string; fix?: SendProblem["fix"]; conversationId?: string }[] = a ? [
+  const problems: { key: string; text: string; to: string; fix?: SendProblem["fix"]; conversationId?: string; runs?: boolean }[] = a ? [
     ...[...failedByJob.entries()].map(([convId, ds]) => {
       const p: SendProblem | undefined = ds[0].problem;
       return { key: convId, to: `/b/${id}/inbox/${convId}`, fix: p?.fix, conversationId: convId,
         text: `${p?.title ?? "A reply didn't send"}${ds.length > 1 ? `: ${ds.length} replies are waiting` : ": one reply is waiting"}. Open it to try again or send it yourself.` };
     }),
     ...a.brokenConnections.map((c: any) => ({ key: c.id, text: `${c.label ?? c.kind.replace("_", " ")} has stopped working: ${c.last_error ?? "it needs reconnecting"}.`, to: `/b/${id}/connections` })),
-    ...a.failedRuns.map((r: any) => ({ key: r.id, text: "A message couldn't be read. The HeyWorkBot admins have been told.", to: `/b/${id}/audit` })),
+    ...(a.failedRuns.length ? [{ key: "failed-runs", runs: true, to: `/b/${id}/audit`,
+      text: a.failedRuns.length === 1 ? "WorkBot couldn't read one message. Open Audit to see which." : `WorkBot couldn't read ${a.failedRuns.length} messages. Open Audit to see which.` }] : []),
   ] : [];
+  const clearRuns = useAction();
 
   return (
     <section className="today">
@@ -60,9 +62,11 @@ export function Today() {
               <Icon name="alert" size={20} />
               <Link to={p.to} className="problem-text"><span>{p.text}</span></Link>
               {p.fix && <FixLink fix={p.fix} conversationId={p.conversationId} className="problem-fix" />}
+              {p.runs && canManage && <button className="problem-fix" disabled={clearRuns.busy} onClick={() => clearRuns.run(async () => { await post(`/businesses/${id}/failed-runs/dismiss`); summary.reload(); })}>Clear</button>}
               <Link to={p.to} aria-label="Open"><Icon name="chevron" size={18} /></Link>
             </div>
           ))}
+          <ErrorNote message={clearRuns.error} />
         </div>
       )}
 

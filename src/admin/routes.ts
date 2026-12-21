@@ -141,7 +141,8 @@ admin.get("/businesses", async (c) => {
       `select t.id, t.slug, t.name, t.pack, t.status, t.created_at,
          (select max(received_at) from messages m where m.tenant_id = t.id and m.direction = 'in') as last_message_at,
          (select count(*)::int from drafts d where d.tenant_id = t.id and d.status = 'pending_approval') as drafts_waiting,
-         (select count(*)::int from channel_connections k where k.tenant_id = t.id and k.status = 'error') as connection_problems
+         (select count(*)::int from channel_connections k where k.tenant_id = t.id and k.status = 'error') as connection_problems,
+         (select count(*)::int from runs r where r.tenant_id = t.id and r.status = 'failed' and r.dismissed_at is null and r.created_at > now() - interval '7 days') as failed_runs
        , t.is_test, t.paying_since,
          ${LOCATIONS_JSON} as locations
        from tenants t order by t.is_test, t.created_at desc`));
@@ -256,7 +257,7 @@ admin.get("/businesses/:id", async (c) => {
         .map((d: any) => ({ ...d, problem: explainSendError(d.send_error, d.reply_route) })),
       flaggedDrafts: await many(db, "select id, conversation_id, attention_reason, created_at from drafts d where status = 'pending_approval' and needs_attention and ($1::uuid[] is null or exists (select 1 from conversations v where v.id = d.conversation_id and v.location_id = any($1))) order by created_at desc limit 20", [scope]),
       brokenConnections: await many(db, "select id, kind, label, last_error from channel_connections where status = 'error'"),
-      failedRuns: await many(db, "select id, error, created_at from runs where status = 'failed' and created_at > now() - interval '7 days' order by created_at desc limit 20"),
+      failedRuns: await many(db, "select id, error, created_at from runs where status = 'failed' and dismissed_at is null and created_at > now() - interval '7 days' order by created_at desc limit 20"),
     };
     const cos = !!(await one(db, "select 1 from tenant_use_cases where use_case = 'chief_of_staff' and enabled"));
     // Owners and the team see every branch; staff see only their own.
@@ -266,6 +267,18 @@ admin.get("/businesses/:id", async (c) => {
       [t.role === "staff" ? t.actor.memberId : null]);
     return { business: { ...business, features: await featuresFor(tenantId) }, numbers, attention, week: await weekNumbers(db), cos, locations };
   }));
+});
+
+// Clears the "messages couldn't be read" alert once someone has looked at it. The failed runs stay in the record.
+admin.post("/businesses/:id/failed-runs/dismiss", async (c) => {
+  const { tenantId, actor } = tenantAccess(c, c.req.param("id"), "manage");
+  const cleared = await withTenant(tenantId, async (db) => {
+    const r = await db.query("update runs set dismissed_at = now() where status = 'failed' and dismissed_at is null");
+    const n = r.rowCount ?? 0;
+    if (n) await audit(db, { tenantId, actor: actor.audit, action: "runs.failed_dismissed", detail: { count: n } });
+    return n;
+  });
+  return c.json({ cleared });
 });
 
 // Overview → replies waiting, one at a time: each reply with what the customer said, the most urgent first.
