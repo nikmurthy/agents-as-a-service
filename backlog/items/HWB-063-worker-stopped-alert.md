@@ -1,7 +1,7 @@
 ---
 id: HWB-063
 title: Worker heartbeat on /health and an admin alert when jobs are queued but nothing runs
-status: in-review
+status: merged
 pr: 143
 type: fix
 impact: 5
