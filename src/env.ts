@@ -73,6 +73,9 @@ export const env = {
   get supabaseAnonKey() { return opt("SUPABASE_ANON_KEY"); },
   get supabaseJwtSecret() { return opt("SUPABASE_JWT_SECRET"); },
 
+  /** Who is emailed when the worker stops (comma-separated). Empty = the stall is only logged and shown on /health. */
+  get alertEmails() { return opt("ALERT_EMAILS").split(",").map((e) => e.trim()).filter(Boolean); },
+
   /** Website sign-ups: welcome emails from hello@heyworkbot.com (Resend). Unset = sign-ups are saved and get no emails. */
   get emailReady() { return !!opt("RESEND_API_KEY").trim(); },
   /** Website sign-up forms must pass the human check (Cloudflare Turnstile). Unset = no check, as before. */
