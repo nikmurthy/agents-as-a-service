@@ -1,7 +1,8 @@
 ---
 id: HWB-045
 title: Order materials 1/3: save a supplier and a usual materials list per service (settings only, nothing sent)
-status: ready
+status: in-review
+pr: 123
 type: feature
 impact: 2
 urgency: 1

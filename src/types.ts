@@ -31,6 +31,8 @@ export interface TenantSettings {
   checkatradeSenders?: string[];       // From addresses of Checkatrade lead emails
   retentionDays?: number;              // message bodies deleted after this many days
   replyStyle?: ReplyStyle;             // set in Flows → Reply (not on the Settings form)
+  suppliers?: { id: string; name: string; orderEmail: string }[];   // settings only; never shown to an agent
+  materials?: Record<string, { item: string; quantity: number; unit: string; supplierId: string }[]>;   // usual materials per service name
 }
 
 export interface ReplyStyle {

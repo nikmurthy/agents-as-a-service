@@ -10,6 +10,7 @@ import { releaseHold } from "../calendar.js";
 import { audit } from "../audit.js";
 import { enqueue } from "./queue.js";
 import { pushLead } from "../lead-push.js";
+import { useCaseCronLine } from "../use-cases.js";
 import { dueCosJobs, runCosJob } from "../workflows/chief-of-staff.js";
 import { BookingSystemError } from "../integrations/booking.js";
 import { sendDueWelcomes } from "../web.js";
@@ -89,14 +90,17 @@ export const taskList: TaskList = {
   },
 };
 
+/** Scheduled tasks that belong to the platform itself, not to a use case a business switches on. */
+export const PLATFORM_CRON = ["poll_gmail", "poll_outlook", "expire_holds", "sweep_unprocessed", "retention", "cos_due", "welcome_emails"];
+
 export const crontab = [
   "* * * * * poll_gmail",
   "* * * * * poll_outlook",
   "*/15 * * * * expire_holds",
   "*/5 * * * * sweep_unprocessed",
   "30 3 * * * retention",
-  "0 9 * * * chase_quotes",
-  "0 10 * * * ask_feedback",
+  useCaseCronLine("chase_quotes"),
+  useCaseCronLine("ask_feedback"),
   "*/15 * * * * cos_due",
   "*/5 * * * * welcome_emails",
 ].join("\n");

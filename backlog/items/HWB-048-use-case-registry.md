@@ -1,7 +1,8 @@
 ---
 id: HWB-048
 title: One use-case registry in code so a new use case is one entry, with a test that catches a missed place
-status: ready
+status: in-review
+pr: 123
 type: tech-debt
 impact: 3
 urgency: 1

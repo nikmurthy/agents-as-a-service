@@ -4,7 +4,7 @@ import { useBiz } from "../ctx";
 import { Card, ErrorNote, Field, Loading, Page, useAction, useLoad } from "../ui";
 
 const KNOWN = ["tone", "signOff", "timezone", "services", "priceGuide", "replyGuidance", "replyVia", "workingHours", "serviceArea", "escalationName",
-  "spotCheckEvery", "reviewerPassScore", "checkatradeSenders", "retentionDays", "sensitiveRetentionDays"];
+  "spotCheckEvery", "reviewerPassScore", "checkatradeSenders", "retentionDays", "sensitiveRetentionDays", "suppliers", "materials"];
 const CHANNELS: [string, string][] = [["email", "Email enquiries"], ["whatsapp", "WhatsApp enquiries"], ["web_form", "Website form"], ["checkatrade", "Checkatrade"], ["sms", "Text messages"], ["facebook", "Facebook Messenger"], ["instagram", "Instagram messages"]];
 const ROUTES: [string, string][] = [["whatsapp", "WhatsApp"], ["email", "Email"], ["checkatrade_message", "Checkatrade message"], ["sms", "Text"], ["phone", "Phone call"], ["facebook", "Messenger (within 24 hours)"], ["instagram", "Instagram (within 24 hours)"]];
 const DAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
@@ -103,6 +103,37 @@ function Form({ id, initial, canEdit }: { id: string; initial: any; canEdit: boo
                 </div>
               );
             })}
+          </Card>
+
+          <Card title="Suppliers and usual materials">
+            <p className="muted">Where you buy materials, and what a job usually needs. This is only saved for now: nothing is sent to a supplier.</p>
+            {(s.suppliers ?? []).map((sp: any, i: number) => (
+              <div key={sp.id} className="grid three">
+                <Field label="Supplier"><input value={sp.name} onChange={(e) => set("suppliers", s.suppliers.map((x: any, j: number) => (j === i ? { ...x, name: e.target.value } : x)))} /></Field>
+                <Field label="Their order email"><input type="email" value={sp.orderEmail} onChange={(e) => set("suppliers", s.suppliers.map((x: any, j: number) => (j === i ? { ...x, orderEmail: e.target.value } : x)))} /></Field>
+                <button type="button" onClick={() => setS({ ...s, suppliers: s.suppliers.filter((_: any, j: number) => j !== i), materials: Object.fromEntries(Object.entries(s.materials ?? {}).map(([k, v]: any) => [k, v.filter((l: any) => l.supplierId !== sp.id)])) })}>Remove</button>
+              </div>
+            ))}
+            <button type="button" onClick={() => set("suppliers", [...(s.suppliers ?? []), { id: `supplier-${Date.now().toString(36)}`, name: "", orderEmail: "" }])}>Add a supplier</button>
+            {(s.suppliers ?? []).length > 0 && (s.services ?? []).filter((sv: any) => sv.name).map((sv: any) => (
+              <div key={sv.name}>
+                <h4>Usual materials for {sv.name}</h4>
+                {((s.materials ?? {})[sv.name] ?? []).map((l: any, i: number) => {
+                  const upd = (patch: any) => set("materials", { ...s.materials, [sv.name]: s.materials[sv.name].map((x: any, j: number) => (j === i ? { ...x, ...patch } : x)) });
+                  return (
+                    <div key={i} className="grid three">
+                      <Field label="Item"><input value={l.item} onChange={(e) => upd({ item: e.target.value })} /></Field>
+                      <Field label="Quantity"><input type="number" min={0} step="any" value={l.quantity} onChange={(e) => upd({ quantity: num(e.target.value) })} /></Field>
+                      <Field label="Unit"><input value={l.unit} onChange={(e) => upd({ unit: e.target.value })} /></Field>
+                      <Field label="From"><select value={l.supplierId} onChange={(e) => upd({ supplierId: e.target.value })}>
+                        {s.suppliers.map((sp: any) => <option key={sp.id} value={sp.id}>{sp.name || "Unnamed supplier"}</option>)}</select></Field>
+                      <button type="button" onClick={() => set("materials", { ...s.materials, [sv.name]: s.materials[sv.name].filter((_: any, j: number) => j !== i) })}>Remove</button>
+                    </div>
+                  );
+                })}
+                <button type="button" onClick={() => set("materials", { ...(s.materials ?? {}), [sv.name]: [...((s.materials ?? {})[sv.name] ?? []), { item: "", quantity: 1, unit: "each", supplierId: s.suppliers[0].id }] })}>Add a material</button>
+              </div>
+            ))}
           </Card>
 
           <Card title="Checks and data">
