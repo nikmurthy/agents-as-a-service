@@ -17,6 +17,7 @@ import { ACCOUNTING_NAMES } from "./integrations/accounting.js";
 import { whatsappConnectLink } from "./whatsapp-link.js";
 import { admin } from "./admin/routes.js";
 import { adminApp } from "./admin/static.js";
+import { workerStatus } from "./worker-watch.js";
 import { joinWaitlist, tooMany, unsubscribe, webSite } from "./web.js";
 import { draftReply, overDailyLimit, tryTooMany } from "./try-draft.js";
 import { pageByToken } from "./prospect-pages.js";
@@ -25,7 +26,8 @@ import { prospectViewTooMany } from "./prospect-view-limit.js";
 
 export const app = new Hono();
 
-app.get("/health", (c) => c.json({ ok: true }));
+// ok stays true when the worker is stalled (a failing check would only restart the server); the alert email is the signal.
+app.get("/health", async (c) => c.json({ ok: true, worker: await workerStatus() }));
 
 // Admin web app API (Supabase sign-in). See src/admin/.
 app.route("/api", admin);
