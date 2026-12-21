@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { USE_CASE_IDS } from "./use-cases.js";
 
 const time = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/, "Use a 24-hour time like 08:30");
 const minutes = (t: string) => Number(t.slice(0, 2)) * 60 + Number(t.slice(3));
@@ -39,7 +40,33 @@ export const tenantSettingsSchema = z.object({
   retentionDays: z.number().int().min(7, "At least 7 days").max(3650).optional(),
   /** Message text tagged as health or about a child is deleted sooner than the rest. Default 90 days. */
   sensitiveRetentionDays: z.number().int().min(1, "At least 1 day").max(3650).optional(),
-}).strict();
+  /** Where the business buys materials. Settings only: nothing is sent to a supplier by this. The email never goes to an agent. */
+  suppliers: z.array(z.object({
+    id: z.string().trim().regex(/^[a-z0-9-]{1,40}$/, "Use letters, numbers and hyphens"),
+    name: z.string().trim().min(1, "Every supplier needs a name").max(120),
+    orderEmail: z.string().trim().toLowerCase().email("Not a valid email address").max(200),
+  })).max(20).optional(),
+  /** The usual materials for a service, keyed by service name. */
+  materials: z.record(z.string(), z.array(z.object({
+    item: z.string().trim().min(1, "Every material needs a name").max(120),
+    quantity: z.number().positive("Quantity must be more than 0").max(100000),
+    unit: z.string().trim().min(1).max(30),
+    supplierId: z.string().trim().min(1, "Pick a supplier"),
+  })).max(50)).optional(),
+}).strict().superRefine((v, ctx) => {
+  const ids = new Set<string>();
+  (v.suppliers ?? []).forEach((sp, i) => {
+    if (ids.has(sp.id)) ctx.addIssue({ code: "custom", path: ["suppliers", i, "id"], message: "Two suppliers share an id" });
+    ids.add(sp.id);
+  });
+  const services = new Set(v.services.map((x) => x.name));
+  for (const [service, lines] of Object.entries(v.materials ?? {})) {
+    if (!services.has(service)) ctx.addIssue({ code: "custom", path: ["materials", service], message: `"${service}" is not one of your services` });
+    lines.forEach((l, i) => {
+      if (!ids.has(l.supplierId)) ctx.addIssue({ code: "custom", path: ["materials", service, i, "supplierId"], message: "That supplier is not in your list" });
+    });
+  }
+});
 
 export type SettingsInput = z.infer<typeof tenantSettingsSchema>;
 
@@ -68,7 +95,7 @@ export const newBusinessSchema = z.object({
   useCases: z.array(z.enum(["answer_enquiries", "book_appointments"])).optional(),
 });
 
-export const USE_CASES = ["answer_enquiries", "book_appointments", "chase_quotes", "ask_feedback"] as const;
+export const USE_CASES = USE_CASE_IDS;
 
 /** Flows → Reply. Kept apart from the Settings form, which leaves it untouched. */
 export const replyStyleSchema = z.object({

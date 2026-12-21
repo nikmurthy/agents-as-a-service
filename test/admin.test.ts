@@ -868,3 +868,41 @@ test("prospect pages: only the platform team can create or list them", async () 
   assert.equal((await api("admin", "POST", "/platform/prospect-pages", { ...body, facts: [{ value: "x", source: "" }] })).status, 400, "every fact needs a source label");
   assert.ok((await api("admin", "GET", "/platform/prospect-pages")).json.pages.some((p: any) => p.businessName === "Rose Hair Studio"));
 });
+
+test("suppliers and usual materials: saved, validated, kept out of the audit trail and away from agents, and private to the business", async () => {
+  const cur = (await api("ownerA", "GET", `/businesses/${A}/settings`)).json;
+  const settings = { ...cur.settings };
+  delete settings.agentVersions;
+  delete settings.replyStyle;   // not on the Settings form
+  const service = settings.services[0].name;
+  const good = {
+    ...settings,
+    suppliers: [{ id: "tool-hire", name: "Bristol Plumb Supplies", orderEmail: "Orders@supplier-a.example" }],
+    materials: { [service]: [{ item: "15mm copper elbow", quantity: 4, unit: "each", supplierId: "tool-hire" }] },
+  };
+  assert.equal((await api("ownerA", "PUT", `/businesses/${A}/settings`, { settings: { ...good, materials: { [service]: [{ ...good.materials[service][0], supplierId: "nobody" }] } } })).status, 400, "unknown supplier");
+  assert.equal((await api("ownerA", "PUT", `/businesses/${A}/settings`, { settings: { ...good, suppliers: [{ id: "tool-hire", name: "X", orderEmail: "not-an-email" }] } })).status, 400, "malformed email");
+  assert.equal((await api("ownerA", "PUT", `/businesses/${A}/settings`, { settings: { ...good, materials: { "No such service": good.materials[service] } } })).status, 400, "unknown service");
+  const saved = await api("ownerA", "PUT", `/businesses/${A}/settings`, { settings: good });
+  assert.equal(saved.status, 200, JSON.stringify(saved.json));
+
+  const { loadTenant } = await import("../src/tenants.js");
+  const t = await withTenant(A, (db) => loadTenant(db, A));
+  assert.equal(t.settings.suppliers![0]!.orderEmail, "orders@supplier-a.example");
+  assert.equal(t.settings.materials![service]![0]!.item, "15mm copper elbow");
+
+  const { tenantSummary } = await import("../src/agents/runner.js");
+  const seen = tenantSummary(t, new Date());
+  assert.ok(!/supplier-a\.example|copper elbow|Bristol Plumb/.test(seen), "agents never see supplier emails or materials");
+
+  // Saving again changes the supplier: the audit trail carries counts and ids only.
+  assert.equal((await api("ownerA", "PUT", `/businesses/${A}/settings`, { settings: { ...good, suppliers: [{ id: "tool-hire", name: "Other name", orderEmail: "new@supplier-a.example" }] } })).status, 200);
+  const lines = await withTenant(A, (db) => many<any>(db, "select action, detail from audit_log where action in ('settings.updated', 'settings.suppliers_updated')"));
+  assert.ok(lines.some((l) => l.action === "settings.suppliers_updated" && l.detail.suppliers === 1 && l.detail.materialLines === 1));
+  assert.ok(!JSON.stringify(lines).match(/supplier-a\.example|copper elbow|Bristol Plumb/), "no supplier email or item text in the audit trail");
+
+  const fromB = await withTenant(B, (db) => many<any>(db, "select settings from tenants"));
+  assert.equal(fromB.length, 1);
+  assert.ok(!JSON.stringify(fromB).includes("supplier-a.example"), "business B cannot read business A's settings");
+  assert.equal((await api("ownerB", "GET", `/businesses/${A}/settings`)).status, 404);
+});

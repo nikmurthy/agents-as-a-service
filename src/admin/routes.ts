@@ -482,13 +482,32 @@ admin.put("/businesses/:id/settings", async (c) => {
     const next = { ...kept, ...body.settings };
     await db.query("update tenants set settings = $1, name = $2 where id = app_current_tenant()", [next, body.name ?? old.name]);
     await audit(db, { tenantId, actor: actor.audit, action: "settings.updated", entity: "tenant", entityId: tenantId, detail: { previous: withoutExamples(old.settings), previousName: old.name } });
+    // Supplier changes name only counts and ids: no supplier email or material text in the audit trail.
+    const before = supplierCounts(old.settings), after = supplierCounts(next);
+    if (before.suppliers !== after.suppliers || before.materialLines !== after.materialLines || JSON.stringify(old.settings.suppliers ?? []) !== JSON.stringify(next.suppliers ?? []) || JSON.stringify(old.settings.materials ?? {}) !== JSON.stringify(next.materials ?? {})) {
+      await audit(db, { tenantId, actor: actor.audit, action: "settings.suppliers_updated", entity: "tenant", entityId: tenantId, detail: { suppliers: after.suppliers, materialLines: after.materialLines, supplierIds: after.ids } });
+    }
   });
   return c.json({ ok: true });
 });
 
 /** Example replies are the business's own text: keep them out of the audit log. */
-const withoutExamples = (settings: any) => settings?.replyStyle?.examples
-  ? { ...settings, replyStyle: { ...settings.replyStyle, examples: `${settings.replyStyle.examples.length} example(s)` } } : settings;
+const withoutExamples = (settings: any) => {
+  let out = settings;
+  if (out?.replyStyle?.examples) out = { ...out, replyStyle: { ...out.replyStyle, examples: `${out.replyStyle.examples.length} example(s)` } };
+  // Supplier emails and material lines stay out of the audit trail too (see supplierCounts).
+  if (out?.suppliers || out?.materials) {
+    const { suppliers: _s, materials: _m, ...rest } = out;
+    const n = supplierCounts(out);
+    out = { ...rest, suppliers: `${n.suppliers} supplier(s)`, materials: `${n.materialLines} line(s)` };
+  }
+  return out;
+};
+function supplierCounts(settings: any): { suppliers: number; materialLines: number; ids: string[] } {
+  const sp: { id: string }[] = Array.isArray(settings?.suppliers) ? settings.suppliers : [];
+  const lines = Object.values(settings?.materials ?? {}).reduce((n: number, l: any) => n + (Array.isArray(l) ? l.length : 0), 0);
+  return { suppliers: sp.length, materialLines: lines as number, ids: sp.map((x) => x.id) };
+}
 
 // ---------------------------------------------------------------- use cases
 admin.get("/businesses/:id/use-cases", async (c) => {
