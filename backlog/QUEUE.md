@@ -20,16 +20,11 @@ Take the first group from the top. Items in a group touch the same files, so do 
 |---|---|---|---|---|
 | HWB-056 | Locations 1/6: a business has many named locations (data model) | feature | M | 8.5 |
 
-### Group 3
-
-| ID | Title | Type | Effort | Score |
-|---|---|---|---|---|
-| HWB-032 | Run an accessibility scan and take phone-width screenshots on every pull request | tech-debt | M | 6 |
-
 ## 2. Needs triage (ideas without enough detail to build)
 
 | ID | Title | Type | Effort | Score |
 |---|---|---|---|---|
+| HWB-062 | Fix the 21 accessibility problems the new scan found on the public site | tech-debt | S | 12 |
 | HWB-049 | Admin Flows and Canvas list use cases from the registry instead of by hand | tech-debt | M | 3.5 |
 
 ## 3. Needs you (owner tasks and approvals)
@@ -81,6 +76,7 @@ Take the first group from the top. Items in a group touch the same files, so do 
 |---|---|---|---|---|
 | HWB-010 | Finish Meta app review, Tech Provider status and Embedded Signup | owner-task | L | 5.5 |
 | HWB-021 | Live-trials scoreboard against the 100 by 31 January goal | growth | S | 15 |
+| HWB-032 | Run an accessibility scan and take phone-width screenshots on every pull request | tech-debt | M | 6 |
 | HWB-038 | Pre-built page 1/5: store a prospect's draft and give it a private link (admin only) | feature | M | 12.5 |
 | HWB-043 | "Ask your team" one box: a router picks the right team member, code checks the choice | feature | M | 6 |
 | HWB-044 | Morning update suggests duties that are not switched on yet (offered, never switched on by code) | feature | S | 12 |
