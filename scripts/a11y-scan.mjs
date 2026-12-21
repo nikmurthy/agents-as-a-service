@@ -33,27 +33,6 @@ const EXTRA_ROUTES = ["/pricing", "/try", "/ai-cheat-sheet/read"];
 // Problems already on the site when this check was added. Each needs its own
 // backlog item. Format: "rule | route | selector".
 const KNOWN_ISSUES = new Set([
-  "link-in-text-block | / | a[href$=\"faq#your-data\"]",
-  "link-in-text-block | /faq | .mt-10 > a[href$=\"blog\"]",
-  "link-in-text-block | /blog/missed-calls-cost-tradespeople | .text-\\[15px\\].mt-6.text-body > a[href$=\"faq\"]",
-  "link-in-text-block | /blog/reply-to-checkatrade-leads-fast | .text-\\[15px\\].mt-6.text-body > a[href$=\"faq\"]",
-  "link-in-text-block | /blog/winter-emergency-enquiries-plumbers | .text-\\[15px\\].mt-6.text-body > a[href$=\"faq\"]",
-  "link-in-text-block | /blog/ai-assistant-tradespeople-your-voice | .text-\\[15px\\].mt-6.text-body > a[href$=\"faq\"]",
-  "link-in-text-block | /blog/reduce-salon-no-shows | .text-\\[15px\\].mt-6.text-body > a[href$=\"faq\"]",
-  "link-in-text-block | /blog/one-chair-salon-no-receptionist | .text-\\[15px\\].mt-6.text-body > a[href$=\"faq\"]",
-  "link-in-text-block | /blog/sole-trader-evening-admin | .text-\\[15px\\].mt-6.text-body > a[href$=\"faq\"]",
-  "link-in-text-block | /blog/ai-for-tradespeople-uk | .mt-6 > a[href$=\"faq\"]",
-  "link-in-text-block | /blog/ai-for-physios-and-therapists | .mt-6 > a[href$=\"faq\"]",
-  "link-in-text-block | /blog/ai-for-salons-and-beauty | .mt-6 > a[href$=\"faq\"]",
-  "link-in-text-block | /blog/ai-for-accountants-and-consultants | .mt-6 > a[href$=\"faq\"]",
-  "link-in-text-block | /blog/answer-customer-enquiries-while-on-a-job | .mt-6 > a[href$=\"faq\"]",
-  "link-in-text-block | /blog/ai-receptionist-vs-chatbot-vs-virtual-assistant | .text-\\[15px\\].mt-6.text-body > a[href$=\"faq\"]",
-  "link-in-text-block | /blog/whatsapp-business-24-hour-rule | .mt-6 > a[href$=\"faq\"]",
-  "link-in-text-block | /blog/follow-up-quotes-without-being-pushy | .mt-6 > a[href$=\"faq\"]",
-  "link-in-text-block | /blog/uk-gdpr-ai-small-business-checklist | .mt-6 > a[href$=\"faq\"]",
-  "link-in-text-block | /pricing | .text-green[href$=\"/#join\"]",
-  "link-in-text-block | /pricing | .text-green[href$=\"faq\"]",
-  "color-contrast | /ai-cheat-sheet/read | .border.border-card-line.bg-white:nth-child(2) > .text-\\[15px\\]",
 ]);
 
 async function routesFromSitemap() {

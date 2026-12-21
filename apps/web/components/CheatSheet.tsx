@@ -1,6 +1,6 @@
 import { CHEAT_SHEET as C } from "@/lib/cheatsheet";
 
-const LIGHT: Record<string, string> = { Green: "#1F7A5C", Amber: "#B7791F", Red: "#9A2B1F" };
+const LIGHT: Record<string, string> = { Green: "#1F7A5C", Amber: "#8F5E0A", Red: "#9A2B1F" };
 
 /** The cheat sheet itself: read online at /ai-cheat-sheet/read, and printed to the PDF. */
 export function CheatSheet() {

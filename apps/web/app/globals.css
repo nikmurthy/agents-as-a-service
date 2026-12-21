@@ -27,6 +27,8 @@
   body { @apply bg-paper font-sans text-ink; }
   a { color: var(--color-green); }
   a:hover { color: var(--color-ink); }
+  /* Links inside running text are underlined, so colour is not the only cue. */
+  p a, li a { text-decoration: underline; text-underline-offset: 2px; }
   button, input { font-family: inherit; }
   /* Keyboard users always see where they are. */
   :focus-visible { outline: 3px solid var(--color-green); outline-offset: 2px; }
