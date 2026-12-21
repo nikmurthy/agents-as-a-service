@@ -43,8 +43,8 @@ after(closePool);
 
 test("seeds customers, waiting replies, bookings and demo connections, leaving the real WhatsApp connection alone", async () => {
   const r = await seedDemoData(A);
-  assert.equal(r.customers, 6);
-  assert.equal(r.pending, 3);
+  assert.ok(r.customers >= 40, `about 40 conversations, got ${r.customers}`);
+  assert.ok(r.pending >= 8, "several replies waiting for approval");
   assert.equal(r.connections, 2, "Gmail and Calendar are shown; WhatsApp is really connected, so no demo one is added");
 
   const conns = await withTenant(A, (db) => many<any>(db, "select kind, status from channel_connections order by kind"));
@@ -53,12 +53,18 @@ test("seeds customers, waiting replies, bookings and demo connections, leaving t
   assert.equal(await withTenant(A, (db) => getConnection(db, "gmail")), undefined, "a demo connection is never used");
 
   const waiting = await withTenant(A, (db) => many<any>(db, "select needs_attention from drafts where status = 'pending_approval' order by needs_attention"));
-  assert.equal(waiting.length, 3);
-  assert.equal(waiting.filter((d) => d.needs_attention).length, 1, "one complaint flagged for a closer look");
-  const holds = await withTenant(A, (db) => many<any>(db, "select status from holds order by status"));
-  assert.deepEqual(holds.map((h) => h.status), ["confirmed", "confirmed", "held"]);
+  assert.equal(waiting.length, r.pending);
+  assert.ok(waiting.filter((d) => d.needs_attention).length >= 3, "a few complaints flagged for a closer look");
+  const holds = await withTenant(A, (db) => many<any>(db, "select status, start_at from holds"));
+  assert.ok(holds.length >= 10, "bookings across the coming fortnight");
+  assert.ok(holds.some((h) => h.status === "held") && holds.some((h) => h.status === "confirmed"));
+  assert.ok(holds.every((h) => h.start_at > new Date() && h.start_at < new Date(Date.now() + 15 * 24 * 3600e3)), "all within the coming fortnight");
+  const span = await withTenant(A, (db) => one<any>(db, "select extract(epoch from now() - min(created_at))/86400 as days from conversations where contact_id in (select id from contacts where demo)"));
+  assert.ok(span.days > 21 && span.days < 29, "spread over the last four weeks");
+  const reports = await withTenant(A, (db) => one<any>(db, "select count(*)::int as n from cos_reports where body->>'demo' = 'true'"));
+  assert.ok(reports.n >= 3);
 
-  const items = await withTenant(A, (db) => feed(db, "Europe/London", { limit: 100 }));
+  const items = await withTenant(A, (db) => feed(db, "Europe/London", { limit: 1000 }));
   assert.ok(items.some((i) => /Sent the reply to Kit/.test(i.text)), "the trail tells the story with names");
   assert.ok(items.some((i) => /New message from Tom/.test(i.text)));
   assert.ok(!items.some((i) => /the customer/i.test(i.text)), "no line has lost its customer's name");
@@ -79,18 +85,25 @@ test("approving a demo reply is pretended: nothing reaches Meta or Google", asyn
 });
 
 test("running it again refreshes rather than doubling, and other businesses are untouched", async () => {
+  const count = async (sql: string) => (await withTenant(A, (db) => one<any>(db, sql)))!.n;
+  const before = { contacts: await count("select count(*)::int as n from contacts where demo"), holds: await count("select count(*)::int as n from holds"), drafts: await count("select count(*)::int as n from drafts"), reports: await count("select count(*)::int as n from cos_reports") };
   await seedDemoData(A);
-  assert.equal((await withTenant(A, (db) => one<any>(db, "select count(*)::int as n from contacts where demo")))!.n, 6);
+  assert.equal(await count("select count(*)::int as n from contacts where demo"), before.contacts);
+  assert.equal(await count("select count(*)::int as n from holds"), before.holds);
+  assert.equal(await count("select count(*)::int as n from drafts"), before.drafts);
+  assert.equal(await count("select count(*)::int as n from cos_reports"), before.reports);
+  assert.ok(before.contacts >= 40);
   assert.equal((await withTenant(A, (db) => one<any>(db, "select count(*)::int as n from channel_connections where status = 'demo'")))!.n, 2);
   assert.equal((await withTenant(B, (db) => one<any>(db, "select count(*)::int as n from contacts")))!.n, 0);
 });
 
 test("removing it takes away the demo and keeps everything real", async () => {
   const r = await removeDemoData(A);
-  assert.equal(r.customers, 6);
+  assert.ok(r.customers >= 40);
   assert.equal(r.connections, 2);
   const left = await withTenant(A, (db) => many<any>(db, "select name from contacts"));
   assert.deepEqual(left.map((c) => c.name), ["Real Customer"]);
   assert.equal((await withTenant(A, (db) => one<any>(db, "select count(*)::int as n from holds")))!.n, 0);
+  assert.equal((await withTenant(A, (db) => one<any>(db, "select count(*)::int as n from cos_reports")))!.n, 0);
   assert.equal((await withTenant(A, (db) => one<any>(db, "select status from channel_connections where kind = 'whatsapp'")))!.status, "active");
 });
