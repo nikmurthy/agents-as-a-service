@@ -1,0 +1,43 @@
+import type { ProspectPage } from "./prospect-pages.js";
+import { HANDED_TO_OWNER_REPLY } from "./prospect-draft.js";
+
+/**
+ * HWB-040: the private "We've already built yours" page, rendered by the server (the website is a static export, so a
+ * per-token page can't live in Next). Plain HTML, brand colours and fonts from CLAUDE.md. No prices, stats or testimonials.
+ */
+const esc = (s: unknown) => String(s ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+
+const shell = (title: string, body: string) => `<!doctype html><html lang="en-GB"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex, nofollow"><meta name="referrer" content="no-referrer"><title>${esc(title)}</title>
+<style>
+:root{--ink:#0F2A24;--green:#1F7A5C;--bg:#F4F6F3;--card:#fff;--body:#3E4C48;--muted:#5A6662;--rule:#DDE3DF;--cardrule:#E1E6E2}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--body);font:17px/1.55 Inter,system-ui,sans-serif}
+main{max-width:44rem;margin:0 auto;padding:2rem 1.25rem 4rem}h1{color:var(--ink);font-size:2rem;line-height:1.1;letter-spacing:-0.03em;margin:0 0 .75rem}
+h2{color:var(--ink);font-size:1.3rem;letter-spacing:-0.02em;margin:2.25rem 0 .75rem;padding-top:1.25rem;border-top:1px solid var(--rule)}
+.word{font-size:22px;font-weight:700;letter-spacing:-0.03em;margin:0 0 1.5rem}.word span{color:var(--green)}
+.card{background:var(--card);border:1px solid var(--cardrule);border-radius:14px;padding:1rem 1.25rem;margin:0 0 1rem}
+.card p{margin:.25rem 0 .75rem}.label{font-size:13px;font-weight:600;text-transform:uppercase;letter-spacing:.08em;color:var(--green)}
+.owner{border-left:4px solid var(--green)}.muted{color:var(--muted);font-size:15px}.mono{font-family:"IBM Plex Mono",ui-monospace,monospace;font-size:14px}
+ul{padding-left:1.1rem}li{margin:.4rem 0}
+</style>
+<body><main><p class="word"><span style="color:#0F2A24">HeyWork</span><span>Bot</span></p>${body}</main></body></html>`;
+
+export function endedPage(): string {
+  return shell("This link has ended · HeyWorkBot", `<h1>This link has ended.</h1><p>If you were sent it by someone at HeyWorkBot, ask them for a new one.</p>`);
+}
+
+export function prospectPageHtml(p: Pick<ProspectPage, "business_name" | "trade" | "facts" | "sample_enquiries">): string {
+  const samples = p.sample_enquiries.map((s, i) => {
+    const handed = s.reply === HANDED_TO_OWNER_REPLY;
+    return `<div class="card${handed ? " owner" : ""}"><span class="label">Enquiry ${i + 1}${handed ? " · one for you" : ""}</span>
+<p><strong>A customer writes:</strong> ${esc(s.enquiry)}</p>
+<p><strong>${handed ? "What WorkBot does" : "The reply WorkBot would draft"}:</strong> ${esc(s.reply)}</p></div>`;
+  }).join("");
+  const facts = p.facts.map((f) => `<li>${esc(f.value)} <span class="muted">(${esc(f.source)})</span></li>`).join("");
+  return shell(`${p.business_name} · HeyWorkBot`, `
+<h1>Nothing is sent without your OK.</h1>
+<p>We've set up a first look at how HeyWorkBot would handle enquiries for ${esc(p.business_name)}. Every reply below is a draft that waits for you to approve it.</p>
+<h2>Three enquiries, three drafts</h2>${samples || `<p class="muted">The examples are still being prepared.</p>`}
+<h2>Where we got our facts</h2><p>We only used what is already public about ${esc(p.business_name)}. If anything is wrong, tell us and we'll fix it.</p>${facts ? `<ul>${facts}</ul>` : ""}
+<h2>How you stay in charge</h2><p>WorkBot drafts, you decide. Hard ones, like complaints or prices it can't work out, come to you to answer yourself. Every decision is written down so you can see what happened and when.</p>
+<div class="card"><span class="label">Example of the log</span><p class="mono">10:42 · Draft reply ready · waiting for your OK</p><p class="muted">An example of the kind of line you'd see. It isn't from a real customer.</p></div>`);
+}

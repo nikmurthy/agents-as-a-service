@@ -19,6 +19,9 @@ import { admin } from "./admin/routes.js";
 import { adminApp } from "./admin/static.js";
 import { joinWaitlist, tooMany, unsubscribe, webSite } from "./web.js";
 import { draftReply, overDailyLimit, tryTooMany } from "./try-draft.js";
+import { pageByToken } from "./prospect-pages.js";
+import { endedPage, prospectPageHtml } from "./prospect-page-html.js";
+import { prospectViewTooMany } from "./prospect-view-limit.js";
 
 export const app = new Hono();
 
@@ -26,6 +29,15 @@ app.get("/health", (c) => c.json({ ok: true }));
 
 // Admin web app API (Supabase sign-in). See src/admin/.
 app.route("/api", admin);
+// A prospect's private pre-built page (HWB-040). The token in the link is the only access; unknown, expired and claimed
+// links all get the same "ended" page. Never indexed, never sends a referrer. Rate limited per address.
+app.get("/p/:token", async (c) => {
+  const headers = { "content-type": "text/html; charset=utf-8", "x-robots-tag": "noindex, nofollow", "referrer-policy": "no-referrer", "cache-control": "private, no-store" };
+  const ip = c.req.header("fly-client-ip") ?? (c.req.header("x-forwarded-for") ?? "").split(",")[0].trim();
+  if (prospectViewTooMany(ip || "unknown")) return c.text("Too many requests. Try again in a while.", 429, { "retry-after": "3600" });
+  const page = await pageByToken(c.req.param("token"));
+  return c.body(page ? prospectPageHtml(page) : endedPage(), 200, headers);
+});
 // The HeyWorkBot website at the root (heyworkbot.com). Before adminApp, so the site keeps its own headers.
 app.route("/", webSite("./apps/web/out"));
 app.post("/waitlist", async (c) => {
