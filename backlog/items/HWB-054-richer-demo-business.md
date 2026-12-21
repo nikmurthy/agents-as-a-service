@@ -1,7 +1,7 @@
 ---
 id: HWB-054
 title: Much more demo data in Test Business so it can be shown to clients
-status: in-review
+status: merged
 pr: 121
 type: feature
 impact: 3
