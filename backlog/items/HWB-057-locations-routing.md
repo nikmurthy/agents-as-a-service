@@ -1,7 +1,7 @@
 ---
 id: HWB-057
 title: Locations 2/6: route each enquiry to one location
-status: ready
+status: in-review
 type: feature
 impact: 4
 urgency: 3

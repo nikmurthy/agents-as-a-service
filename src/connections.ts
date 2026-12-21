@@ -9,7 +9,7 @@ import type { WaSender } from "./integrations/whatsapp.js";
 
 export interface Connection {
   id: string; tenant_id: string; kind: string; external_id: string; status: string;
-  secret_ciphertext: string | null; config: any; cursor: any;
+  secret_ciphertext: string | null; config: any; cursor: any; location_id?: string | null;
 }
 
 export async function getConnection(db: Db, kind: string): Promise<Connection | undefined> {
