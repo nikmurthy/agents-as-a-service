@@ -1,7 +1,8 @@
 ---
 id: HWB-056
 title: Locations 1/6: a business has many named locations (data model)
-status: ready
+status: in-review
+pr: 122
 type: feature
 impact: 4
 urgency: 3

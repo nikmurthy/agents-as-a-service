@@ -8,11 +8,7 @@ Open gates: meta-approval, meta-account-restored, dpia, google-verification, fir
 
 Take the first group from the top. Items in a group touch the same files, so do them in **one branch, one PR**.
 
-### Group 1
-
-| ID | Title | Type | Effort | Score |
-|---|---|---|---|---|
-| HWB-056 | Locations 1/6: a business has many named locations (data model) | feature | M | 8.5 |
+_Nothing is marked `ready` yet. Triage the ideas below._
 
 ## 2. Needs triage (ideas without enough detail to build)
 
@@ -68,3 +64,4 @@ Take the first group from the top. Items in a group touch the same files, so do 
 | HWB-006 | Prefer a permanent token in onboarding and warn when a temporary one is in use | feature | M | 8.5 |
 | HWB-010 | Finish Meta app review, Tech Provider status and Embedded Signup | owner-task | L | 5.5 |
 | HWB-040 | Pre-built page 3/5: the private page itself (samples, approval note, log example), noindex | site | M | 12.5 |
+| HWB-056 | Locations 1/6: a business has many named locations (data model) | feature | M | 8.5 |
