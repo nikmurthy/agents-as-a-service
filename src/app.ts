@@ -115,14 +115,14 @@ app.post("/webhooks/meta", async (c) => {
   const raw = await c.req.text();
   if (!env.waAppSecrets.some((secret) => verifyMetaSignature(raw, c.req.header("x-hub-signature-256"), secret))) return c.text("Invalid signature", 401);
   for (const d of parseDmWebhook(JSON.parse(raw))) {
-    const conn = await withAdmin((db) => one<{ tenant_id: string; external_id: string; config: any; secret_ciphertext: string }>(db,
-      "select tenant_id, external_id, config, secret_ciphertext from channel_connections where kind = $1 and external_id = $2 and status = 'active'",
+    const conn = await withAdmin((db) => one<{ tenant_id: string; location_id: string | null; external_id: string; config: any; secret_ciphertext: string }>(db,
+      "select tenant_id, location_id, external_id, config, secret_ciphertext from channel_connections where kind = $1 and external_id = $2 and status = 'active'",
       [d.kind === "facebook" ? "facebook_page" : "instagram", d.accountId]));
     if (!conn) continue;  // not a Page or account any business has connected
     const { pageToken } = decryptJson<{ pageToken: string }>(conn.secret_ciphertext);
     const pageId = d.kind === "facebook" ? conn.external_id : String(conn.config.pageId);
     const name = await clients.metaDm.profileName({ pageId, pageToken }, d.kind, d.senderId);
-    await ingest(conn.tenant_id, dmToInbound(d, name));
+    await ingest(conn.tenant_id, dmToInbound(d, name), conn.location_id);
   }
   return c.text("OK");
 });
@@ -147,7 +147,7 @@ app.post("/webhooks/whatsapp", async (c) => {
     // The Phone number ID isn't connected to any business (often the account ID was pasted instead). Not personal data.
     if (!n) console.warn("WhatsApp message for a number no business has connected: Phone number ID", w.phoneNumberId);
     // A customer messaging a business. On a sole trader's one shared number, personal chats are left alone.
-    if (n && (await isForTheBusiness(n, w.from))) await ingest(n.tenantId, waToInbound(w));
+    if (n && (await isForTheBusiness(n, w.from))) await ingest(n.tenantId, waToInbound(w), n.locationId);
   }
   // The owner answered someone themselves in the WhatsApp Business app.
   for (const e of parseWhatsAppEchoes(body)) {
@@ -170,20 +170,20 @@ app.post("/webhooks/whatsapp", async (c) => {
 
 // ---------------------------------------------------------------- Website forms
 app.post("/webhooks/forms/:token", async (c) => {
-  const conn = await withAdmin((db) => one<{ tenant_id: string }>(db,
-    "select tenant_id from channel_connections where kind = 'web_form' and external_id = $1 and status = 'active'", [c.req.param("token")]));
+  const conn = await withAdmin((db) => one<{ tenant_id: string; location_id: string | null }>(db,
+    "select tenant_id, location_id from channel_connections where kind = 'web_form' and external_id = $1 and status = 'active'", [c.req.param("token")]));
   if (!conn) return c.text("Not found", 404);
   const type = c.req.header("content-type") ?? "";
   const body = type.includes("application/json") ? await c.req.json() : Object.fromEntries(Object.entries(await c.req.parseBody()).map(([k, v]) => [k, String(v)]));
-  await ingest(conn.tenant_id, parseWebForm(body));
+  await ingest(conn.tenant_id, parseWebForm(body), conn.location_id);
   return c.json({ ok: true });
 });
 
 // ---------------------------------------------------------------- Text messages from a Mac (tools/mac-sms-relay)
 // The relay posts { messages: [{ id, from, name?, text, receivedAt }] }. The token in the URL is the secret.
 app.post("/webhooks/sms/:token", async (c) => {
-  const conn = await withAdmin((db) => one<{ tenant_id: string }>(db,
-    "select tenant_id from channel_connections where kind = 'sms_relay' and external_id = $1 and status = 'active'", [c.req.param("token")]));
+  const conn = await withAdmin((db) => one<{ tenant_id: string; location_id: string | null }>(db,
+    "select tenant_id, location_id from channel_connections where kind = 'sms_relay' and external_id = $1 and status = 'active'", [c.req.param("token")]));
   if (!conn) return c.text("Not found", 404);
   const body = await c.req.json().catch(() => null);
   const list: any[] = Array.isArray(body?.messages) ? body.messages.slice(0, 100) : body ? [body] : [];
@@ -191,7 +191,7 @@ app.post("/webhooks/sms/:token", async (c) => {
   for (const raw of list) {
     let msg;
     try { msg = parseSmsRelay(raw); } catch { continue; }
-    await ingest(conn.tenant_id, msg); accepted++;
+    await ingest(conn.tenant_id, msg, conn.location_id); accepted++;
   }
   return c.json({ ok: true, accepted });
 });
@@ -201,10 +201,10 @@ app.post("/webhooks/checkatrade/:token", async (c) => {
   const allowed = env.checkatradeAllowedIps;
   const ip = (c.req.header("x-forwarded-for") ?? "").split(",")[0].trim();
   if (allowed.length && !allowed.includes(ip)) return c.text("Forbidden", 403);
-  const conn = await withAdmin((db) => one<{ tenant_id: string }>(db,
-    "select tenant_id from channel_connections where kind = 'checkatrade_webhook' and external_id = $1 and status = 'active'", [c.req.param("token")]));
+  const conn = await withAdmin((db) => one<{ tenant_id: string; location_id: string | null }>(db,
+    "select tenant_id, location_id from channel_connections where kind = 'checkatrade_webhook' and external_id = $1 and status = 'active'", [c.req.param("token")]));
   if (!conn) return c.text("Not found", 404);
-  await ingest(conn.tenant_id, parseCheckatradeWebhook(await c.req.json()));
+  await ingest(conn.tenant_id, parseCheckatradeWebhook(await c.req.json()), conn.location_id);
   return c.text("Created", 201);
 });
 

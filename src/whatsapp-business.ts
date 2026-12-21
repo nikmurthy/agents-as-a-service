@@ -16,13 +16,13 @@ import type { WaEcho, WaFailure, WaSavedContact } from "./channels/parse.js";
  *   or a new number for the business.
  */
 
-export interface WaNumber { tenantId: string; coexistence: boolean }
+export interface WaNumber { tenantId: string; coexistence: boolean; locationId: string | null }
 
 /** Which business a WhatsApp number belongs to. */
 export async function businessForNumber(phoneNumberId: string): Promise<WaNumber | undefined> {
-  const r = await withAdmin((db) => one<{ tenant_id: string; config: any }>(db,
-    "select tenant_id, config from channel_connections where kind = 'whatsapp' and external_id = $1 and status = 'active'", [phoneNumberId]));
-  return r && { tenantId: r.tenant_id, coexistence: r.config?.coexistence === true };
+  const r = await withAdmin((db) => one<{ tenant_id: string; config: any; location_id: string | null }>(db,
+    "select tenant_id, config, location_id from channel_connections where kind = 'whatsapp' and external_id = $1 and status = 'active'", [phoneNumberId]));
+  return r && { tenantId: r.tenant_id, coexistence: r.config?.coexistence === true, locationId: r.location_id };
 }
 
 /**

@@ -8,13 +8,7 @@ Open gates: meta-approval, meta-account-restored, dpia, google-verification, fir
 
 Take the first group from the top. Items in a group touch the same files, so do them in **one branch, one PR**.
 
-### Group 1
-
-| ID | Title | Type | Effort | Score |
-|---|---|---|---|---|
-| HWB-057 | Locations 2/6: route each enquiry to one location | feature | M | 8.5 |
-
-### Group 2 (3 items, shared files)
+### Group 1 (3 items, shared files)
 
 | ID | Title | Type | Effort | Score |
 |---|---|---|---|---|
@@ -22,7 +16,7 @@ Take the first group from the top. Items in a group touch the same files, so do 
 | HWB-060 | Locations 5/6: enquiries counted for the whole business, optional monthly cap per location | feature | M | 8.5 |
 | HWB-058 | Locations 3/6: per-location hours, booking links, time slots, phone/WhatsApp and calendar | feature | L | 4.3 |
 
-### Group 3
+### Group 2
 
 | ID | Title | Type | Effort | Score |
 |---|---|---|---|---|
@@ -77,3 +71,4 @@ Take the first group from the top. Items in a group touch the same files, so do 
 | HWB-006 | Prefer a permanent token in onboarding and warn when a temporary one is in use | feature | M | 8.5 |
 | HWB-010 | Finish Meta app review, Tech Provider status and Embedded Signup | owner-task | L | 5.5 |
 | HWB-040 | Pre-built page 3/5: the private page itself (samples, approval note, log example), noindex | site | M | 12.5 |
+| HWB-057 | Locations 2/6: route each enquiry to one location | feature | M | 8.5 |

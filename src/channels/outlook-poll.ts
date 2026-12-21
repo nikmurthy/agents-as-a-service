@@ -40,6 +40,6 @@ async function pollOutlook(conn: Connection): Promise<number> {
     }
     await db.query("update channel_connections set cursor = $2, last_error = null where id = $1", [conn.id, { deltaLink: res.deltaLink }]);
   });
-  for (const f of found) await ingest(conn.tenant_id, f);
+  for (const f of found) await ingest(conn.tenant_id, f, conn.location_id ?? null);
   return found.length;
 }

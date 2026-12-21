@@ -9,7 +9,7 @@ import { enqueue } from "./jobs/queue.js";
  * Every channel ends here. Stores the message once (de-duplicated on the source id), matches the person
  * across channels by email or phone, attaches it to their open conversation, and queues it for the agents.
  */
-export async function ingest(tenantId: string, m: InboundMessage): Promise<string | undefined> {
+export async function ingest(tenantId: string, m: InboundMessage, locationId?: string | null): Promise<string | undefined> {
   const messageId = await withTenant(tenantId, async (db) => {
     if (await one(db, "select 1 from messages where direction = 'in' and channel = $1 and channel_message_id = $2", [m.channel, m.channelMessageId])) {
       return undefined; // already have it (webhooks and Checkatrade can resend)
@@ -18,7 +18,7 @@ export async function ingest(tenantId: string, m: InboundMessage): Promise<strin
     const contactId = await matchOrCreateContact(db, m);
     // "Ignore this person" (e.g. a friend messaging the owner's one WhatsApp number): nothing is stored or answered.
     if (await one(db, "select 1 from contacts where id = $1 and ignored_at is not null", [contactId])) return undefined;
-    const conversationId = await openConversation(db, contactId, m);
+    const conversationId = await openConversation(db, contactId, m, locationId ?? null);
     const tags = tagData(m, tenant!.pack);
     // Identifiers nobody needs us to keep (NHS, National Insurance, card or bank numbers, dates of birth, record
     // numbers) are masked before anything is stored, so they're never in the database, a backup or the AI.
@@ -67,7 +67,8 @@ async function matchOrCreateContact(db: Db, m: InboundMessage): Promise<string> 
   return attach(c!.id);
 }
 
-async function openConversation(db: Db, contactId: string, m: InboundMessage): Promise<string> {
+/** A new conversation goes to the location of the channel it came in on; none given means the default (set by the database). */
+async function openConversation(db: Db, contactId: string, m: InboundMessage, locationId: string | null): Promise<string> {
   const existing = await one<{ id: string }>(db,
     "select id from conversations where contact_id = $1 and status = 'open' and coalesce(last_inbound_at, created_at) > now() - interval '30 days' order by created_at desc limit 1",
     [contactId]);
@@ -83,7 +84,7 @@ async function openConversation(db: Db, contactId: string, m: InboundMessage): P
     return existing.id;
   }
   const c = await one<{ id: string }>(db,
-    "insert into conversations (tenant_id, contact_id, last_inbound_at, whatsapp_window_closes_at, email_thread, dm_window_closes_at) values (app_current_tenant(), $1, $2, $3, $4, $5) returning id",
-    [contactId, m.receivedAt, windowCloses, thread, dmCloses]);
+    "insert into conversations (tenant_id, contact_id, last_inbound_at, whatsapp_window_closes_at, email_thread, dm_window_closes_at, location_id) values (app_current_tenant(), $1, $2, $3, $4, $5, $6) returning id",
+    [contactId, m.receivedAt, windowCloses, thread, dmCloses, locationId]);
   return c!.id;
 }

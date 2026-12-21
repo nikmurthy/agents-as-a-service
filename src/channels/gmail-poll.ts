@@ -53,6 +53,6 @@ async function pollGmail(conn: Connection): Promise<number> {
     }
     await db.query("update channel_connections set cursor = $2, last_error = null where id = $1", [conn.id, { historyId: res.historyId }]);
   });
-  for (const f of found) await ingest(f.tenantId, f.parsed);
+  for (const f of found) await ingest(f.tenantId, f.parsed, conn.location_id ?? null);
   return found.length;
 }
