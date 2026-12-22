@@ -13,6 +13,7 @@ import { PLACEHOLDER, welcomeDraft, welcomeHtml, welcomeText } from "../welcome-
 import { emailFrom } from "../integrations/email.js";
 import { whatsappConnectLink } from "../whatsapp-link.js";
 import { ignorePerson, stopIgnoring } from "../whatsapp-business.js";
+import { isSetAside, markSetAsideAsCustomer, removeSetAside } from "../set-aside.js";
 import { approveDraft, dismissFailedSend, editAndApproveDraft, rejectDraft, retryFailedDraft, setRejectReason, REJECT_REASONS, type DecisionResult } from "../decisions.js";
 import { explainSendError } from "../send-errors.js";
 import { addContactDetails } from "../leads.js";
@@ -1207,7 +1208,7 @@ admin.get("/businesses/:id/conversations/:convId", async (c) => {
        from conversations v join contacts ct on ct.id = v.contact_id where v.id = $1`, [convId]);
     if (!conv) return undefined;
     return {
-      conversation: conv,
+      conversation: { ...conv, set_aside: await isSetAside(db, convId) },
       messages: await many(db,
         `select m.id, m.direction, m.channel, m.subject, m.body, m.from_name, m.data_tags, m.received_at, m.authorship, m.edit_ratio, m.draft_id,
            (select name from tenant_members tm where tm.id = m.approved_by) as approved_by_name,
@@ -1261,6 +1262,22 @@ admin.post("/businesses/:id/conversations/:convId/reply", async (c) => {
 admin.post("/businesses/:id/conversations/:convId/ignore", async (c) => {
   const { tenantId, actor } = tenantAccess(c, c.req.param("id"));
   if (!(await ignorePerson(tenantId, uuid(c.req.param("convId")), actor.audit))) throw notFound();
+  return c.json({ ok: true });
+});
+
+// A message WorkBot set aside as spam or a personal chat: remove it for good, or say it is a customer after all.
+admin.post("/businesses/:id/conversations/:convId/remove-set-aside", async (c) => {
+  const { tenantId, actor } = tenantAccess(c, c.req.param("id"), "manage");
+  const r = await removeSetAside(tenantId, uuid(c.req.param("convId")), actor.audit);
+  if (r === "not_found") throw notFound();
+  if (r === "not_set_aside") throw new HTTPException(409, { message: "Only a message that was set aside can be removed." });
+  return c.json({ ok: true });
+});
+admin.post("/businesses/:id/conversations/:convId/set-aside-is-customer", async (c) => {
+  const { tenantId, actor } = tenantAccess(c, c.req.param("id"), "manage");
+  const r = await markSetAsideAsCustomer(tenantId, uuid(c.req.param("convId")), actor.audit);
+  if (r === "not_found") throw notFound();
+  if (r === "not_set_aside") throw new HTTPException(409, { message: "That message was not set aside." });
   return c.json({ ok: true });
 });
 
