@@ -34,6 +34,7 @@ import { costUsd } from "../agents/pricing.js";
 import { feed, trail } from "./feed.js";
 import { weekNumbers } from "../workflows/weekly-summary.js";
 import { ownerReport, platformReport } from "../reports.js";
+import { workerStatus } from "../worker-watch.js";
 import { createTestBusiness } from "../test-business.js";
 import { forgetSeoCache, seoOverrides, sitePages } from "../seo.js";
 import { FEATURES, featureModes, featuresFor, setFeatureMode, type FeatureId } from "../features.js";
@@ -1652,6 +1653,12 @@ admin.get("/map", async (c) => {
 admin.get("/platform/status", (c) => {
   requireAdmin(c);
   return c.json(platformStatus());
+});
+
+// The worker heartbeat for the team panel: last run, and whether jobs are queued with nothing picking them up (HWB-068).
+admin.get("/platform/worker", async (c) => {
+  requireAdmin(c);
+  return c.json(await workerStatus());
 });
 
 // Wipes a business's customer history (contacts, conversations, messages, replies, runs, held times, audit trail) so it can
