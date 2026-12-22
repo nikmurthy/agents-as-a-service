@@ -19,6 +19,7 @@ th, td { text-align: left; padding: .5rem .6rem; border-bottom: 1px solid var(--
 th { color: var(--muted); font-weight: 600; }
 .muted { color: var(--muted); } .small { font-size: .85rem; } .hidden { display: none; }
 .clip { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 52vw; }
+.preview-clamp { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; line-clamp: 3; overflow: hidden; overflow-wrap: anywhere; max-width: 52vw; }
 .bad-text { color: var(--bad); }
 
 .shell { min-height: 100vh; }

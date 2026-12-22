@@ -253,6 +253,16 @@ test("editing on the web sends the edited wording", async () => {
   assert.ok(list.json.conversations.some((c: any) => c.id === conversationId));
 });
 
+test("the inbox preview carries up to 300 characters, enough to wrap to three lines", async () => {
+  const { conversationId } = await makeDraft(A);
+  const long = "It's about 12 square metres. ".repeat(20);
+  await withTenant(A, (db) => db.query("insert into messages (tenant_id, conversation_id, direction, channel, body, from_name, received_at) values (app_current_tenant(), $1, 'in', 'whatsapp', $2, 'Jo Bloggs', now() + interval '1 minute')", [conversationId, long]));
+  const list = await api("ownerA", "GET", `/businesses/${A}/conversations`);
+  const c = list.json.conversations.find((x: any) => x.id === conversationId);
+  assert.equal(c.preview.length, 300);
+  assert.equal(c.preview, long.slice(0, 300));
+});
+
 test("Checkatrade lead: the owner adds the customer's details on the web; another business can't", async () => {
   const { conversationId } = await makeDraft(A);
   await withTenant(A, async (db) => {

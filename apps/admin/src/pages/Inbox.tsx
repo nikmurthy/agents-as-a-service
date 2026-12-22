@@ -26,7 +26,7 @@ export function Inbox() {
       <div className="list">
         {data?.conversations.map((c: any) => (
           <Link key={c.id} to={`/b/${id}/inbox/${c.id}`} className="row">
-            <div><strong>{c.name ?? "Unknown"}</strong>{many && c.location_name && <span className="pill muted">{c.location_name}</span>}<div className="muted clip">{c.preview}</div></div>
+            <div><strong>{c.name ?? "Unknown"}</strong>{many && c.location_name && <span className="pill muted">{c.location_name}</span>}<div className="muted preview-clamp">{c.preview}{c.preview && c.preview.length >= 300 ? "…" : ""}</div></div>
             <div className="row-meta">
               {c.over_cap && <span className="pill warn">Over this location's monthly limit</span>}
               {c.needs_attention && <span className="pill bad">Have a closer look</span>}

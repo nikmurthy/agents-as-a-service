@@ -8,12 +8,11 @@ Open gates: meta-approval, meta-account-restored, dpia, google-verification, fir
 
 Take the first group from the top. Items in a group touch the same files, so do them in **one branch, one PR**.
 
-### Group 1 (4 items, shared files)
+### Group 1 (3 items, shared files)
 
 | ID | Title | Type | Effort | Score |
 |---|---|---|---|---|
 | HWB-068 | Worker heartbeat in the team panel and an alert on the admin screen when it stops | fix | S | 20 |
-| HWB-067 | Inbox message preview wraps to 3 lines and ends with an ellipsis | fix | S | 18 |
 | HWB-070 | Owners can remove a set-aside (spam) message, or mark it as a customer | feature | M | 7.5 |
 | HWB-071 | Admin: switch a demo business to another template | feature | M | 6.5 |
 
@@ -82,3 +81,4 @@ Take the first group from the top. Items in a group touch the same files, so do 
 | HWB-064 | Inbox badge counts only what the Inbox lists | fix | S | 18 |
 | HWB-065 | Every "Get set up" card opens its set-up screen | feature | S | 13 |
 | HWB-066 | Audit line for an approved, unchanged reply says who approved it | fix | S | 13 |
+| HWB-067 | Inbox message preview wraps to 3 lines and ends with an ellipsis | fix | S | 18 |
