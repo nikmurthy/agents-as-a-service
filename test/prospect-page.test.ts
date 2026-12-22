@@ -67,3 +67,22 @@ test("the sitemap and llms.txt do not mention /p/", async () => {
   const files = ["apps/web/app/sitemap.ts", "apps/web/public/llms.txt", "apps/web/app/robots.ts"].filter(existsSync);
   for (const f of files) assert.ok(!readFileSync(f, "utf8").includes("/p/"), f);
 });
+
+test("the approval promise and data card match /trust word for word, in order, and keep to the owner's rules", async () => {
+  resetProspectViewLimitForTests();
+  const { readFileSync } = await import("node:fs");
+  const { PROMISE_HEADING, PROMISE_CARDS, WRONG_HEADING, WRONG_TEXT, DATA_HEADING, DATA_POINTS } = await import("../src/prospect-page-copy.js");
+  const trust = readFileSync(new URL("../apps/web/app/trust/page.tsx", import.meta.url), "utf8").replace(/&apos;/g, "'");
+  for (const x of [PROMISE_HEADING, WRONG_HEADING, DATA_HEADING, WRONG_TEXT.replace(/\s+/g, " ")]) assert.ok(trust.replace(/\s+/g, " ").includes(x.slice(0, 60)), `trust page has: ${x.slice(0, 40)}`);
+  for (const [t] of [...PROMISE_CARDS, ...DATA_POINTS]) assert.ok(trust.includes(t.replace(/\.$/, "")), `trust page has: ${t}`);
+  for (const [, x] of PROMISE_CARDS) assert.ok(trust.includes(x), `trust page card text: ${x.slice(0, 30)}`);
+  const p = await createProspectPage("admin:t", { businessName: "Copy Co", trade: "plumber", facts: [], sampleEnquiries: samples });
+  const html = await (await app.request(`/p/${p.token}`)).text();
+  assert.ok(html.indexOf(PROMISE_HEADING) > 0);
+  assert.ok(html.indexOf(WRONG_HEADING) > html.indexOf(PROMISE_HEADING), "the promise comes first");
+  assert.ok(html.indexOf(WRONG_HEADING) < html.indexOf("Three enquiries, three drafts"), "risk copy comes before the sample enquiries");
+  for (const [t] of PROMISE_CARDS) assert.ok(html.includes(t));
+  assert.ok(html.indexOf(DATA_HEADING) > html.indexOf("Three enquiries, three drafts"));
+  for (const [t] of DATA_POINTS) assert.ok(html.includes(t));
+  assert.ok(!/UK servers|London|Anthropic|Supabase|Fly\.io|£/i.test(html));
+});
