@@ -1181,7 +1181,7 @@ admin.get("/businesses/:id/conversations", async (c) => {
   const scope = await scopeOf(c, tenantId);
   const rows = await withTenant(tenantId, (db) => many(db,
     `select v.id, v.status, ct.name, greatest(v.last_inbound_at, v.created_at) as last_activity_at,
-       (select left(m.body, 140) from messages m where m.conversation_id = v.id order by m.received_at desc limit 1) as preview,
+       (select left(m.body, 300) from messages m where m.conversation_id = v.id order by m.received_at desc limit 1) as preview,
        (select count(*)::int from drafts d where d.conversation_id = v.id and d.status = 'pending_approval') as drafts_waiting,
        exists (select 1 from drafts d where d.conversation_id = v.id and d.status = 'pending_approval' and d.needs_attention) as needs_attention,
        v.location_id, l.name as location_name, v.over_cap
