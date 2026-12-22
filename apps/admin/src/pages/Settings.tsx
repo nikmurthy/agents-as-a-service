@@ -3,9 +3,10 @@ import { get, post, put } from "../api";
 import { useBiz } from "../ctx";
 import { Card, ErrorNote, Field, Loading, Page, useAction, useLoad } from "../ui";
 import { LocationsCard } from "./Locations";
+import { QuoteDaysCard } from "./QuoteDays";
 
 const KNOWN = ["tone", "signOff", "timezone", "services", "priceGuide", "replyGuidance", "replyVia", "workingHours", "serviceArea", "escalationName",
-  "spotCheckEvery", "reviewerPassScore", "checkatradeSenders", "retentionDays", "sensitiveRetentionDays", "suppliers", "materials"];
+  "spotCheckEvery", "reviewerPassScore", "checkatradeSenders", "retentionDays", "sensitiveRetentionDays", "suppliers", "materials", "quoteDays"];
 const CHANNELS: [string, string][] = [["email", "Email enquiries"], ["whatsapp", "WhatsApp enquiries"], ["web_form", "Website form"], ["checkatrade", "Checkatrade"], ["sms", "Text messages"], ["facebook", "Facebook Messenger"], ["instagram", "Instagram messages"]];
 const ROUTES: [string, string][] = [["whatsapp", "WhatsApp"], ["email", "Email"], ["checkatrade_message", "Checkatrade message"], ["sms", "Text"], ["phone", "Phone call"], ["facebook", "Messenger (within 24 hours)"], ["instagram", "Instagram (within 24 hours)"]];
 const DAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
@@ -84,6 +85,8 @@ function Form({ id, initial, canEdit }: { id: string; initial: any; canEdit: boo
               <input value={(s.serviceArea ?? []).join(", ")} onChange={(e) => set("serviceArea", e.target.value.split(",").map((x) => x.trim().toUpperCase()).filter(Boolean))} />
             </Field>
           </Card>
+
+          <QuoteDaysCard value={s.quoteDays} onChange={(v) => set("quoteDays", v)} />
 
           <Card title="Services">
             {(s.services ?? []).map((sv: any, i: number) => (

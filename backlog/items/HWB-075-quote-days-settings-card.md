@@ -1,12 +1,13 @@
 ---
 id: HWB-075
 title: Quote days (c): Set-up card with a month calendar
-status: idea
+status: in-review
+pr: 167
 type: feature
 impact: 4
 urgency: 3
 effort: M
-blocked_by: [HWB-073]
+blocked_by: []
 touches: [apps/admin/src/pages/Settings.tsx, src/settings-schema.ts]
 source: issue #154
 added: 2026-12-22
