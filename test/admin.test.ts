@@ -950,3 +950,15 @@ test("suppliers and usual materials: saved, validated, kept out of the audit tra
   assert.ok(!JSON.stringify(fromB).includes("supplier-a.example"), "business B cannot read business A's settings");
   assert.equal((await api("ownerB", "GET", `/businesses/${A}/settings`)).status, 404);
 });
+
+test("quote days save, come back on reload, and clear when removed", async () => {
+  const cur = (await api("ownerA", "GET", `/businesses/${A}/settings`)).json;
+  delete cur.settings.agentVersions; delete cur.settings.replyStyle;
+  const quoteDays = { weekly: [5], everyNthWeek: [{ weeks: 2, day: 6, from: "2027-01-03" }], dates: ["2027-01-20"], window: { start: "10:00", end: "15:00" } };
+  const saved = await api("ownerA", "PUT", `/businesses/${A}/settings`, { settings: { ...cur.settings, quoteDays } });
+  assert.equal(saved.status, 200, JSON.stringify(saved.json));
+  assert.deepEqual((await api("ownerA", "GET", `/businesses/${A}/settings`)).json.settings.quoteDays, quoteDays);
+  const { quoteDays: _gone, ...without } = cur.settings;
+  assert.equal((await api("ownerA", "PUT", `/businesses/${A}/settings`, { settings: without })).status, 200);
+  assert.equal((await api("ownerA", "GET", `/businesses/${A}/settings`)).json.settings.quoteDays, undefined);
+});
