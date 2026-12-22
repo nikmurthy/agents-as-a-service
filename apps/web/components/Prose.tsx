@@ -27,6 +27,27 @@ export function Blocks({ blocks }: { blocks: Block[] }) {
         );
         if ("p" in b) return <p key={i}>{b.p}</p>;
         if ("list" in b) return <ul key={i}>{b.list.map((x) => <li key={x}>{x}</li>)}</ul>;
+        if ("cta" in b) return (
+          <div key={i} className="my-6 flex flex-col items-start gap-3 rounded-2xl border border-card-line bg-white p-5">
+            <p className="!m-0 text-[17px] text-ink">{b.cta.text}</p>
+            <a href={b.cta.url} rel="noopener" className="rounded-[10px] bg-ink px-[18px] py-3 font-semibold text-white no-underline hover:text-white">{b.cta.label}</a>
+          </div>
+        );
+        if ("table" in b) return (
+          <div key={i} role="region" aria-label={b.table.caption} tabIndex={0} className="my-5 overflow-x-auto rounded-2xl border border-card-line bg-white">
+            <table className="w-full min-w-[560px] border-collapse text-left text-[15px] leading-normal">
+              <thead><tr>{b.table.head.map((h, n) => h
+                ? <th key={n} scope="col" className="px-4 py-3 align-top text-ink">{h}</th>
+                : <td key={n} />)}</tr></thead>
+              <tbody>{b.table.rows.map((r) => (
+                <tr key={r[0]} className="border-t border-card-line">
+                  <th scope="row" className="w-[22%] px-4 py-3 align-top font-semibold text-ink">{r[0]}</th>
+                  {r.slice(1).map((c, n) => <td key={n} className="px-4 py-3 align-top">{c}</td>)}
+                </tr>
+              ))}</tbody>
+            </table>
+          </div>
+        );
         if ("note" in b) return <p key={i} className="rounded-2xl border border-card-line bg-white px-5 py-4 text-[16px] text-ink">{b.note}</p>;
         return (
           <ol key={i} className="my-5 flex list-none flex-col gap-3 p-0">
