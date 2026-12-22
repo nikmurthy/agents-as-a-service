@@ -1,7 +1,8 @@
 ---
 id: HWB-074
 title: Quote days (b): quote visits are only offered on quote days
-status: idea
+status: in-review
+pr: 168
 type: feature
 impact: 4
 urgency: 3
