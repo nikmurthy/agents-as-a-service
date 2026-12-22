@@ -8,12 +8,32 @@ Open gates: meta-approval, meta-account-restored, dpia, google-verification, fir
 
 Take the first group from the top. Items in a group touch the same files, so do them in **one branch, one PR**.
 
-_Nothing is marked `ready` yet. Triage the ideas below._
+### Group 1 (4 items, shared files)
+
+| ID | Title | Type | Effort | Score |
+|---|---|---|---|---|
+| HWB-068 | Worker heartbeat in the team panel and an alert on the admin screen when it stops | fix | S | 20 |
+| HWB-067 | Inbox message preview wraps to 3 lines and ends with an ellipsis | fix | S | 18 |
+| HWB-070 | Owners can remove a set-aside (spam) message, or mark it as a customer | feature | M | 7.5 |
+| HWB-071 | Admin: switch a demo business to another template | feature | M | 6.5 |
+
+### Group 2
+
+| ID | Title | Type | Effort | Score |
+|---|---|---|---|---|
+| HWB-072 | Write up the Google Business Profile approval steps and add the gate | compliance | S | 12 |
+
+### Group 3
+
+| ID | Title | Type | Effort | Score |
+|---|---|---|---|---|
+| HWB-069 | Settings: one "Services and prices" card instead of Services plus Price guide | feature | M | 7.5 |
 
 ## 2. Needs triage (ideas without enough detail to build)
 
 | ID | Title | Type | Effort | Score |
 |---|---|---|---|---|
+| HWB-073 | Set-up: "Quote days" so quote visits are only offered on chosen days | feature | L | 4.3 |
 | HWB-027 | "Your team" layer: a coordinator agent that directs other agents and works overnight | feature | L | 3.5 |
 | HWB-049 | Admin Flows and Canvas list use cases from the registry instead of by hand | tech-debt | M | 3.5 |
 
