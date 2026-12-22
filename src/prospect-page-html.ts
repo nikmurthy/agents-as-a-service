@@ -23,11 +23,27 @@ ul{padding-left:1.1rem}li{margin:.4rem 0}
 </style>
 <body><main><p class="word"><span style="color:#0F2A24">HeyWork</span><span>Bot</span></p>${body}</main></body></html>`;
 
+/**
+ * HWB-020: counts how often a private page is opened. Deliberately not posthog-js: that records the full address, and
+ * on this page the address IS the private link. This sends one small event straight to PostHog (EU) carrying only the
+ * page's row id (meaningless outside the admin): no address, no referrer, no business name, nothing typed, nobody
+ * identified, nothing stored on the device. Does nothing when analytics is off (no key) or the visitor sends Do Not Track.
+ * Later events (prospect_chat_started, prospect_make_mine_pressed) can reuse `window.hwbTrack`.
+ */
+export const PROSPECT_EVENTS = ["prospect_page_opened", "prospect_chat_started", "prospect_make_mine_pressed"] as const;
+export function prospectAnalyticsScript(pageId: string): string {
+  const id = JSON.stringify(String(pageId).replace(/[^0-9a-fA-F-]/g, ""));
+  return `<script>(function(){var pid=${id};if(navigator.doNotTrack==="1"||!pid)return;var key;
+function send(e){if(!key)return;try{fetch("https://eu.i.posthog.com/i/v0/e/",{method:"POST",keepalive:true,credentials:"omit",referrerPolicy:"no-referrer",headers:{"content-type":"text/plain"},body:JSON.stringify({api_key:key,event:e,distinct_id:"anonymous",properties:{page:pid,"$process_person_profile":false}})}).catch(function(){})}catch(x){}}
+window.hwbTrack=send;
+fetch("/analytics.json",{cache:"no-store",credentials:"omit"}).then(function(r){return r.ok?r.json():{}}).then(function(j){if(j&&typeof j.posthogKey==="string"&&j.posthogKey){key=j.posthogKey;send("prospect_page_opened")}}).catch(function(){})})();</script>`;
+}
+
 export function endedPage(): string {
   return shell("This link has ended · HeyWorkBot", `<h1>This link has ended.</h1><p>If you were sent it by someone at HeyWorkBot, ask them for a new one.</p>`);
 }
 
-export function prospectPageHtml(p: Pick<ProspectPage, "business_name" | "trade" | "facts" | "sample_enquiries">): string {
+export function prospectPageHtml(p: Pick<ProspectPage, "id" | "business_name" | "trade" | "facts" | "sample_enquiries">): string {
   const samples = p.sample_enquiries.map((s, i) => {
     const handed = s.reply === HANDED_TO_OWNER_REPLY;
     return `<div class="card${handed ? " owner" : ""}"><span class="label">Enquiry ${i + 1}${handed ? " · one for you" : ""}</span>
@@ -54,5 +70,5 @@ export function prospectPageHtml(p: Pick<ProspectPage, "business_name" | "trade"
 <script>(function(){var f=new Intl.NumberFormat("en-GB",{style:"currency",currency:"GBP",maximumFractionDigits:0});function n(id){var v=parseFloat(document.getElementById(id).value.replace(/[£,%\\s]/g,""));return isFinite(v)&&v>=0?v:undefined}
 function go(){var m=n("cm"),v=n("cv"),w=n("cw"),o=document.getElementById("csum");if(m===undefined||v===undefined||w===undefined||w>100){o.innerHTML='<span class="muted">Fill in your three numbers to see the sum.</span>';return}var k=m*v*w/100;o.innerHTML="On your numbers, that's about <strong>"+f.format(k)+" a week</strong>, or <strong>"+f.format(k*52)+" over a year</strong> if every week were like this."}
 ["cm","cv","cw"].forEach(function(i){document.getElementById(i).addEventListener("input",go)})})();</script>
-<h2>${esc(DATA_HEADING)}</h2><ul>${DATA_POINTS.map(([t, x]) => `<li><strong>${esc(t)}</strong> ${esc(x)}</li>`).join("")}</ul><p class="muted">More on the <a href="https://heyworkbot.com/trust">trust page</a>.</p>`);
+<h2>${esc(DATA_HEADING)}</h2><ul>${DATA_POINTS.map(([t, x]) => `<li><strong>${esc(t)}</strong> ${esc(x)}</li>`).join("")}</ul><p class="muted">More on the <a href="https://heyworkbot.com/trust">trust page</a>.</p>${prospectAnalyticsScript(p.id)}`);
 }
