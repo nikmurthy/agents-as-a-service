@@ -38,6 +38,8 @@ One platform serves many businesses ("tenants"). Each picks an **industry pack**
 
 Details in `docs/security-and-personal-data.md`.
 
+**Google Business Profile:** "Use my Google profile" needs Google to approve the project for the Business Profile APIs and verify the `business.manage` scope. Steps for Charlotte: `docs/google-business-approval.md`.
+
 **AI models:** every agent runs on Claude unless the team chooses otherwise in the admin app's **AI models** page: Grok (xAI), Muse (Meta), Microsoft Foundry / Azure OpenAI (the models behind Copilot), OpenAI, Gemini or Mistral, for every business or for one. Each provider needs its key (see `.env.example`); a provider that fails falls back to Claude for that run, and the trail shows which model ran each step. Customers' messages go to whichever provider runs an agent, so update the privacy notice before switching real businesses.
 
 **Other platforms:** a business's own systems can be connected in **Connections**. Each starts hidden: the team chooses who sees it in the admin app's **Integrations** page (hidden, chosen businesses, or everyone). Details in `docs/other-platforms.md`.

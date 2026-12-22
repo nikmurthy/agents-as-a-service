@@ -1,7 +1,8 @@
 ---
 id: HWB-072
 title: Write up the Google Business Profile approval steps and add the gate
-status: ready
+status: in-review
+pr: 160
 type: compliance
 impact: 3
 urgency: 2
