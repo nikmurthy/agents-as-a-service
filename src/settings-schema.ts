@@ -35,6 +35,17 @@ export const tenantSettingsSchema = z.object({
     end: time,
   }).refine((h) => minutes(h.end) > minutes(h.start), { message: "Working hours must end after they start", path: ["end"] }),
   serviceArea: z.array(z.string().trim().min(1).max(10)).max(500).optional(),
+  /** Days the owner does quote / measure-up visits. None set means quote visits are offered on any working day, as before. */
+  quoteDays: z.object({
+    weekly: z.array(z.number().int().min(1).max(7)).max(7).optional(),
+    everyNthWeek: z.array(z.object({
+      weeks: z.number().int().min(2, "Use 2 or more weeks").max(12),
+      day: z.number().int().min(1).max(7),
+      from: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Use a date like 2027-01-03"),
+    })).max(7).optional(),
+    dates: z.array(z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Use a date like 2027-01-03")).max(400).optional(),
+    window: z.object({ start: time, end: time }).refine((w) => minutes(w.end) > minutes(w.start), { message: "The window must end after it starts", path: ["end"] }).optional(),
+  }).optional(),
   escalationName: z.string().trim().min(1).max(100),
   spotCheckEvery: z.number().int().min(1, "1 means every reply is checked").max(100),
   reviewerPassScore: z.number().min(1).max(5),

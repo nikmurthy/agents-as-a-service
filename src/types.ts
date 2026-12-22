@@ -26,6 +26,8 @@ export interface TenantSettings {
   replyVia?: Partial<Record<ChannelKind, ReplyRoute[]>>;
   workingHours: { days: number[]; start: string; end: string };   // 1=Mon..7=Sun, "08:00"
   serviceArea?: string[];
+  /** Days for quote / measure-up visits (see quote-days.ts). Unset = any working day. */
+  quoteDays?: import("./quote-days.js").QuoteDays;
   escalationName: string;
   spotCheckEvery: number;
   reviewerPassScore: number;
