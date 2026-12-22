@@ -1,5 +1,6 @@
 import type { ProspectPage } from "./prospect-pages.js";
 import { HANDED_TO_OWNER_REPLY } from "./prospect-draft.js";
+import { DATA_HEADING, DATA_POINTS, PROMISE_CARDS, PROMISE_HEADING, WRONG_HEADING, WRONG_TEXT } from "./prospect-page-copy.js";
 
 /**
  * HWB-040: the private "We've already built yours" page, rendered by the server (the website is a static export, so a
@@ -36,8 +37,11 @@ export function prospectPageHtml(p: Pick<ProspectPage, "business_name" | "trade"
   return shell(`${p.business_name} · HeyWorkBot`, `
 <h1>Nothing is sent without your OK.</h1>
 <p>We've set up a first look at how HeyWorkBot would handle enquiries for ${esc(p.business_name)}. Every reply below is a draft that waits for you to approve it.</p>
+<h2>${esc(PROMISE_HEADING)}</h2>${PROMISE_CARDS.map(([t, x]) => `<div class="card"><strong>${esc(t)}</strong><p>${esc(x)}</p></div>`).join("")}
+<h2>${esc(WRONG_HEADING)}</h2><p>${esc(WRONG_TEXT)}</p>
 <h2>Three enquiries, three drafts</h2>${samples || `<p class="muted">The examples are still being prepared.</p>`}
 <h2>Where we got our facts</h2><p>We only used what is already public about ${esc(p.business_name)}. If anything is wrong, tell us and we'll fix it.</p>${facts ? `<ul>${facts}</ul>` : ""}
 <h2>How you stay in charge</h2><p>WorkBot drafts, you decide. Hard ones, like complaints or prices it can't work out, come to you to answer yourself. Every decision is written down so you can see what happened and when.</p>
-<div class="card"><span class="label">Example of the log</span><p class="mono">10:42 · Draft reply ready · waiting for your OK</p><p class="muted">An example of the kind of line you'd see. It isn't from a real customer.</p></div>`);
+<div class="card"><span class="label">Example of the log</span><p class="mono">10:42 · Draft reply ready · waiting for your OK</p><p class="muted">An example of the kind of line you'd see. It isn't from a real customer.</p></div>
+<h2>${esc(DATA_HEADING)}</h2><ul>${DATA_POINTS.map(([t, x]) => `<li><strong>${esc(t)}</strong> ${esc(x)}</li>`).join("")}</ul><p class="muted">More on the <a href="https://heyworkbot.com/trust">trust page</a>.</p>`);
 }
