@@ -15,7 +15,6 @@ _Nothing is marked `ready` yet. Triage the ideas below._
 | ID | Title | Type | Effort | Score |
 |---|---|---|---|---|
 | HWB-074 | Quote days (b): quote visits are only offered on quote days | feature | M | 8.5 |
-| HWB-075 | Quote days (c): Set-up card with a month calendar | feature | M | 8.5 |
 | HWB-027 | "Your team" layer: a coordinator agent that directs other agents and works overnight | feature | L | 3.5 |
 | HWB-049 | Admin Flows and Canvas list use cases from the registry instead of by hand | tech-debt | M | 3.5 |
 
@@ -68,3 +67,4 @@ _Nothing is marked `ready` yet. Triage the ideas below._
 | HWB-069 | Settings: one "Services and prices" card instead of Services plus Price guide | feature | M | 7.5 |
 | HWB-070 | Owners can remove a set-aside (spam) message, or mark it as a customer | feature | M | 7.5 |
 | HWB-071 | Admin: switch a demo business to another template | feature | M | 6.5 |
+| HWB-075 | Quote days (c): Set-up card with a month calendar | feature | M | 8.5 |
