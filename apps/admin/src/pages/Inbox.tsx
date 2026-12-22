@@ -181,7 +181,15 @@ export function Quote({ conv, bizId, onChange }: { conv: any; bizId: string; onC
 /** For work not booked through the calendar: marking it done lets the assistant ask for feedback (when that's on in Flows). */
 export function JobDone({ conv, bizId, onChange }: { conv: any; bizId: string; onChange: () => void }) {
   const { busy, error, run } = useAction();
-  const set = (done: boolean) => run(async () => { await post(`/businesses/${bizId}/conversations/${conv.id}/done`, { done }); onChange(); });
+  const { canManage } = useBiz();
+  const [offerQuoteDay, setOfferQuoteDay] = useState(false);
+  const [quoteDayNote, setQuoteDayNote] = useState<string>();
+  const set = (done: boolean) => run(async () => { await post(`/businesses/${bizId}/conversations/${conv.id}/done`, { done }); setOfferQuoteDay(done && canManage); setQuoteDayNote(undefined); onChange(); });
+  const makeQuoteDay = () => run(async () => {
+    const r: any = await post(`/businesses/${bizId}/quote-days/add-date`, {});
+    setOfferQuoteDay(false);
+    setQuoteDayNote(r.added ? "Done. Tomorrow is now a quote day. You can change quote days in Settings." : "Tomorrow was already a quote day.");
+  });
   const booked = conv.booked_until && !conv.completed_at;
   return (
     <Card title="Job">
@@ -190,6 +198,14 @@ export function JobDone({ conv, bizId, onChange }: { conv: any; bizId: string; o
         : booked ? <p className="muted">Booked until {when(conv.booked_until)}. Once it's over, the customer can be asked how it went (Flows → Feedback).</p>
         : <p className="muted">Finished the work? Mark it done and the assistant can ask the customer how it went.</p>}
       <ErrorNote message={error} />
+      {quoteDayNote && <p className="muted">{quoteDayNote}</p>}
+      {offerQuoteDay && (
+        <div className="buttons">
+          <span>Make tomorrow a quote day?</span>
+          <button disabled={busy} onClick={makeQuoteDay}>Yes, make tomorrow a quote day</button>
+          <button disabled={busy} onClick={() => setOfferQuoteDay(false)}>No thanks</button>
+        </div>
+      )}
       {!conv.feedback_asked_at && (
         <div className="buttons">
           {conv.completed_at

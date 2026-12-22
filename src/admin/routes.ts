@@ -22,6 +22,7 @@ import { FEEDBACK_AFTER_DAYS, feedbackWording } from "../workflows/ask-feedback.
 import { createLocation, listLocations, loadTenant, renameLocation, setLocationActive } from "../tenants.js";
 import { locationOfConversation, monthlyCapSchema, setLocationCap, setMemberLocations, updateLocationSettings, visibleLocationIds, memberLocationIds, staffVisibility } from "../locations.js";
 import { releaseHold } from "../calendar.js";
+import { addDaysLocal, utcToLocal } from "../time.js";
 import { clients } from "../integrations/index.js";
 import { replyPlan, sendOwnerReply } from "../owner-reply.js";
 import { exportPerson, erasePerson, suppress } from "../data-rights.js";
@@ -1297,6 +1298,25 @@ admin.post("/businesses/:id/conversations/:convId/done", async (c) => {
   });
   if (!found) throw notFound();
   return c.json({ ok: true });
+});
+
+// "Job done" offers to make a day a quote day (tomorrow, unless the owner picks one). Adds it to settings.quoteDays.dates once.
+admin.post("/businesses/:id/quote-days/add-date", async (c) => {
+  const { tenantId, actor } = tenantAccess(c, c.req.param("id"), "manage");
+  const { date } = await parse(c, z.object({ date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Use a date like 2027-01-03").optional() }));
+  const out = await withTenant(tenantId, async (db) => {
+    const t = await loadTenant(db, tenantId);
+    const tz = t.settings.timezone;
+    const day = date ?? addDaysLocal(utcToLocal(new Date(), tz).slice(0, 10), 1);
+    const current = t.settings.quoteDays ?? {};
+    if (current.dates?.includes(day)) return { date: day, added: false };
+    const next = { ...current, dates: [...(current.dates ?? []), day].sort() };
+    if (!tenantSettingsSchema.shape.quoteDays.safeParse(next).success) throw new HTTPException(400, { message: "That isn't a date we can add as a quote day." });
+    await db.query("update tenants set settings = jsonb_set(settings, '{quoteDays}', $1::jsonb) where id = app_current_tenant()", [JSON.stringify(next)]);
+    await audit(db, { tenantId, actor: actor.audit, action: "quote_days.date_added", entity: "tenant", entityId: tenantId, detail: { date: day } });
+    return { date: day, added: true };
+  });
+  return c.json({ ok: true, ...out });
 });
 
 // The customer's phone or email, once "I'm interested" shows them in Checkatrade. Replies can then go direct.
