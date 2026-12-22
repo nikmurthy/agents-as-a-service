@@ -57,9 +57,6 @@ Take the first group from the top. Items in a group touch the same files, so do 
 | ID | Title | Type | Effort | Score |
 |---|---|---|---|---|
 | HWB-010 | Finish Meta app review, Tech Provider status and Embedded Signup | owner-task | L | 5.5 |
-| HWB-014 | Pre-built page: lead with the owner's risk ("Nothing is sent without your OK", "If it gets something wrong") | site | S | 20 |
-| HWB-016 | Pre-built page: one-screen plain-English "how your data is handled" card | site | S | 17 |
-| HWB-019 | Pre-built page: "what a missed enquiry costs you" calculator using the owner's own figures | site | S | 10 |
 | HWB-069 | Settings: one "Services and prices" card instead of Services plus Price guide | feature | M | 7.5 |
 | HWB-070 | Owners can remove a set-aside (spam) message, or mark it as a customer | feature | M | 7.5 |
 | HWB-071 | Admin: switch a demo business to another template | feature | M | 6.5 |

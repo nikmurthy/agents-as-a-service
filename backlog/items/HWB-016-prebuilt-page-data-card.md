@@ -1,7 +1,7 @@
 ---
 id: HWB-016
 title: Pre-built page: one-screen plain-English "how your data is handled" card
-status: in-review
+status: merged
 pr: 172
 type: site
 impact: 4
