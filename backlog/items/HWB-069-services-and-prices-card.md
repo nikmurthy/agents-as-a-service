@@ -1,7 +1,8 @@
 ---
 id: HWB-069
 title: Settings: one "Services and prices" card instead of Services plus Price guide
-status: ready
+status: in-review
+pr: 161
 type: feature
 impact: 3
 urgency: 3

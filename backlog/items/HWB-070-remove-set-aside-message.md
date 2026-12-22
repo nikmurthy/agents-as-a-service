@@ -1,7 +1,8 @@
 ---
 id: HWB-070
 title: Owners can remove a set-aside (spam) message, or mark it as a customer
-status: ready
+status: in-review
+pr: 162
 type: feature
 impact: 3
 urgency: 3
