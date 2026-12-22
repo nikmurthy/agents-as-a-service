@@ -1,7 +1,7 @@
 ---
 id: HWB-067
 title: Inbox message preview wraps to 3 lines and ends with an ellipsis
-status: in-review
+status: merged
 pr: 158
 type: fix
 impact: 3

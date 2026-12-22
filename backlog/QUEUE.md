@@ -74,6 +74,3 @@ Take the first group from the top. Items in a group touch the same files, so do 
 | HWB-064 | Inbox badge counts only what the Inbox lists | fix | S | 18 |
 | HWB-065 | Every "Get set up" card opens its set-up screen | feature | S | 13 |
 | HWB-066 | Audit line for an approved, unchanged reply says who approved it | fix | S | 13 |
-| HWB-067 | Inbox message preview wraps to 3 lines and ends with an ellipsis | fix | S | 18 |
-| HWB-068 | Worker heartbeat in the team panel and an alert on the admin screen when it stops | fix | S | 20 |
-| HWB-072 | Write up the Google Business Profile approval steps and add the gate | compliance | S | 12 |
