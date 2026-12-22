@@ -66,4 +66,3 @@ _Nothing is marked `ready` yet. Triage the ideas below._
 | HWB-069 | Settings: one "Services and prices" card instead of Services plus Price guide | feature | M | 7.5 |
 | HWB-070 | Owners can remove a set-aside (spam) message, or mark it as a customer | feature | M | 7.5 |
 | HWB-071 | Admin: switch a demo business to another template | feature | M | 6.5 |
-| HWB-076 | Quote days (d): "Job done" offers "Make tomorrow a quote day?" | feature | S | 17 |
