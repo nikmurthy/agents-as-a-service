@@ -25,7 +25,6 @@ Take the first group from the top. Items in a group touch the same files, so do 
 
 | ID | Title | Type | Effort | Score |
 |---|---|---|---|---|
-| HWB-073 | Set-up: "Quote days" so quote visits are only offered on chosen days | feature | L | 4.3 |
 | HWB-027 | "Your team" layer: a coordinator agent that directs other agents and works overnight | feature | L | 3.5 |
 | HWB-049 | Admin Flows and Canvas list use cases from the registry instead of by hand | tech-debt | M | 3.5 |
 
@@ -63,6 +62,9 @@ Take the first group from the top. Items in a group touch the same files, so do 
 | HWB-041 | Pre-built page 4/5: a 10-message test chat on the page, no email address needed | HWB-040 |
 | HWB-042 | Pre-built page 5/5: "Make this mine" starts the trial and carries the draft into setup | HWB-040 |
 | HWB-047 | Order materials 3/3: when a job is confirmed, draft the supplier order for delivery the day before | HWB-046 |
+| HWB-074 | Quote days (b): quote visits are only offered on quote days | HWB-073 |
+| HWB-075 | Quote days (c): Set-up card with a month calendar | HWB-073 |
+| HWB-076 | Quote days (d): "Job done" offers "Make tomorrow a quote day?" | HWB-075 |
 
 ## 5. In flight
 
@@ -74,3 +76,4 @@ Take the first group from the top. Items in a group touch the same files, so do 
 | HWB-064 | Inbox badge counts only what the Inbox lists | fix | S | 18 |
 | HWB-065 | Every "Get set up" card opens its set-up screen | feature | S | 13 |
 | HWB-066 | Audit line for an approved, unchanged reply says who approved it | fix | S | 13 |
+| HWB-073 | Set-up: "Quote days" so quote visits are only offered on chosen days | feature | M | 8.5 |
