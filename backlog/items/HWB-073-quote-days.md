@@ -1,7 +1,7 @@
 ---
 id: HWB-073
 title: Set-up: "Quote days" so quote visits are only offered on chosen days
-status: in-review
+status: merged
 pr: 165
 type: feature
 impact: 4
