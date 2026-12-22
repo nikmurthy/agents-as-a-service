@@ -32,7 +32,7 @@ export function CheatSheetForm() {
           <a href="/heyworkbot-ai-cheat-sheet.pdf" download className="rounded-[10px] bg-green px-[18px] py-3 font-semibold text-white no-underline hover:text-white">Download the PDF</a>
           <a href="/ai-cheat-sheet/read" className="rounded-[10px] border border-button-line bg-white px-[18px] py-3 font-semibold text-ink no-underline">Read it online</a>
         </div>
-        <p className="m-0 text-[14px] text-muted">Fancy letting AI handle your enquiries? <a href="/#join">Try HeyWorkBot free for 2 weeks</a>.</p>
+        <p className="m-0 text-[14px] text-muted">Fancy letting AI handle your enquiries? <a href="/#join">Join HeyWorkBot free</a>.</p>
       </div>
     );
   }

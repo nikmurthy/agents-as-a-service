@@ -48,7 +48,7 @@ export default function OurStoryPage() {
         </p>
         <p>
           So HeyWorkBot doesn&apos;t ask you to buy a big new system. It connects to what you already use: Gmail or
-          Outlook, a free Google Calendar, WhatsApp, a free Calendly, your website form. If you try a new tool,
+          Outlook, a free Google Calendar, a free Calendly, your website form, with WhatsApp coming soon. If you try a new tool,
           you can connect that too. Every pound you don&apos;t spend on software is profit you keep.
         </p>
 

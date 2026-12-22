@@ -14,12 +14,12 @@ const worries: { worry: string; fix: string; how: string }[] = [
   {
     worry: "“I wouldn't know where to start.”",
     fix: "Start with your inbox.",
-    how: "Connect your email or WhatsApp and tell WorkBot your prices and hours. It starts drafting replies for you to check.",
+    how: "Connect your email and tell WorkBot your prices and hours. It starts drafting replies for you to check.",
   },
   {
     worry: "“What can the AI actually see?”",
     fix: "Only what it needs.",
-    how: "You choose what accounts and data it connects to, and you see a full audit trail of everything it does.",
+    how: "You choose what accounts and data it connects to, and everything it does is in one central record.",
   },
 ];
 
@@ -28,7 +28,7 @@ export function Worries() {
     <section id="what" aria-labelledby="worries-title" className="flex scroll-mt-4 flex-col gap-8 border-t border-rule py-12 md:py-16">
       <div className="flex flex-col gap-2">
         <h2 id="worries-title" className="m-0 text-[30px] tracking-[-0.02em] md:text-[36px]">Not sure about AI? You&apos;re not alone.</h2>
-        <p className="m-0 max-w-[680px] text-[17px] text-body">These are the most common worries about AI. We built WorkBot around each one.</p>
+        <p className="m-0 max-w-[680px] text-[17px] text-body">These are the most common worries about AI. We built HeyWorkBot around each one.</p>
       </div>
       <ol className="m-0 grid list-none grid-cols-[repeat(auto-fit,minmax(min(260px,100%),1fr))] gap-4 p-0">
         {worries.map((w, i) => (

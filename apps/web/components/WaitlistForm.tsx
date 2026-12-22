@@ -13,7 +13,7 @@ const PROBLEMS = {
   human: "We couldn't check you're a person. Please tick the box below, or refresh the page and try again.",
 };
 
-const SHARE_TEXT = "Thought of you: HeyWorkBot answers customer enquiries the way you would, and checks in with you on anything tricky. There's a 2-week free trial:";
+const SHARE_TEXT = "Thought of you: HeyWorkBot is a small team of AI assistants that does the admin the way you would, and checks in with you on anything tricky. It's free to join:";
 
 /** heyworkbot.com, tagged so sign-ups from a shared link show up as "share" in the waitlist and visit counts. */
 function shareUrl(via: "whatsapp" | "link") {
@@ -49,7 +49,7 @@ function ShareLinks({ dark }: { dark: boolean }) {
 }
 
 /**
- * One of the two sign-up forms ("Start your free trial"; still the waitlist underneath). "light" sits on the page background, "dark" on the ink panel.
+ * One of the two sign-up forms ("Join free"; still the waitlist underneath). "light" sits on the page background, "dark" on the ink panel.
  * After joining, a thank-you replaces the form (and gets focus, so screen readers announce it).
  */
 export function WaitlistForm({ tone, id }: { tone: "light" | "dark"; id?: string }) {
@@ -86,9 +86,9 @@ export function WaitlistForm({ tone, id }: { tone: "light" | "dark"; id?: string
     return (
       <div id={id} ref={thanks} tabIndex={-1} role="status"
         className={`flex max-w-[540px] flex-col gap-1.5 rounded-[10px] px-5 py-4 ${dark ? "bg-white/10 text-white" : "border border-card-line bg-white text-ink"}`}>
-        <p className="m-0 text-[18px] font-semibold">You&apos;re signed up for your free trial.</p>
+        <p className="m-0 text-[18px] font-semibold">You&apos;re in. Thanks for joining.</p>
         <p className={`m-0 text-[15px] leading-normal ${dark ? "text-on-dark" : "text-body"}`}>
-          We set each business up personally, so we&apos;ll email you to arrange a time. Your 2 weeks start once you&apos;re set up. If you&apos;d already signed up, you&apos;re still on the list: there&apos;s nothing else to do.
+          We set each business up personally, so we&apos;ll email you to arrange a time. Your 2 free weeks start once you&apos;re set up. If you&apos;d already signed up, you&apos;re still on the list: there&apos;s nothing else to do.
         </p>
         <ShareLinks dark={dark} />
       </div>
@@ -110,7 +110,7 @@ export function WaitlistForm({ tone, id }: { tone: "light" | "dark"; id?: string
         <input name="company" tabIndex={-1} autoComplete="off" aria-hidden="true" className="absolute -left-[9999px] h-px w-px opacity-0" />
         <button type="submit" disabled={sending}
           className={`h-[52px] cursor-pointer rounded-[10px] border-0 px-[22px] text-[16px] disabled:cursor-wait disabled:opacity-80 ${dark ? "bg-mint font-bold text-ink" : "bg-green font-semibold text-white"}`}>
-          {sending ? "Signing you up…" : "Start your free trial"}
+          {sending ? "Signing you up…" : "Join free"}
         </button>
       </form>
       <div id={noteId} className="flex flex-col gap-2">

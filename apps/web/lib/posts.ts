@@ -64,7 +64,7 @@ export const POSTS: Post[] = [
       { h2: "What about customer data?" },
       { p: "Under UK GDPR you're responsible for your customers' details. Choose a tool that keeps phone numbers and addresses away from the AI where it can, and lets you export or delete one person's data if they ask." },
       { h2: "How HeyWorkBot helps" },
-      { p: "HeyWorkBot answers enquiries from WhatsApp, email, your website, Facebook and Checkatrade in your words, books visits into your calendar and chases quotes, and you approve every reply. See how it would work for a plumber on our page for trades and home services, or try it free for 2 weeks." },
+      { p: "HeyWorkBot answers enquiries from email, your website and Checkatrade in your words, books visits into your calendar and chases quotes, and you approve every reply. See how it would work for a plumber on our page for trades and home services, or join free." },
     ],
   },
   {
@@ -99,7 +99,7 @@ export const POSTS: Post[] = [
         { title: "Then decide what can go on its own", body: "Simple replies you always send as written can go automatically, with spot checks." },
       ] },
       { h2: "How HeyWorkBot helps" },
-      { p: "HeyWorkBot answers new client enquiries in your words, offers times from your diary or Cliniko or Halaxy, and hands every clinical question to you. NHS numbers are never stored. See how it would work for a physio on our page for health practitioners, or try it free for 2 weeks." },
+      { p: "HeyWorkBot answers new client enquiries in your words, offers times from your diary or Cliniko or Halaxy, and hands every clinical question to you. NHS numbers are never stored. See how it would work for a physio on our page for health practitioners, or join free." },
     ],
   },
   {
@@ -127,7 +127,7 @@ export const POSTS: Post[] = [
       { h2: "Reviews without the awkwardness" },
       { p: "A short thank-you the day after an appointment, with your review link, is the easiest way to build reviews. AI can draft it for each client, and you can let it go automatically once you're happy with the wording." },
       { h2: "How HeyWorkBot helps" },
-      { p: "HeyWorkBot puts Instagram, Facebook, WhatsApp and email into one inbox, answers in your tone from your price list and rules, offers free appointments from your calendar or Calendly, and leaves complaints to you. See how it would work for a salon on our page for beauty businesses, or try it free for 2 weeks." },
+      { p: "HeyWorkBot puts email and website enquiries into one inbox (Instagram, Facebook and WhatsApp are coming soon), answers in your tone from your price list and rules, offers free appointments from your calendar or Calendly, and leaves complaints to you. See how it would work for a salon on our page for beauty businesses, or join free." },
     ],
   },
   {
@@ -159,7 +159,7 @@ export const POSTS: Post[] = [
         { title: "Approve every reply", body: "Read each draft until you're confident it stays within your rules." },
       ] },
       { h2: "How HeyWorkBot helps" },
-      { p: "HeyWorkBot answers new enquiries from email and your website, gathers your intake details, books intro calls and passes anything needing your judgement to you. See how it would work for a bookkeeper on our page for professional services, or try it free for 2 weeks." },
+      { p: "HeyWorkBot answers new enquiries from email and your website, gathers your intake details, books intro calls and passes anything needing your judgement to you. See how it would work for a bookkeeper on our page for professional services, or join free." },
     ],
   },
   {
@@ -195,7 +195,7 @@ export const POSTS: Post[] = [
       { h2: "6. Hand the routine replies to an assistant" },
       { p: "Once your answers, prices and rules are written down, routine replies don't need you to type them. A human or AI assistant can draft them in your style, and you check and send. The safe way to do this is to keep approval in your hands at first, and only let replies go automatically once you've seen enough of them to trust them." },
       { h2: "How HeyWorkBot helps" },
-      { p: "HeyWorkBot reads enquiries from email, WhatsApp, your website and lead sites, writes a reply in your tone from your prices and rules, and waits for your OK. It can offer real free times from your calendar and chase quotes that go quiet. Complaints and anything unusual come straight to you. Try it for 2 weeks for free." },
+      { p: "HeyWorkBot reads enquiries from email, your website and lead sites, writes a reply in your tone from your prices and rules, and waits for your OK. It can offer real free times from your calendar and chase quotes that go quiet. Complaints and anything unusual come straight to you. Join free." },
     ],
   },
   {
@@ -239,8 +239,8 @@ export const POSTS: Post[] = [
       { h2: "Which one suits you?" },
       { p: "Look at where last month's enquiries came from. If most were phone calls, an answering service or simply better call back slots may be enough. If most were messages across WhatsApp, email, your website and lead sites, an AI front office covers more of them for less. If your admin is varied and needs judgement, a virtual assistant for a few hours a week may be worth it. Many small businesses combine two: for example, a booking page for simple appointments and an assistant for everything else." },
       { h2: "Where HeyWorkBot fits" },
-      { p: "HeyWorkBot is an AI front office for sole traders and small teams. It covers email, WhatsApp, website forms, lead sites and social messages; you approve replies; complaints come to you; and every step is in an audit trail you can export. It doesn't answer phone calls yet: when a reply should be a call, it tells you who to ring and what to say." },
-      { p: "Trial for 2 weeks for free." },
+      { p: "HeyWorkBot is an AI front office for sole traders and small teams. It covers email, website forms and lead sites, with WhatsApp and social messages coming soon; you approve replies; complaints come to you; and every step is in an audit trail you can export. It doesn't answer phone calls yet: when a reply should be a call, it tells you who to ring and what to say." },
+      { p: "Join free." },
       { faq: [
         { q: "What's the difference between an AI receptionist and a virtual assistant?", a: "An AI receptionist or front office is software that answers enquiries in writing, at any time, from your prices and rules. A virtual assistant is a person, usually paid by the hour, who can handle more varied admin but isn't available around the clock unless you pay for it." },
         { q: "How much does a virtual receptionist cost in the UK?", a: "Prices vary a lot by type. Answering services usually charge per month or per call, virtual assistants per hour, and AI tools a monthly fee. Compare what each one covers, especially which channels, rather than the headline price." },
@@ -283,7 +283,7 @@ export const POSTS: Post[] = [
       { h2: "Can I keep using the WhatsApp Business app?", },
       { p: "Yes. Meta lets a business connect the number it already uses in the WhatsApp Business app to approved software, and keep using the app alongside it (Meta calls this coexistence). Messages and replies appear in both places." },
       { h2: "How HeyWorkBot handles it" },
-      { p: "HeyWorkBot connects to the number you already use in the WhatsApp Business app. It writes replies inside the 24-hour window for your OK. If the window has closed, it switches to email, or gives you the wording to send yourself. People saved in your phone are left alone unless they're already customers, and if you reply to someone yourself, the draft it had ready is dropped." },
+      { p: "WhatsApp is coming soon to HeyWorkBot. It will connect to the number you already use in the WhatsApp Business app and write replies inside the 24-hour window for your OK. If the window has closed, it will switch to email, or give you the wording to send yourself." },
       { note: "Meta's rules change from time to time. Check Meta's own WhatsApp Business documentation for the current details." },
     ],
   },

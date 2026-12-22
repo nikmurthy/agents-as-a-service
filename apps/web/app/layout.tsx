@@ -9,14 +9,14 @@ const plexMono = IBM_Plex_Mono({ subsets: ["latin"], weight: ["400", "500"], var
 // No Arial stand-in for the mono font: characters it lacks (like →) fall back to a monospace font, as in the design.
 
 const description =
-  "HeyWorkBot picks up how you reply, how you plan your day and what your rules are. Then it gets on with the everyday stuff — and brings you in on anything tricky.";
+  "A small team of AI assistants for sole traders and small teams. They draft replies and help with your marketing, you approve, and it's all in one central record.";
 
 export const metadata: Metadata = {
   metadataBase: new URL("https://heyworkbot.com"),
-  title: { default: "HeyWorkBot — the AI front office for sole traders and small teams", template: "%s · HeyWorkBot" },
+  title: { default: "HeyWorkBot: your AI team for the admin", template: "%s · HeyWorkBot" },
   description,
-  openGraph: { type: "website", siteName: "HeyWorkBot", url: "/", locale: "en_GB", title: "HeyWorkBot — try it free for 2 weeks", description },
-  twitter: { card: "summary_large_image", title: "HeyWorkBot — try it free for 2 weeks", description },
+  openGraph: { type: "website", siteName: "HeyWorkBot", url: "/", locale: "en_GB", title: "You do the work you love. Your AI team does the admin.", description },
+  twitter: { card: "summary_large_image", title: "You do the work you love. Your AI team does the admin.", description },
   alternates: { canonical: "/" },
 };
 
