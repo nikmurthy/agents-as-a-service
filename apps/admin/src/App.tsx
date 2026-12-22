@@ -1,4 +1,4 @@
-import { useState, type FormEvent, type ReactNode } from "react";
+import { useEffect, useState, type FormEvent, type ReactNode } from "react";
 import { Navigate, NavLink, Outlet, Route, Routes, useLocation, useMatch, useNavigate, useOutletContext, useParams } from "react-router-dom";
 import { useAuth } from "./auth";
 import { get } from "./api";
@@ -198,6 +198,14 @@ function Home({ me }: { me: Me }) {
 const STATUS_WORDS: Record<string, string> = { active: "Answering customers", paused: "Paused", onboarding: "Setting up", closed: "Closed" };
 
 // The sidebar: light in the client panel, ink in the team panel. On a phone it becomes a bar across the top.
+/** Team panel only: a red banner when jobs are queued and the worker has stopped picking them up (nothing is being written or sent). */
+function WorkerBanner() {
+  const w = useLoad(() => get("/platform/worker"), []);
+  useEffect(() => { const t = setInterval(w.reload, 60000); return () => clearInterval(t); }, [w.reload]);
+  if (w.data?.state !== "stalled") return null;
+  return <p className="note error" role="alert"><strong>The worker has stopped.</strong> {w.data.overdueJobs} {w.data.overdueJobs === 1 ? "job is" : "jobs are"} waiting and nothing has picked them up for 10 minutes, so no replies are being written or sent.{w.data.lastRunAt ? ` It last ran at ${new Date(w.data.lastRunAt).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" })}.` : ""}</p>;
+}
+
 function Shell({ me }: { me: Me }) {
   const auth = useAuth();
   const { pathname } = useLocation();
@@ -261,7 +269,7 @@ function Shell({ me }: { me: Me }) {
           <button className="link" onClick={auth.signOut}>Sign out</button>
         </div>
       </aside>
-      <main><Outlet context={{ biz }} /></main>
+      <main>{team && me.isAdmin && <WorkerBanner />}<Outlet context={{ biz }} /></main>
     </div>
   );
 }

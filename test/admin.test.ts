@@ -423,6 +423,14 @@ test("sign-ups: only the team can see the website's sign-up list", async () => {
   assert.equal(row.hasBusiness, false);
 });
 
+test("worker heartbeat: only platform admins can read it", async () => {
+  assert.equal((await api("ownerA", "GET", "/platform/worker")).status, 403);
+  const w = await api("admin", "GET", "/platform/worker", undefined, "aal2");
+  assert.equal(w.status, 200);
+  assert.ok(["ok", "stalled", "unknown"].includes(w.json.state));
+  assert.equal(typeof w.json.overdueJobs, "number");
+});
+
 test("platform keys: admins see only whether each is set, and can test them; values never leave the server", async () => {
   assert.equal((await api("ownerA", "GET", "/platform/status")).status, 403);
   assert.equal((await api("admin", "GET", "/platform/status", undefined, "aal1")).status, 403);

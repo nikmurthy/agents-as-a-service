@@ -9,6 +9,7 @@ const NEEDED = ["claude", "google", "whatsapp"];
 export function Platform() {
   const status = useLoad(() => get("/platform/status"), []);
   const models = useLoad(() => get("/platform/agent-models"), []);
+  const worker = useLoad(() => get("/platform/worker"), []);
   if (status.error || models.error) return <ErrorNote message={status.error ?? models.error} />;
   if (!status.data || !models.data) return <Loading />;
   const services: any[] = status.data.services;
@@ -22,6 +23,7 @@ export function Platform() {
       {missingNeeded > 0
         ? <p className="note error">{missingNeeded === 1 ? "One key the platform needs is" : `${missingNeeded} keys the platform needs are`} missing. Businesses can't be answered until {missingNeeded === 1 ? "it's" : "they're"} set.</p>
         : <p className="note good">Everything the platform needs is set.</p>}
+      {worker.data && <p className={`note ${worker.data.state === "stalled" ? "error" : ""}`}>{worker.data.lastRunAt ? `The worker last ran at ${new Date(worker.data.lastRunAt).toLocaleString("en-GB", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}.` : "The worker has not reported yet."}{worker.data.state === "stalled" ? ` It has stopped: ${worker.data.overdueJobs} waiting.` : ""}</p>}
       {status.data.agentMode === "mock" && <p className="note">Agents are in practice mode: they don't call any AI.</p>}
 
       <h2 className="section-label">Needed</h2>
