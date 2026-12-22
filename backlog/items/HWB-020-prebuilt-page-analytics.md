@@ -1,7 +1,8 @@
 ---
 id: HWB-020
 title: Track opens, test-chat starts and "Make this mine" presses per pre-built page
-status: ready
+status: in-review
+pr: 175
 type: growth
 impact: 4
 urgency: 4
@@ -22,3 +23,5 @@ The research found no solid evidence the pre-built page converts, so treat it as
 - Brief copy for the owner: the existing visit-count notice stays accurate (no cookies, nobody identified), so no banner change.
 
 **Acceptance:** a web test (or component test) shows that on a `/p/<token>` page the analytics config strips the URL so the token string appears in no event payload, and that the three events are sent with only the `page` id as a property. If HWB-041 or HWB-042 have not landed, build the first event and the stripping, and leave the others as a follow-up line in the PR.
+
+**Progress (22 Dec 2026):** `prospect_page_opened` built in PR 175 (the private page is server-rendered in `src/prospect-page-html.ts`, not `apps/web`). `prospect_chat_started` and `prospect_make_mine_pressed` follow with HWB-041 and HWB-042 via `window.hwbTrack`.

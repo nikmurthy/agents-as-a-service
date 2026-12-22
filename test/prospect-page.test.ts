@@ -108,3 +108,40 @@ test("the page carries the missed-enquiry calculator with empty boxes, and works
   els.cw.value = "150"; els.cw.on.input();
   assert.match(els.csum.innerHTML, /Fill in your three numbers/);
 });
+
+test("HWB-020: the page counts opens with only its row id, never the private link", async () => {
+  resetProspectViewLimitForTests();
+  const p = await createProspectPage("admin:t", { businessName: "Count Co", trade: "plumber", facts: [], sampleEnquiries: samples });
+  const html = await (await app.request(`/p/${p.token}`)).text();
+  const script = html.match(/<script>([\s\S]*?)<\/script>/g)!.map((s) => s.slice(8, -9)).find((s) => s.includes("posthog"))!;
+  assert.ok(script, "the page has the open-count script");
+  assert.ok(!html.includes(p.token) || !script.includes(p.token), "the token is not in the script");
+  assert.ok(script.includes(JSON.stringify(p.id)), "carries the page row id");
+  assert.ok(!/location|document\.referrer|document\.URL|pathname|href/.test(script), "never reads the address");
+  assert.ok(!script.includes("Count Co") && !script.includes("plumber"), "no business name or trade");
+  // run it against fakes: with a key it sends one event whose payload holds only the id; without a key it sends nothing
+  const run = async (analytics: any) => {
+    const sent: any[] = [];
+    const fake = async (url: string, init?: any) => {
+      if (url === "/analytics.json") return { ok: true, json: async () => analytics };
+      sent.push({ url, body: JSON.parse(init.body), referrerPolicy: init.referrerPolicy, credentials: init.credentials });
+      return { ok: true };
+    };
+    new Function("navigator", "fetch", "window", script)({ doNotTrack: null }, fake, {});
+    await new Promise((r) => setTimeout(r, 20));
+    return sent;
+  };
+  const withKey = await run({ posthogKey: "phc_abc123" });
+  assert.equal(withKey.length, 1);
+  assert.equal(withKey[0].url, "https://eu.i.posthog.com/i/v0/e/");
+  assert.equal(withKey[0].body.event, "prospect_page_opened");
+  assert.deepEqual(withKey[0].body.properties, { page: p.id, $process_person_profile: false });
+  assert.ok(!JSON.stringify(withKey[0]).includes(p.token));
+  assert.equal(withKey[0].referrerPolicy, "no-referrer");
+  assert.equal(withKey[0].credentials, "omit");
+  assert.equal((await run({})).length, 0, "analytics off: nothing sent");
+  // Do Not Track: never even asks for the key
+  let asked = false;
+  new Function("navigator", "fetch", "window", script)({ doNotTrack: "1" }, async () => { asked = true; return { ok: false }; }, {});
+  assert.equal(asked, false);
+});
