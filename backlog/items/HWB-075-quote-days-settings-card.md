@@ -1,7 +1,7 @@
 ---
 id: HWB-075
 title: Quote days (c): Set-up card with a month calendar
-status: in-review
+status: merged
 pr: 167
 type: feature
 impact: 4

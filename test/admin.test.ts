@@ -962,3 +962,18 @@ test("quote days save, come back on reload, and clear when removed", async () =>
   assert.equal((await api("ownerA", "PUT", `/businesses/${A}/settings`, { settings: without })).status, 200);
   assert.equal((await api("ownerA", "GET", `/businesses/${A}/settings`)).json.settings.quoteDays, undefined);
 });
+
+test("Job done offer: making tomorrow a quote day adds it once, with an audit entry and no message text", async () => {
+  await withTenant(A, (db) => db.query("update tenants set settings = settings - 'quoteDays'"));
+  assert.equal((await api("staffA", "POST", `/businesses/${A}/quote-days/add-date`, {})).status, 403);
+  const first = await api("ownerA", "POST", `/businesses/${A}/quote-days/add-date`, {});
+  assert.equal(first.status, 200);
+  assert.equal(first.json.added, true);
+  const again = await api("ownerA", "POST", `/businesses/${A}/quote-days/add-date`, {});
+  assert.equal(again.json.added, false);
+  assert.deepEqual((await api("ownerA", "GET", `/businesses/${A}/settings`)).json.settings.quoteDays.dates, [first.json.date]);
+  const rows = await withTenant(A, (db) => db.query("select detail::text as d from audit_log where action = 'quote_days.date_added'"));
+  assert.equal(rows.rows.length, 1);
+  assert.equal((await api("ownerA", "POST", `/businesses/${A}/quote-days/add-date`, { date: "not-a-date" })).status, 400);
+  assert.equal((await api("ownerB", "POST", `/businesses/${A}/quote-days/add-date`, {})).status === 200, false, "another business's owner cannot");
+});

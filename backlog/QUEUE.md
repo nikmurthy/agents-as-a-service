@@ -52,7 +52,6 @@ _Nothing is marked `ready` yet. Triage the ideas below._
 | HWB-041 | Pre-built page 4/5: a 10-message test chat on the page, no email address needed | HWB-040 |
 | HWB-042 | Pre-built page 5/5: "Make this mine" starts the trial and carries the draft into setup | HWB-040 |
 | HWB-047 | Order materials 3/3: when a job is confirmed, draft the supplier order for delivery the day before | HWB-046 |
-| HWB-076 | Quote days (d): "Job done" offers "Make tomorrow a quote day?" | HWB-075 |
 
 ## 5. In flight
 
@@ -67,4 +66,4 @@ _Nothing is marked `ready` yet. Triage the ideas below._
 | HWB-069 | Settings: one "Services and prices" card instead of Services plus Price guide | feature | M | 7.5 |
 | HWB-070 | Owners can remove a set-aside (spam) message, or mark it as a customer | feature | M | 7.5 |
 | HWB-071 | Admin: switch a demo business to another template | feature | M | 6.5 |
-| HWB-075 | Quote days (c): Set-up card with a month calendar | feature | M | 8.5 |
+| HWB-076 | Quote days (d): "Job done" offers "Make tomorrow a quote day?" | feature | S | 17 |
