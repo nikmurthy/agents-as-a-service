@@ -1,7 +1,7 @@
 ---
 id: HWB-066
 title: Audit line for an approved, unchanged reply says who approved it
-status: in-review
+status: merged
 pr: 156
 type: fix
 impact: 2
