@@ -112,6 +112,8 @@ export interface LocationSettings {
   whatsapp?: string;
   /** A different Google Calendar id for this location's diary. */
   calendarId?: string;
+  /** This location's own quote days; left out means the business's. */
+  quoteDays?: import("./quote-days.js").QuoteDays;
 }
 
 /** A service with no length set is booked as one hour. */

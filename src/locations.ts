@@ -5,6 +5,8 @@ import { audit } from "./audit.js";
 import { env } from "./env.js";
 import { clients } from "./integrations/index.js";
 import type { Location, LocationSettings, Tenant } from "./types.js";
+import { quoteDaysSchema } from "./settings-schema.js";
+import type { QuoteDays } from "./quote-days.js";
 
 const time = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/, "Use a 24-hour time like 08:30");
 const minutes = (t: string) => Number(t.slice(0, 2)) * 60 + Number(t.slice(3));
@@ -21,6 +23,8 @@ export const locationSettingsSchema = z.object({
   phone: z.string().trim().min(6).max(30).optional(),
   whatsapp: z.string().trim().min(6).max(30).optional(),
   calendarId: z.string().trim().min(1).max(300).optional(),
+  /** This location's own quote days. Left out means the business's. */
+  quoteDays: quoteDaysSchema.optional(),
 }).strict();
 
 export const monthlyCapSchema = z.number().int().min(1, "A cap is at least 1 enquiry").max(100000).nullable();
@@ -38,6 +42,11 @@ export async function locationOfConversation(db: Db, conversationId: string): Pr
 export function effectiveSchedule(tenant: Tenant, loc?: Pick<Location, "settings"> | null): { workingHours: Tenant["settings"]["workingHours"]; slotMinutes: number } {
   const s: LocationSettings = loc?.settings ?? {};
   return { workingHours: s.workingHours ?? tenant.settings.workingHours, slotMinutes: s.slotMinutes ?? 30 };
+}
+
+/** Quote days for one location: its own, else the business's. Undefined means none set (quote visits as before). */
+export function effectiveQuoteDays(tenant: Tenant, loc?: Pick<Location, "settings"> | null): QuoteDays | undefined {
+  return loc?.settings?.quoteDays ?? tenant.settings.quoteDays;
 }
 
 export async function updateLocationSettings(db: Db, tenantId: string, by: string, locationId: string, input: unknown): Promise<Location> {

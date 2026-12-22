@@ -9,7 +9,8 @@ import { env } from "./env.js";
 import { audit } from "./audit.js";
 import { bookingSystem, bookingSystemById, connectionProblem, personFor } from "./booking-systems.js";
 import { BookingSystemError, pickType } from "./integrations/booking.js";
-import { effectiveSchedule, loadLocation } from "./locations.js";
+import { effectiveSchedule, effectiveQuoteDays, loadLocation } from "./locations.js";
+import { filterQuoteSlots, hasQuoteDays, isQuoteService } from "./quote-days.js";
 
 // Availability = working hours, minus busy time in the business's Google Calendar, minus our own open holds.
 // Holds are written to Google as tentative events too, so the owner sees them in their diary.
@@ -64,7 +65,11 @@ export async function availability(
   const ownCalendar = conn?.kind === "google_calendar" ? loc?.settings.calendarId : undefined;
   const nowLocal = utcToLocal(now, tz);
   const fromDate = args.fromDate && args.fromDate > nowLocal.slice(0, 10) ? args.fromDate : nowLocal.slice(0, 10);
-  const toDate = args.toDate ?? addDaysLocal(nowLocal, 14);
+  // Quote / measure-up visits are only offered on the owner's quote days (fitting jobs are not touched). The look-ahead
+  // is three weeks for them, so a fortnightly quote day still shows up. None set means quote visits behave as before.
+  const quoteDays = isQuoteService(args.service) ? effectiveQuoteDays(tenant, loc) : undefined;
+  const onQuoteDay = (sl: Slot) => !hasQuoteDays(quoteDays) || filterQuoteSlots(quoteDays, [sl]).length > 0;
+  const toDate = args.toDate ?? addDaysLocal(nowLocal, hasQuoteDays(quoteDays) ? 21 : 14);
   const rangeStart = localToUtc(fromDate + "T00:00", tz);
   const rangeEnd = localToUtc(addDaysLocal(toDate, 1) + "T00:00", tz);
 
@@ -98,7 +103,9 @@ export async function availability(
       const s = Date.parse(iso);
       if (s < earliest || busy.some(([b0, b1]) => s < b1 && s + dur > b0)) continue;
       const startLocal = utcToLocal(new Date(s), tz);
-      slots.push({ start: startLocal, end: utcToLocal(new Date(s + dur), tz), day: DAY[isoWeekday(startLocal.slice(0, 10))] });
+      const sl = { start: startLocal, end: utcToLocal(new Date(s + dur), tz), day: DAY[isoWeekday(startLocal.slice(0, 10))] };
+      if (!onQuoteDay(sl)) continue;
+      slots.push(sl);
       if (slots.length >= (args.limit ?? 40)) break;
     }
     return slots;
@@ -114,7 +121,9 @@ export async function availability(
     for (let s = open; s + dur <= close; s += sched.slotMinutes * 60_000) {
       if (s < earliest) continue;
       if (busy.some(([b0, b1]) => s < b1 && s + dur > b0)) continue;
-      slots.push({ start: utcToLocal(new Date(s), tz), end: utcToLocal(new Date(s + dur), tz), day: DAY[dow] });
+      const sl = { start: utcToLocal(new Date(s), tz), end: utcToLocal(new Date(s + dur), tz), day: DAY[dow] };
+      if (!onQuoteDay(sl)) continue;
+      slots.push(sl);
       if (slots.length >= (args.limit ?? 40)) return slots;
     }
   }
