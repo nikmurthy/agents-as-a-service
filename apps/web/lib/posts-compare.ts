@@ -1,0 +1,70 @@
+// Comparison guides. Same rules as posts.ts: true to the product, no invented statistics or customer stories.
+import type { Post } from "./posts";
+
+export const COMPARE_POSTS: Post[] = [
+  {
+    slug: "heyworkbot-vs-ai-assistant",
+    title: "HeyWorkBot or a general AI assistant: which do you need?",
+    description:
+      "A general AI assistant is one flexible helper. HeyWorkBot is a small team of assistants with set jobs, your rules and one central record. A fair comparison, including when a general assistant is the better choice.",
+    published: "2026-12-22",
+    readMinutes: 6,
+    keyPoints: [
+      "Choose a general AI assistant if you want help with lots of different tasks and only get a few enquiries.",
+      "Choose HeyWorkBot if you want assistants with set jobs, working to your rules, with everything they do in one record.",
+      "Some general assistants can now connect to email and send with your approval. The difference is who does the setting up and how you check the work.",
+      "The central record matters most: you're responsible for what goes out in your business's name.",
+      "Plenty of owners will want both.",
+    ],
+    body: [
+      { cta: { text: "See one built live. On Wednesday 6 January, 8pm to 9pm, we're building an AI assistant for a real small business in a free online workshop.", label: "Book a free ticket", url: "https://www.eventbrite.co.uk/e/2006371185225" } },
+      { h2: "How do they compare?" },
+      { table: {
+        caption: "A general AI assistant and HeyWorkBot, side by side",
+        head: ["", "General AI assistant", "HeyWorkBot"],
+        rows: [
+          ["Best at", "Research, writing, ideas and one-off tasks", "Jobs that come round every week, starting with customer enquiries"],
+          ["How you start", "You ask, or build your own automation", "Replies are drafted as enquiries come in"],
+          ["Your prices and rules", "You write and organise the instructions", "You're asked for them during set-up"],
+          ["Approval", "Depends on the product and its settings", "You OK replies before they go, unless you choose to let a kind of reply go on its own"],
+          ["Complaints", "Follows whatever you've set up", "Come straight to you"],
+          ["Record of the work", "Chat history and your sent folder", "One central record for the whole team, with the reason for each reply"],
+        ],
+      } },
+      { p: "General assistants change quickly, so check what yours does today." },
+      { h2: "Where a general assistant is better" },
+      { p: "It can explain a contract clause, rewrite your website and plan a holiday. HeyWorkBot isn't for any of that." },
+      { p: "It may also be enough for customer replies. If you enjoy setting things up, some assistants can watch an inbox and draft responses. You'd be responsible for the instructions, the limits and fixing it when something changes." },
+      { h2: "A team of assistants, each with a job" },
+      { p: "If you could afford staff, you wouldn't ask one person to answer every message, look after the marketing and keep the records. You'd split the work up. HeyWorkBot does the same." },
+      { list: [
+        "Email and website enquiries: drafts replies from your prices, hours and rules. You approve them, and anything tricky comes to you.",
+        "Marketing: checks your reviews and your competitors, suggests seasonal ideas and drafts posts from photos of your work. You decide what gets published.",
+        "WhatsApp (coming soon): will do the same job as the enquiries assistant, for WhatsApp messages.",
+      ] },
+      { h2: "Why one central record matters so much" },
+      { p: "Everything the team does goes into one place. More assistants without a shared record would only give you more to check. There are five reasons we think it's the most important part." },
+      { h3: "1. You can answer for what was said" },
+      { p: "Messages go out in your business's name. When a customer says \"you told me Tuesday\", you need to find the words, the time and the reason. Looking in one place takes a minute. Looking through several apps can take an evening, and you may still miss it." },
+      { h3: "2. Customers don't stick to one channel" },
+      { p: "Someone fills in your website form on Monday and emails on Wednesday. With separate tools, each one sees half the story. One record puts both halves in front of you." },
+      { h3: "3. Mistakes are easier to fix" },
+      { p: "If a reply quotes last year's call-out fee, the record shows what was said and why. Correct the price in your set-up and later replies use the new one." },
+      { h3: "4. You can see how things are going" },
+      { p: "Your reports show how many enquiries came in, how many replies went out, how quickly, and what was passed to you. If those numbers sat in three different tools, most of us would never add them up." },
+      { h3: "5. It shows you what customers keep asking" },
+      { p: "If several people ask whether you take small jobs, your website probably isn't saying so. When the questions are all in one place you can spot that, then ask your marketing assistant for ideas." },
+      { h2: "A quick test before you choose" },
+      { p: "Take five real enquiries from last week and remove any personal details. Put them through the assistant you already have. Count how many replies you'd send unchanged, and how long you spent explaining your prices and rules." },
+      { p: "If the replies are good and it was quick, stay where you are. If explaining took longer than replying would have, try HeyWorkBot with the same five." },
+      { h2: "Watch one being built, free" },
+      { p: "On Wednesday 6 January we'll build an assistant live for one real small business, using its website and some sample customer messages. You'll see it learn the services, prices and hours, draft replies and wait for the owner's OK. Then we'll open the log and take questions. Cameras are optional." },
+      { cta: { text: "Free and online, 8pm to 9pm. Would you like us to build yours? Book first, then email your website address to hello@heyworkbot.com.", label: "Book your free ticket", url: "https://www.eventbrite.co.uk/e/2006371185225" } },
+      { faq: [
+        { q: "Isn't HeyWorkBot an AI assistant too?", a: "It's a team of them. Each has its own job, and they share your rules and one central record." },
+        { q: "Can I use HeyWorkBot and a general AI assistant?", a: "Yes. Use a general assistant for thinking and writing, and HeyWorkBot for the jobs that come round every week, starting with customer enquiries." },
+        { q: "Does HeyWorkBot answer phone calls?", a: "Not yet. If a call is needed, it tells you who to ring and what about." },
+      ] },
+    ],
+  },
+];

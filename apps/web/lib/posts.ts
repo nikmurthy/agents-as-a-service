@@ -2,6 +2,7 @@
 // (or an AI assistant asked the same question) gets a straight answer first. No invented statistics, quotes or
 // customer stories. Keep anything about HeyWorkBot true to the product; prices are set by the owner.
 
+import { COMPARE_POSTS } from "./posts-compare";
 import { TRADES_POSTS } from "./posts-trades";
 import { SERVICES_POSTS } from "./posts-services";
 
@@ -12,7 +13,9 @@ export type Block =
   | { faq: { q: string; a: string }[] }   // rendered as "Questions people ask", with FAQPage structured data
   | { list: string[] }
   | { steps: { title: string; body: string }[] }
-  | { note: string };
+  | { note: string }
+  | { cta: { text: string; label: string; url: string } }   // a short line and a button
+  | { table: { caption: string; head: string[]; rows: string[][] } };   // the first cell of each row is its heading
 
 export interface Post {
   slug: string;
@@ -27,6 +30,7 @@ export interface Post {
 }
 
 export const POSTS: Post[] = [
+  ...COMPARE_POSTS,
   ...TRADES_POSTS,
   ...SERVICES_POSTS,
   {
