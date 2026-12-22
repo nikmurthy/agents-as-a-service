@@ -1,7 +1,7 @@
 ---
 id: HWB-020
 title: Track opens, test-chat starts and "Make this mine" presses per pre-built page
-status: in-review
+status: merged
 pr: 175
 type: growth
 impact: 4
