@@ -33,8 +33,31 @@ export function SetUp() {
       </div>
 
       <ModeCard />
+      {isAdmin && <SwitchTemplate />}
       {isAdmin && <ClearHistory />}
     </section>
+  );
+}
+
+// Team only: give a demo business another sector's rules, services and prices (never for a business that has paid).
+function SwitchTemplate() {
+  const { id, business } = useBiz();
+  const [pack, setPack] = useState("flooring");
+  const [done, setDone] = useState<string>();
+  const act = useAction();
+  return (
+    <div className="ccard">
+      <h2>Switch template</h2>
+      <p className="muted small">For demos. {business.name} is on the <strong>{business.pack}</strong> template. Switching replaces its sector rules, services and price guide with another template's. People, connections, the WhatsApp number, hours and tone stay. Refused for a business that has paid.</p>
+      <select aria-label="Template" value={pack} onChange={(e) => setPack(e.target.value)}>
+        {["flooring", "trades", "practitioner"].map((p) => <option key={p} value={p}>{p}</option>)}
+      </select>
+      <button className="danger" disabled={act.busy || pack === business.pack}
+        onClick={() => confirm(`Switch ${business.name} to the ${pack} template? Its services and price guide are replaced.`) && act.run(async () => { const r = await post(`/businesses/${id}/switch-template`, { pack }); setDone(`Switched from ${r.from} to ${r.to}. Reload to see it.`); })}>
+        {act.busy ? "Switching…" : "Switch template"}</button>
+      {done && <p className="note">{done}</p>}
+      <ErrorNote message={act.error} />
+    </div>
   );
 }
 

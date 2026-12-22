@@ -977,3 +977,19 @@ test("Job done offer: making tomorrow a quote day adds it once, with an audit en
   assert.equal((await api("ownerA", "POST", `/businesses/${A}/quote-days/add-date`, { date: "not-a-date" })).status, 400);
   assert.equal((await api("ownerB", "POST", `/businesses/${A}/quote-days/add-date`, {})).status === 200, false, "another business's owner cannot");
 });
+
+test("the team can switch a demo business to another template; owners and paying businesses can't", async () => {
+  const tid = (await createTenant({ slug: "demo-switch", name: "Demo Switch", pack: "practitioner", owner: { name: "Dee", email: "dee@demo.example" } })).id;
+  assert.equal((await api("ownerA", "POST", `/businesses/${tid}/switch-template`, { pack: "flooring" })).status, 403);
+  assert.equal((await api("admin", "POST", `/businesses/${tid}/switch-template`, { pack: "../etc" })).status, 400);
+  assert.equal((await api("admin", "POST", `/businesses/${tid}/switch-template`, { pack: "nonsense" })).status, 400);
+  const r = await api("admin", "POST", `/businesses/${tid}/switch-template`, { pack: "flooring" });
+  assert.equal(r.status, 200, JSON.stringify(r.json));
+  const t = await withTenant(tid, (db) => one<any>(db, "select pack, settings from tenants where id = app_current_tenant()"));
+  assert.equal(t.pack, "flooring");
+  assert.ok(t.settings.services.some((x: any) => /measure-up/i.test(x.name)), "flooring services replace the old ones");
+  const log = await withTenant(tid, (db) => one<any>(db, "select actor, detail from audit_log where action = 'tenant.template_switched'"));
+  assert.deepEqual(log.detail, { from: "practitioner", to: "flooring" });
+  await withAdmin((db) => db.query("update tenants set paying_since = now() where id = $1", [tid]));
+  assert.equal((await api("admin", "POST", `/businesses/${tid}/switch-template`, { pack: "trades" })).status, 409);
+});
