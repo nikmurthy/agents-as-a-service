@@ -56,7 +56,6 @@ Take the first group from the top. Items in a group touch the same files, so do 
 | ID | Title | Type | Effort | Score |
 |---|---|---|---|---|
 | HWB-010 | Finish Meta app review, Tech Provider status and Embedded Signup | owner-task | L | 5.5 |
-| HWB-020 | Track opens, test-chat starts and "Make this mine" presses per pre-built page | growth | S | 20 |
 | HWB-069 | Settings: one "Services and prices" card instead of Services plus Price guide | feature | M | 7.5 |
 | HWB-070 | Owners can remove a set-aside (spam) message, or mark it as a customer | feature | M | 7.5 |
 | HWB-071 | Admin: switch a demo business to another template | feature | M | 6.5 |
