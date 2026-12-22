@@ -2,6 +2,7 @@
 id: HWB-076
 title: Quote days (d): "Job done" offers "Make tomorrow a quote day?"
 status: in-review
+pr: 169
 type: feature
 impact: 4
 urgency: 3
