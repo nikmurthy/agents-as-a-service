@@ -19,6 +19,7 @@ h2{color:var(--ink);font-size:1.3rem;letter-spacing:-0.02em;margin:2.25rem 0 .75
 .card p{margin:.25rem 0 .75rem}.label{font-size:13px;font-weight:600;text-transform:uppercase;letter-spacing:.08em;color:var(--green)}
 .owner{border-left:4px solid var(--green)}.muted{color:var(--muted);font-size:15px}.mono{font-family:"IBM Plex Mono",ui-monospace,monospace;font-size:14px}
 ul{padding-left:1.1rem}li{margin:.4rem 0}
+.calc{display:grid;gap:.75rem}.calc label{display:flex;flex-direction:column;gap:.25rem;font-weight:600;color:var(--ink);font-size:15px}.calc input{height:3rem;border:1px solid #C9D2CD;border-radius:10px;padding:0 .75rem;font:inherit;color:var(--ink);background:#fff}.sum{font-size:18px;color:var(--ink);margin:1rem 0 .5rem}
 </style>
 <body><main><p class="word"><span style="color:#0F2A24">HeyWork</span><span>Bot</span></p>${body}</main></body></html>`;
 
@@ -43,5 +44,15 @@ export function prospectPageHtml(p: Pick<ProspectPage, "business_name" | "trade"
 <h2>Where we got our facts</h2><p>We only used what is already public about ${esc(p.business_name)}. If anything is wrong, tell us and we'll fix it.</p>${facts ? `<ul>${facts}</ul>` : ""}
 <h2>How you stay in charge</h2><p>WorkBot drafts, you decide. Hard ones, like complaints or prices it can't work out, come to you to answer yourself. Every decision is written down so you can see what happened and when.</p>
 <div class="card"><span class="label">Example of the log</span><p class="mono">10:42 · Draft reply ready · waiting for your OK</p><p class="muted">An example of the kind of line you'd see. It isn't from a real customer.</p></div>
+<h2>What a missed enquiry costs you</h2><p>Not a sales pitch, just a sum you can do with your own figures. Nothing you type here leaves this page.</p>
+<div class="card"><div class="calc">
+<label>Enquiries you miss, or answer too late, in a week<input id="cm" inputmode="decimal" placeholder="e.g. 3" autocomplete="off"></label>
+<label>What a typical job is worth to you (£)<input id="cv" inputmode="decimal" placeholder="e.g. 400" autocomplete="off"></label>
+<label>How many of those you'd normally win (%)<input id="cw" inputmode="decimal" placeholder="e.g. 30" autocomplete="off"></label></div>
+<p class="sum" id="csum" role="status"><span class="muted">Fill in your three numbers to see the sum.</span></p>
+<p class="muted">These are your own numbers, not ours, and the answer is a sum, not a promise: we can't say how many of these you would win back.</p></div>
+<script>(function(){var f=new Intl.NumberFormat("en-GB",{style:"currency",currency:"GBP",maximumFractionDigits:0});function n(id){var v=parseFloat(document.getElementById(id).value.replace(/[£,%\\s]/g,""));return isFinite(v)&&v>=0?v:undefined}
+function go(){var m=n("cm"),v=n("cv"),w=n("cw"),o=document.getElementById("csum");if(m===undefined||v===undefined||w===undefined||w>100){o.innerHTML='<span class="muted">Fill in your three numbers to see the sum.</span>';return}var k=m*v*w/100;o.innerHTML="On your numbers, that's about <strong>"+f.format(k)+" a week</strong>, or <strong>"+f.format(k*52)+" over a year</strong> if every week were like this."}
+["cm","cv","cw"].forEach(function(i){document.getElementById(i).addEventListener("input",go)})})();</script>
 <h2>${esc(DATA_HEADING)}</h2><ul>${DATA_POINTS.map(([t, x]) => `<li><strong>${esc(t)}</strong> ${esc(x)}</li>`).join("")}</ul><p class="muted">More on the <a href="https://heyworkbot.com/trust">trust page</a>.</p>`);
 }
