@@ -4,5 +4,6 @@
   "dpia": { "cleared": false, "note": "DPIA for the practitioner pack (health data) is done. Blocks health practitioner targeting and content." },
   "google-verification": { "cleared": false, "note": "Google OAuth app verification (restricted Gmail scope) finished." },
   "first-customer-live": { "cleared": false, "note": "One real business is live: one channel connected and one real enquiry handled." },
+  "google-business-approval": { "cleared": false, "note": "Google has approved the project for the Business Profile APIs and verified the business.manage scope (docs/google-business-approval.md). Blocks any claim on the site about importing from a Google profile." },
   "owner-decision": { "cleared": false, "note": "A decision only the owner can make. Name it in the item body." }
 }
