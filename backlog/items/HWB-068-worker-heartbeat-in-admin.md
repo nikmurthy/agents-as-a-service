@@ -1,7 +1,7 @@
 ---
 id: HWB-068
 title: Worker heartbeat in the team panel and an alert on the admin screen when it stops
-status: in-review
+status: merged
 pr: 159
 type: fix
 impact: 4
