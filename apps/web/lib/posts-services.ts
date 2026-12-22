@@ -50,8 +50,8 @@ export const SERVICES_POSTS: Post[] = [
       { h2: "Where an assistant helps" },
       { p: "The hard part of all this is timing. Rearrange requests and waiting list replies arrive while you're mid appointment, and by the time you can look, the moment has passed. An assistant can answer \"can I move my appointment?\" messages with real free times from your diary, and draft replies in your words for you to approve between clients." },
       { h2: "How HeyWorkBot helps salons and barbers" },
-      { p: "HeyWorkBot answers booking and rearranging messages from email, your website and WhatsApp in your tone, offers real free times from your Google Calendar or sends your own booking link, and asks you before anything goes out. Complaints and anything unusual come straight to you." },
-      { p: "Trial for 2 weeks for free." },
+      { p: "HeyWorkBot answers booking and rearranging messages from email and your website in your tone, offers real free times from your Google Calendar or sends your own booking link, and asks you before anything goes out. Complaints and anything unusual come straight to you." },
+      { p: "Join free. WhatsApp is coming soon." },
       { faq: [
         { q: "Can I charge for a no show in the UK?", a: "Usually you can, if the client agreed your cancellation policy before the appointment and the charge is fair. Keep the fee in line with what you actually lose, and make the policy easy to find. If you're unsure, check with a trade body such as the NHBF." },
         { q: "How much deposit is fair?", a: "Many salons ask for a set amount or a share of the price for long, costly or new client appointments only. Choose a figure that covers your real loss if the client doesn't come, and tell clients how it's used if they do." },
@@ -116,8 +116,8 @@ export const SERVICES_POSTS: Post[] = [
       { h2: "Keeping the personal touch your regulars come back for" },
       { p: "Your regulars don't come back for your booking system. They come back for you. Use the time you save on admin for the things only you can do: remembering what they talked about last time, suggesting the next cut and making them feel looked after in the chair. Any help with messages should sound like you, so that regulars never feel passed to a stranger." },
       { h2: "How HeyWorkBot helps a one chair business" },
-      { p: "HeyWorkBot answers enquiries from email, your website and WhatsApp in your tone, offers real free times from your Google Calendar or sends your own booking link, and checks with you before replies go out. Complaints and anything unusual come straight to you." },
-      { p: "Trial for 2 weeks for free." },
+      { p: "HeyWorkBot answers enquiries from email and your website in your tone, offers real free times from your Google Calendar or sends your own booking link, and checks with you before replies go out. Complaints and anything unusual come straight to you." },
+      { p: "Join free. WhatsApp is coming soon." },
       { faq: [
         { q: "Do I need a booking system if I rent a chair?", a: "It helps if clients can book straightforward appointments themselves, and most systems send reminders. Some chair rental arrangements include one, so check your agreement first." },
         { q: "What does a virtual receptionist cost?", a: "It depends on the type. Human answering services and virtual assistants usually charge by the month, the call or the hour, while AI assistants usually charge a monthly fee. Compare what each covers, especially which channels, before you choose." },
@@ -175,8 +175,8 @@ export const SERVICES_POSTS: Post[] = [
       { h2: "What to do with the time you win back" },
       { p: "The point of all this isn't to fit more work in. It's to stop work from spilling into the rest of your life. Use the time you win back for the things you started the business for: your family, rest, or the part of the job you actually enjoy." },
       { h2: "How HeyWorkBot helps" },
-      { p: "HeyWorkBot was built for sole traders and small teams who run out of hours. It answers enquiries from email, WhatsApp, your website and lead sites in your words, offers real free times from your calendar and chases quotes that go quiet, with every reply sent to you for a quick OK. Complaints and anything unusual come straight to you." },
-      { p: "Trial for 2 weeks for free." },
+      { p: "HeyWorkBot was built for sole traders and small teams who run out of hours. It answers enquiries from email, your website and lead sites in your words, offers real free times from your calendar and chases quotes that go quiet, with every reply sent to you for a quick OK. Complaints and anything unusual come straight to you." },
+      { p: "Join free. WhatsApp is coming soon." },
       { faq: [
         { q: "How many hours do small business owners spend on admin?", a: "Research by American Express and Small Business Saturday UK found an average of 11 hours a week on admin and finance tasks across 1,000 UK small business owners." },
         { q: "What admin can a sole trader automate?", a: "First replies to enquiries, answers to common questions, booking and rebooking, reminders and chasing quotes are the easiest. Keep complaints, prices for unusual jobs and anything needing your judgement for yourself." },

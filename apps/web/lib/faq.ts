@@ -12,21 +12,21 @@ export const FAQ: FaqGroup[] = [
       {
         q: "What is HeyWorkBot?",
         a: [
-          "HeyWorkBot is an AI front office for sole traders and small teams in the UK, such as tradespeople, health and wellbeing practitioners and other service businesses. It answers customer enquiries in the owner's own tone, offers real free times from their diary, chases quotes that go quiet and asks for feedback once a job is done.",
-          "The owner stays in charge: HeyWorkBot writes the reply, and the owner approves it with one tap. Every step is written to an audit trail the owner can search and export.",
+          "HeyWorkBot is a small team of AI assistants for sole traders and small teams in the UK. One drafts replies to customer enquiries in the owner's own tone, offers real free times from their diary and chases quotes that go quiet. One helps with marketing: reviews, competitors and post ideas. One for WhatsApp is coming soon.",
+          "The owner stays in charge: HeyWorkBot writes the reply, and the owner approves it with one tap. Everything the assistants do goes into one central record the owner can search and export.",
         ],
       },
       {
         q: "Who is HeyWorkBot for?",
         a: [
           "Sole traders and small teams who lose time, or work, answering messages: flooring fitters, plumbers, electricians, decorators, cleaners, dietitians, physiotherapists, therapists, beauty and hair professionals, and similar businesses.",
-          "It suits people who are busy doing the work itself (on site, with a client, driving) and can't reply to every WhatsApp, email and form straight away.",
+          "It suits people who are busy doing the work itself (on site, with a client, driving) and can't reply to every message straight away.",
         ],
       },
       {
         q: "How is HeyWorkBot different from a chatbot on my website?",
         a: [
-          "A website chatbot talks to visitors on one page, usually from a script. HeyWorkBot works across the places customers actually get in touch (email, WhatsApp, website forms and trade directories), writes replies that sound like the owner, checks the diary before offering times, and follows up later.",
+          "A website chatbot talks to visitors on one page, usually from a script. HeyWorkBot works across the places customers actually get in touch (email, website forms and trade directories, with WhatsApp coming soon), writes replies that sound like the owner, checks the diary before offering times, and follows up later.",
           "It also knows when not to answer: complaints, emergencies, health questions and anything outside the owner's rules go to the owner instead.",
         ],
       },
@@ -50,14 +50,14 @@ export const FAQ: FaqGroup[] = [
       {
         q: "Which channels does HeyWorkBot work with?",
         a: [
-          "Email (Gmail and Outlook), WhatsApp, enquiry forms on your website, trade directory and lead sites such as Checkatrade, Instagram and Facebook messages, and Google Calendar for bookings.",
+          "Email (Gmail and Outlook), enquiry forms on your website, trade directory and lead sites such as Checkatrade, and Google Calendar for bookings. WhatsApp, Instagram and Facebook messages are coming soon.",
           "Customers keep using whatever they already use. Replies go back the same way, or by the route you prefer.",
         ],
       },
       {
         q: "Can I keep my own WhatsApp number?",
         a: [
-          "Yes. A sole trader can connect the number they already use in the WhatsApp Business app and carry on using the app as normal. People saved in your phone are left alone unless they're already customers, and if you answer someone yourself, the reply HeyWorkBot had ready is dropped so nobody gets two.",
+          "WhatsApp is coming soon. When it's ready, a sole trader will be able to connect the number they already use in the WhatsApp Business app and carry on using the app as normal. People saved in your phone will be left alone unless they're already customers.",
         ],
       },
       {
@@ -100,7 +100,7 @@ export const FAQ: FaqGroup[] = [
       {
         q: "How much does HeyWorkBot cost?",
         a: [
-          "Trial for 2 weeks for free, up to 20 enquiries, with no card needed. The 2 weeks start once you're set up, and we'll talk you through the plans before the trial ends.",
+          "It's free to join. You get 2 weeks free, up to 20 enquiries, with no card needed. The 2 weeks start once you're set up, and we'll talk you through the plans before the trial ends.",
           "Everything is included: the AI, your channels and the audit trail. You don't need your own AI account.",
         ],
       },
@@ -120,7 +120,7 @@ export const FAQ: FaqGroup[] = [
       {
         q: "Do I need ChatGPT, Claude or any AI account?",
         a: [
-          "No. HeyWorkBot includes the AI. You connect your email, WhatsApp and calendar by signing in to them, and that's it. Larger firms that already have their own AI account can talk to us about using it.",
+          "No. HeyWorkBot includes the AI. You connect your email and calendar by signing in to them, and that's it. Larger firms that already have their own AI account can talk to us about using it.",
         ],
       },
     ],

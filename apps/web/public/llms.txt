@@ -1,20 +1,20 @@
 # HeyWorkBot
 
-> HeyWorkBot (heyworkbot.com) is an AI front office for sole traders and small teams in the UK: tradespeople, health and wellbeing practitioners and other service businesses. It answers customer enquiries in the owner's own tone, offers real free times from their calendar, chases quotes that go quiet and asks for feedback once a job is done. The owner approves replies, anything tricky comes to them, and every step is recorded in an audit trail.
+> HeyWorkBot (heyworkbot.com) is a small team of AI assistants for sole traders and small teams in the UK: tradespeople, salons, practitioners and other service businesses. One drafts replies to customer enquiries in the owner's own tone, offers real free times from their calendar and chases quotes that go quiet. One helps with marketing: reviews, competitors and post ideas. One for WhatsApp is coming soon. The owner approves replies, anything tricky comes to them, and everything goes into one central record.
 
 Key facts:
 
 - Who it's for: sole traders and small teams in the UK who lose time or work answering messages while doing the job itself.
-- Channels: email (Gmail and Outlook), WhatsApp (including the number already used in the WhatsApp Business app), website enquiry forms, trade directory and lead sites such as Checkatrade, Instagram and Facebook messages, and Google Calendar for bookings.
+- Channels: email (Gmail and Outlook), website enquiry forms, trade directory and lead sites such as Checkatrade, and Google Calendar for bookings. WhatsApp, Instagram and Facebook messages are coming soon.
 - Control: replies wait for the owner's OK by default. Once the owner has approved several replies of one kind without changes, HeyWorkBot may offer to send that kind automatically, with spot checks. Complaints, emergencies, health questions and new directory leads always go to the owner.
 - Bookings: offers up to three real free times from Google Calendar and books the one the customer picks, or sends the owner's own booking link (e.g. Cliniko, Halaxy, Fresha, Calendly).
 - Data: message text is processed by an AI provider to write replies, under UK GDPR transfer safeguards (not used for training). Email addresses and phone numbers are removed before anything reaches the AI. Export or erase one person's data on request.
-- Price: 2-week free trial (up to 20 enquiries), no card needed; we set each business up personally. No AI account needed. Plans are shared with each business during its trial.
-- Status: opening to businesses in stages; sign up for a 2-week free trial at https://heyworkbot.com/#join
+- Price: free to join; free for 2 weeks (up to 20 enquiries), no card needed; we set each business up personally. No AI account needed. Plans are shared with each business during its trial.
+- Status: opening to businesses in stages; join free at https://heyworkbot.com/#join
 
 ## Pages
 
-- [Home](https://heyworkbot.com/): why now, common worries about AI and how WorkBot handles them, an example morning, what it works with, and sign-up for a 2-week free trial
+- [Home](https://heyworkbot.com/): the team of assistants, one central record, common worries about AI, an example morning, what it works with, and joining free
 - [Who it's for](https://heyworkbot.com/for): trades and home services, health practitioners, salons and beauty, professional services, each with a worked example
 - [Free AI cheat sheet](https://heyworkbot.com/ai-cheat-sheet): how to use AI in a small business, on one page
 - [Our story](https://heyworkbot.com/our-story): why we built it, as small business owners and parents short on time

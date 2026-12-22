@@ -68,9 +68,9 @@ export function Blocks({ blocks }: { blocks: Block[] }) {
 export function JoinPanel() {
   return (
     <aside className="on-dark mt-12 flex flex-col items-start gap-3 rounded-3xl bg-ink px-6 py-8 text-white sm:px-8">
-      <p className="m-0 text-[24px] font-bold leading-tight tracking-[-0.02em]">Let WorkBot answer. You stay in charge.</p>
-      <p className="m-0 text-[16px] text-on-dark">2 weeks free, up to 20 enquiries. No card needed.</p>
-      <a href="/#join" className="mt-2 rounded-[10px] bg-mint px-[18px] py-3 font-semibold text-ink no-underline hover:text-ink">Start your free trial</a>
+      <p className="m-0 text-[24px] font-bold leading-tight tracking-[-0.02em]">You do the work you love. Your AI team does the admin.</p>
+      <p className="m-0 text-[16px] text-on-dark">Free for 2 weeks, up to 20 enquiries. No card needed.</p>
+      <a href="/#join" className="mt-2 rounded-[10px] bg-mint px-[18px] py-3 font-semibold text-ink no-underline hover:text-ink">Join free</a>
     </aside>
   );
 }

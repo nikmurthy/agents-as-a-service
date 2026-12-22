@@ -1,5 +1,8 @@
 import { LOGOS, BY_NAME, IMAGE_LOGOS } from "./logos";
 
+// Waiting for Meta's approval (meta-approval in backlog/gates.json). Empty this list once it is cleared.
+const SOON = ["WhatsApp", "Instagram", "Facebook", "Messenger"];
+
 // Which tools HeyWorkBot connects to. Logos are the brands' own marks; we don't claim any partnership.
 export function WorksWith() {
   return (
@@ -17,7 +20,7 @@ export function WorksWith() {
 export function ToolChips({ names }: { names: string[] }) {
   return (
     <ul className="m-0 flex list-none flex-wrap gap-3 p-0">
-      {names.map((n) => {
+      {[...names.filter((n) => !SOON.includes(n)), ...names.filter((n) => SOON.includes(n))].map((n) => {
         const l = LOGOS.find((x) => x.name === n);
         return (
           <li key={n} className="flex h-[52px] items-center gap-2.5 rounded-xl border border-card-line bg-white px-4 text-[15px] font-medium text-ink">
@@ -29,6 +32,7 @@ export function ToolChips({ names }: { names: string[] }) {
               </svg>
             )}
             {IMAGE_LOGOS[n]?.wordmark ? <img src={IMAGE_LOGOS[n].src} alt={n} className="h-[22px] w-auto" /> : n}
+            {SOON.includes(n) && <span className="text-[13px] font-normal text-muted">coming soon</span>}
           </li>
         );
       })}

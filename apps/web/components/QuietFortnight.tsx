@@ -15,7 +15,7 @@ export function QuietFortnight() {
     <aside aria-label="Christmas and New Year offer" className="mt-4 flex flex-col gap-3 rounded-[14px] border border-card-line bg-white px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
       <p className="m-0 max-w-[640px] text-[16px] leading-snug text-body">
         <strong className="text-ink">Quiet over Christmas? Get set up now, ready for January.</strong>{" "}
-        We&apos;re holding set-up slots from 21 December to 4 January. Join the free trial and tell us which days suit you.
+        We&apos;re holding set-up slots from 21 December to 4 January. Join free and tell us which days suit you.
       </p>
       <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
         <a href="#join" onClick={() => track("quiet_fortnight_click", { via: "join" })}

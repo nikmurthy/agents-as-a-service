@@ -45,8 +45,8 @@ export const TRADES_POSTS: Post[] = [
       { note: "\"Hi Jo, thanks for getting in touch. Yes, I cover your area and can help with that. Could you send a couple of photos and a rough size of the room? I'll come back to you with a price range by tomorrow evening.\"" },
       { p: "That reply keeps the customer from ringing round, sets a clear expectation and gets you the details you need in one go." },
       { h2: "How HeyWorkBot handles enquiries while you work" },
-      { p: "HeyWorkBot reads enquiries from email, WhatsApp, your website form and lead sites, writes a reply in your words from your prices and rules, and sends it to you to approve with one tap. It can offer real free times from your calendar and follow up quotes that go quiet. Emergencies, complaints and anything unusual come straight to you instead of getting an automatic answer. It doesn't answer phone calls yet: when a reply should be a call, it tells you who to ring and what to say." },
-      { p: "Trial for 2 weeks for free." },
+      { p: "HeyWorkBot reads enquiries from email, your website form and lead sites, writes a reply in your words from your prices and rules, and sends it to you to approve with one tap. It can offer real free times from your calendar and follow up quotes that go quiet. Emergencies, complaints and anything unusual come straight to you instead of getting an automatic answer. It doesn't answer phone calls yet: when a reply should be a call, it tells you who to ring and what to say." },
+      { p: "Join free. WhatsApp is coming soon." },
       { faq: [
         { q: "Is it safe to answer the phone up a ladder?", a: "No. Put safety first and let the call go. A quick written reply within the hour, or an assistant that replies for you while you work, saves the job without the risk." },
         { q: "How fast do customers expect a reply?", a: "Most customers want to hear back the same day, and many contact more than one firm at once, so the first useful reply often wins. A short acknowledgement that asks for photos and details is usually enough to keep them." },
@@ -100,8 +100,8 @@ export const TRADES_POSTS: Post[] = [
       { p: "Once your common replies, areas and price ranges are written down, an assistant can draft each first reply for you. The safe way to work is to approve every draft before it goes, at least at first. You keep control of every word, and the customer still hears back while you're on the tools." },
       { p: "A good assistant will also know what not to handle. Lead site enquiries that need your judgement, complaints and anything unusual should always come to you." },
       { h2: "How HeyWorkBot helps with leads" },
-      { p: "HeyWorkBot reads new enquiries from email, your website form, WhatsApp and lead sites such as Checkatrade, and drafts a reply in your words from your areas, prices and rules. You approve it with one tap. For lead sites, HeyWorkBot gives you the final wording to paste into the site, and new directory leads always come to you first. It can also offer real free times from your calendar and chase quotes that go quiet." },
-      { p: "Trial for 2 weeks for free." },
+      { p: "HeyWorkBot reads new enquiries from email, your website form and lead sites such as Checkatrade, and drafts a reply in your words from your areas, prices and rules. You approve it with one tap. For lead sites, HeyWorkBot gives you the final wording to paste into the site, and new directory leads always come to you first. It can also offer real free times from your calendar and chase quotes that go quiet." },
+      { p: "Join free. WhatsApp is coming soon." },
       { faq: [
         { q: "How quickly should I reply to a Checkatrade lead?", a: "As quickly as you can do it safely. The customer has often contacted several firms, so a short useful reply within the hour usually beats a detailed one the next day." },
         { q: "Can I use templates without sounding robotic?", a: "Yes. Write templates in your own words, then change the customer's name and one detail about their job each time. That small change makes the reply feel personal." },
@@ -165,8 +165,8 @@ export const TRADES_POSTS: Post[] = [
       { p: "An assistant can take the first pass at the pile: reply to every enquiry with the right questions, sort the answers into emergency, urgent and routine, and flag anything urgent to your phone. You decide the order of the day, and you approve what goes out." },
       { p: "It should never give safety advice of its own. Anything that sounds like an emergency should come straight to you, with the customer pointed to the gas emergency line where gas or carbon monoxide is mentioned." },
       { h2: "How HeyWorkBot helps in winter" },
-      { p: "HeyWorkBot answers new enquiries from email, WhatsApp, your website and lead sites with the questions you always ask, and drafts holding replies in your words for you to approve. Emergencies and complaints always come straight to you rather than getting an automatic answer. It can offer real free times from your calendar, so customers can pick a slot without a back and forth." },
-      { p: "Trial for 2 weeks for free." },
+      { p: "HeyWorkBot answers new enquiries from email, your website and lead sites with the questions you always ask, and drafts holding replies in your words for you to approve. Emergencies and complaints always come straight to you rather than getting an automatic answer. It can offer real free times from your calendar, so customers can pick a slot without a back and forth." },
+      { p: "Join free. WhatsApp is coming soon." },
       { faq: [
         { q: "What should a plumber's out of hours message say?", a: "When you'll reply, what details to send now, whether you do emergency call outs, and the gas emergency number, 0800 111 999 (0800 002 001 in Northern Ireland), for anyone who smells gas or has a carbon monoxide alarm sounding." },
         { q: "How should I prioritise call outs in winter?", a: "Leaks and anything dangerous first, then no heating or hot water where someone vulnerable is at home, then other breakdowns, and servicing and quotes last." },
@@ -223,8 +223,8 @@ export const TRADES_POSTS: Post[] = [
       { note: "\"Hi Dan, thanks for the message. Bathroom floors are my bread and butter, and I'm over your way most weeks. If you send a photo and a rough size I'll give you a ballpark tonight, then pop round to measure properly. Cheers, Tom\"" },
       { p: "The second reply sounds like a person, answers the real question and moves the job on. That's the standard to hold any assistant to." },
       { h2: "How HeyWorkBot keeps your voice" },
-      { p: "HeyWorkBot handles things the way you would, and checks in when it counts. It drafts replies to enquiries from email, WhatsApp, your website and lead sites in your words, using your prices, areas and rules, and sends each one to you to approve. You decide, kind by kind, what it may send without asking. Complaints and anything unusual always come to you. Every step is in an audit trail you can look through or export." },
-      { p: "Trial for 2 weeks for free." },
+      { p: "HeyWorkBot handles things the way you would, and checks in when it counts. It drafts replies to enquiries from email, your website and lead sites in your words, using your prices, areas and rules, and sends each one to you to approve. You decide, kind by kind, what it may send without asking. Complaints and anything unusual always come to you. Every step is in an audit trail you can look through or export." },
+      { p: "Join free. WhatsApp is coming soon." },
       { faq: [
         { q: "Will customers know it's AI?", a: "Be open about it. Say in your privacy notice that you use software, including AI, to help manage enquiries. Because you approve the replies and they're written in your words, customers get the same answers they'd get from you." },
         { q: "Can I change what it says?", a: "Yes. You can edit any draft before it goes, and change your rules, prices and tone at any time." },

@@ -98,7 +98,7 @@ export function TryIt() {
             {showedSent ? "Is it close? Quicker? Anything it got wrong? " : "Compare it with what you sent. "}
             This one is a quick demo that knows nothing about your business. HeyWorkBot learns your prices, areas and tone, holds a slot in your diary, and keeps a record of every reply, with nothing sent until you say so.
           </p>
-          <a href="/#join" className="self-start rounded-[10px] bg-green px-[18px] py-3 font-semibold text-white no-underline hover:text-white">Try HeyWorkBot free for 2 weeks</a>
+          <a href="/#join" className="self-start rounded-[10px] bg-green px-[18px] py-3 font-semibold text-white no-underline hover:text-white">Join HeyWorkBot free</a>
         </section>
       )}
 

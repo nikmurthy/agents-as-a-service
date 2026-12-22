@@ -51,8 +51,8 @@ export default async function IndustryPage({ params }: { params: Promise<{ slug:
           <h1 className="m-0 max-w-[860px] text-[38px] font-bold leading-[1.06] tracking-[-0.03em] md:text-[54px]">{i.h1}</h1>
           <p className="m-0 max-w-[680px] text-[19px] leading-normal text-body">{i.description}</p>
           <div className="flex flex-wrap items-center gap-4">
-            <a href="/#join" className="rounded-[10px] bg-green px-[22px] py-3.5 font-semibold text-white no-underline hover:text-white">Start your free trial</a>
-            <span className="text-[14px] text-muted">2 weeks free, up to 20 enquiries. No card needed.</span>
+            <a href="/#join" className="rounded-[10px] bg-green px-[22px] py-3.5 font-semibold text-white no-underline hover:text-white">Join free</a>
+            <span className="text-[14px] text-muted">Free for 2 weeks, up to 20 enquiries. No card needed.</span>
           </div>
           <p className="m-0 text-[15px] text-muted">For {i.who.join(", ").toLowerCase()}.</p>
         </section>
