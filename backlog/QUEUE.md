@@ -8,14 +8,13 @@ Open gates: meta-approval, meta-account-restored, dpia, google-verification, fir
 
 Take the first group from the top. Items in a group touch the same files, so do them in **one branch, one PR**.
 
-### Group 1 (5 items, shared files)
+### Group 1 (4 items, shared files)
 
 | ID | Title | Type | Effort | Score |
 |---|---|---|---|---|
 | HWB-020 | Track opens, test-chat starts and "Make this mine" presses per pre-built page | growth | S | 20 |
 | HWB-042 | Pre-built page 5/5: "Make this mine" starts the trial and carries the draft into setup | feature | M | 12.5 |
 | HWB-041 | Pre-built page 4/5: a 10-message test chat on the page, no email address needed | feature | M | 11 |
-| HWB-019 | Pre-built page: "what a missed enquiry costs you" calculator using the owner's own figures | site | S | 10 |
 | HWB-015 | Pre-built page: label where each fact came from and add "this is wrong" buttons | site | M | 8.5 |
 
 ## 2. Needs triage (ideas without enough detail to build)
@@ -60,6 +59,7 @@ Take the first group from the top. Items in a group touch the same files, so do 
 | HWB-010 | Finish Meta app review, Tech Provider status and Embedded Signup | owner-task | L | 5.5 |
 | HWB-014 | Pre-built page: lead with the owner's risk ("Nothing is sent without your OK", "If it gets something wrong") | site | S | 20 |
 | HWB-016 | Pre-built page: one-screen plain-English "how your data is handled" card | site | S | 17 |
+| HWB-019 | Pre-built page: "what a missed enquiry costs you" calculator using the owner's own figures | site | S | 10 |
 | HWB-069 | Settings: one "Services and prices" card instead of Services plus Price guide | feature | M | 7.5 |
 | HWB-070 | Owners can remove a set-aside (spam) message, or mark it as a customer | feature | M | 7.5 |
 | HWB-071 | Admin: switch a demo business to another template | feature | M | 6.5 |

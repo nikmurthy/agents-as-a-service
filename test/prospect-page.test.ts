@@ -41,7 +41,7 @@ test("a valid token shows the three samples and the approval line, never indexed
   assert.match(r.headers.get("x-robots-tag")!, /noindex/);
   assert.equal(r.headers.get("referrer-policy"), "no-referrer");
   assert.match(html, /name="robots" content="noindex/);
-  assert.ok(!/£/.test(html));
+  assert.ok(!/£\s?\d/.test(html), "no prices");
 });
 
 test("unknown, expired and claimed links all show the same ended page", async () => {
@@ -84,5 +84,27 @@ test("the approval promise and data card match /trust word for word, in order, a
   for (const [t] of PROMISE_CARDS) assert.ok(html.includes(t));
   assert.ok(html.indexOf(DATA_HEADING) > html.indexOf("Three enquiries, three drafts"));
   for (const [t] of DATA_POINTS) assert.ok(html.includes(t));
-  assert.ok(!/UK servers|London|Anthropic|Supabase|Fly\.io|£/i.test(html));
+  assert.ok(!/UK servers|London|Anthropic|Supabase|Fly\.io|£\s?\d/i.test(html));
+});
+
+test("the page carries the missed-enquiry calculator with empty boxes, and works the sum without any request", async () => {
+  resetProspectViewLimitForTests();
+  const p = await createProspectPage("admin:t", { businessName: "Calc Co", trade: "plumber", facts: [], sampleEnquiries: samples });
+  const html = await (await app.request(`/p/${p.token}`)).text();
+  assert.match(html, /What a missed enquiry costs you/);
+  assert.match(html, /your own numbers, not ours/);
+  for (const id of ["cm", "cv", "cw"]) assert.match(html, new RegExp(`id="${id}"[^>]*placeholder="e\\.g\\. \\d+"`));
+  assert.ok(!/<input[^>]*\svalue=/.test(html), "boxes start empty");
+  const script = html.match(/<script>([\s\S]*?)<\/script>/)![1];
+  assert.ok(!/fetch|XMLHttpRequest|sendBeacon|WebSocket/.test(script), "makes no request");
+  // run it against a tiny fake page
+  const els: Record<string, any> = {};
+  for (const id of ["cm", "cv", "cw"]) els[id] = { value: "", on: {} as any, addEventListener(_: string, f: any) { this.on.input = f; } };
+  els.csum = { innerHTML: "" };
+  new Function("document", script)({ getElementById: (id: string) => els[id] });
+  els.cm.value = "3"; els.cv.value = "400"; els.cw.value = "30"; els.cm.on.input();
+  assert.match(els.csum.innerHTML, /£360 a week/);
+  assert.match(els.csum.innerHTML, /£18,720 over a year/);
+  els.cw.value = "150"; els.cw.on.input();
+  assert.match(els.csum.innerHTML, /Fill in your three numbers/);
 });
