@@ -1,7 +1,7 @@
 ---
 id: HWB-014
 title: Pre-built page: lead with the owner's risk ("Nothing is sent without your OK", "If it gets something wrong")
-status: in-review
+status: merged
 pr: 172
 type: site
 impact: 4

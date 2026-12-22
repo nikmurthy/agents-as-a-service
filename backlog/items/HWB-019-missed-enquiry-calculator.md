@@ -1,7 +1,7 @@
 ---
 id: HWB-019
 title: Pre-built page: "what a missed enquiry costs you" calculator using the owner's own figures
-status: in-review
+status: merged
 pr: 173
 type: site
 impact: 2
