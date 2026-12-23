@@ -1,4 +1,4 @@
-import type { ProspectPage } from "./prospect-pages.js";
+import type { ProspectCorrection, ProspectPage } from "./prospect-pages.js";
 import { HANDED_TO_OWNER_REPLY } from "./prospect-draft.js";
 import { DATA_HEADING, DATA_POINTS, PROMISE_CARDS, PROMISE_HEADING, WRONG_HEADING, WRONG_TEXT } from "./prospect-page-copy.js";
 
@@ -18,7 +18,7 @@ h2{color:var(--ink);font-size:1.3rem;letter-spacing:-0.02em;margin:2.25rem 0 .75
 .card{background:var(--card);border:1px solid var(--cardrule);border-radius:14px;padding:1rem 1.25rem;margin:0 0 1rem}
 .card p{margin:.25rem 0 .75rem}.label{font-size:13px;font-weight:600;text-transform:uppercase;letter-spacing:.08em;color:var(--green)}
 .owner{border-left:4px solid var(--green)}.muted{color:var(--muted);font-size:15px}.mono{font-family:"IBM Plex Mono",ui-monospace,monospace;font-size:14px}
-ul{padding-left:1.1rem}li{margin:.4rem 0}
+ul{padding-left:1.1rem}.wrong{margin-left:.25rem;border:1px solid #D5DBD7;background:#fff;color:#0F2A24;border-radius:8px;padding:.15rem .6rem;font:600 14px Inter,system-ui,sans-serif;cursor:pointer}li{margin:.4rem 0}
 .calc{display:grid;gap:.75rem}.calc label{display:flex;flex-direction:column;gap:.25rem;font-weight:600;color:var(--ink);font-size:15px}.calc input{height:3rem;border:1px solid #C9D2CD;border-radius:10px;padding:0 .75rem;font:inherit;color:var(--ink);background:#fff}.sum{font-size:18px;color:var(--ink);margin:1rem 0 .5rem}
 </style>
 <body><main><p class="word"><span style="color:#0F2A24">HeyWork</span><span>Bot</span></p>${body}</main></body></html>`;
@@ -39,18 +39,32 @@ window.hwbTrack=send;
 fetch("/analytics.json",{cache:"no-store",credentials:"omit"}).then(function(r){return r.ok?r.json():{}}).then(function(j){if(j&&typeof j.posthogKey==="string"&&j.posthogKey){key=j.posthogKey;send("prospect_page_opened")}}).catch(function(){})})();</script>`;
 }
 
+const thanks = (note: string) => `<span class="thanks muted">Thanks, we will use your version: ${esc(note)}</span>`;
+
+/** HWB-015: the "This is wrong" box. Notes go back as text, never as HTML. The human check loads only when a site key is set. */
+const CORRECTION_SCRIPT = `<script>(function(){var tk=location.pathname.split("/")[2],hk,ts;
+fetch("/human-check.json",{cache:"no-store",credentials:"omit"}).then(function(r){return r.ok?r.json():{}}).then(function(j){if(j&&j.siteKey){hk=j.siteKey;var s=document.createElement("script");s.src="https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit";s.async=true;document.head.appendChild(s)}}).catch(function(){});
+function box(li,fact,btn){var f=document.createElement("form");f.style.margin=".5rem 0";var i=document.createElement("input");i.maxLength=500;i.required=true;i.placeholder="What should it say?";i.setAttribute("aria-label","What should it say?");i.style.cssText="height:2.5rem;width:100%;border:1px solid #C9D2CD;border-radius:10px;padding:0 .75rem;font:inherit";var b=document.createElement("button");b.textContent="Send";b.style.cssText="margin-top:.5rem;min-height:2.5rem;padding:0 1rem;border:0;border-radius:10px;background:#1F7A5C;color:#fff;font:600 15px Inter,system-ui,sans-serif;cursor:pointer";var m=document.createElement("p");m.className="muted";m.setAttribute("role","status");var h=document.createElement("div");f.append(i,h,b,m);li.appendChild(f);
+if(hk&&window.turnstile){try{ts=window.turnstile.render(h,{sitekey:hk,appearance:"interaction-only"})}catch(x){}}
+f.addEventListener("submit",function(e){e.preventDefault();b.disabled=true;m.textContent="";var t=ts&&window.turnstile?window.turnstile.getResponse(ts):undefined;
+fetch("/p/"+tk+"/corrections",{method:"POST",credentials:"omit",headers:{"content-type":"application/json"},body:JSON.stringify({fact:fact,note:i.value,human:t})}).then(function(r){return r.json().catch(function(){return{}})}).then(function(j){if(j.ok){var s=document.createElement("span");s.className="thanks muted";s.textContent="Thanks, we will use your version: "+i.value;f.remove();btn.replaceWith(s)}else{b.disabled=false;m.textContent=j.reason==="limit"?"That's all the corrections we can take on this page. Thank you.":j.reason==="ended"?"This link has ended.":"Sorry, that didn't send. Please try again."}}).catch(function(){b.disabled=false;m.textContent="Sorry, that didn't send. Please try again."})})}
+document.addEventListener("click",function(e){var b=e.target;if(b&&b.classList&&b.classList.contains("wrong")){b.disabled=true;box(b.parentNode,b.getAttribute("data-fact"),b)}})})();</script>`;
+
 export function endedPage(): string {
   return shell("This link has ended · HeyWorkBot", `<h1>This link has ended.</h1><p>If you were sent it by someone at HeyWorkBot, ask them for a new one.</p>`);
 }
 
-export function prospectPageHtml(p: Pick<ProspectPage, "id" | "business_name" | "trade" | "facts" | "sample_enquiries">): string {
+export function prospectPageHtml(p: Pick<ProspectPage, "id" | "business_name" | "trade" | "facts" | "sample_enquiries">, corrections: Pick<ProspectCorrection, "fact_key" | "note">[] = []): string {
   const samples = p.sample_enquiries.map((s, i) => {
     const handed = s.reply === HANDED_TO_OWNER_REPLY;
     return `<div class="card${handed ? " owner" : ""}"><span class="label">Enquiry ${i + 1}${handed ? " · one for you" : ""}</span>
 <p><strong>A customer writes:</strong> ${esc(s.enquiry)}</p>
 <p><strong>${handed ? "What WorkBot does" : "The reply WorkBot would draft"}:</strong> ${esc(s.reply)}</p></div>`;
   }).join("");
-  const facts = p.facts.map((f) => `<li>${esc(f.value)} <span class="muted">(${esc(f.source)})</span></li>`).join("");
+  const facts = p.facts.map((f, i) => {
+    const mine = corrections.filter((c) => c.fact_key === String(i)).pop();
+    return `<li data-fact="${i}">${esc(f.value)} <span class="muted">(${esc(f.source)})</span> ${mine ? thanks(mine.note) : `<button type="button" class="wrong" data-fact="${i}">This is wrong</button>`}</li>`;
+  }).join("");
   return shell(`${p.business_name} · HeyWorkBot`, `
 <h1>Nothing is sent without your OK.</h1>
 <p>We've set up a first look at how HeyWorkBot would handle enquiries for ${esc(p.business_name)}. Every reply below is a draft that waits for you to approve it.</p>
@@ -70,5 +84,5 @@ export function prospectPageHtml(p: Pick<ProspectPage, "id" | "business_name" | 
 <script>(function(){var f=new Intl.NumberFormat("en-GB",{style:"currency",currency:"GBP",maximumFractionDigits:0});function n(id){var v=parseFloat(document.getElementById(id).value.replace(/[£,%\\s]/g,""));return isFinite(v)&&v>=0?v:undefined}
 function go(){var m=n("cm"),v=n("cv"),w=n("cw"),o=document.getElementById("csum");if(m===undefined||v===undefined||w===undefined||w>100){o.innerHTML='<span class="muted">Fill in your three numbers to see the sum.</span>';return}var k=m*v*w/100;o.innerHTML="On your numbers, that's about <strong>"+f.format(k)+" a week</strong>, or <strong>"+f.format(k*52)+" over a year</strong> if every week were like this."}
 ["cm","cv","cw"].forEach(function(i){document.getElementById(i).addEventListener("input",go)})})();</script>
-<h2>${esc(DATA_HEADING)}</h2><ul>${DATA_POINTS.map(([t, x]) => `<li><strong>${esc(t)}</strong> ${esc(x)}</li>`).join("")}</ul><p class="muted">More on the <a href="https://heyworkbot.com/trust">trust page</a>.</p>${prospectAnalyticsScript(p.id)}`);
+<h2>${esc(DATA_HEADING)}</h2><ul>${DATA_POINTS.map(([t, x]) => `<li><strong>${esc(t)}</strong> ${esc(x)}</li>`).join("")}</ul><p class="muted">More on the <a href="https://heyworkbot.com/trust">trust page</a>.</p>${CORRECTION_SCRIPT}${prospectAnalyticsScript(p.id)}`);
 }
