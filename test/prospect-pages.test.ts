@@ -56,3 +56,57 @@ test("creating a page is audited with counts only, no business text", async () =
   assert.deepEqual(Object.keys(rows[0].detail).sort(), ["facts", "samples"]);
   assert.ok((await listProspectPages()).length >= 1);
 });
+
+const { claimProspectPage, packForTrade } = await import("../src/prospect-pages.js");
+const { app } = await import("../src/app.js");
+
+test("HWB-042: claiming a page makes one watching business with the page's services and hours, and a second claim makes nothing", async () => {
+  const p = await createProspectPage("admin:test@heyworkbot.com", {
+    ...input, businessName: "Claim Me Hair",
+    facts: [
+      { value: "Cut and finish", source: "from your website", kind: "service", price: "£40" },
+      { value: "Open Tuesday to Saturday, 9 to 5", source: "from your website", kind: "hours", hours: { days: [2, 3, 4, 5, 6], start: "09:00", end: "17:00" } },
+      { value: "We cover BS1 and BS2", source: "from your website", kind: "area" },
+    ],
+    sampleEnquiries: [{ enquiry: "Do you do colour?", reply: "Yes, tell me when suits." }],
+  });
+  const r = await claimProspectPage(p.token, { name: "Rose Owner", email: "Rose@Example.com" });
+  assert.equal(r.kind, "claimed");
+  const tenantId = (r as any).tenantId as string;
+  const t = await withAdmin((db) => many<any>(db, "select name, status, pack, settings from tenants where id = $1", [tenantId]));
+  assert.equal(t[0].status, "watching");
+  assert.equal(t[0].pack, "practitioner");
+  assert.deepEqual(t[0].settings.services, [{ name: "Cut and finish", price: "£40" }]);
+  assert.deepEqual(t[0].settings.workingHours, { days: [2, 3, 4, 5, 6], start: "09:00", end: "17:00" });
+  assert.deepEqual(t[0].settings.serviceArea, ["BS1", "BS2"]);
+  const page = await withAdmin((db) => many<any>(db, "select status, claimed_tenant_id from prospect_pages where id = $1", [p.id]));
+  assert.deepEqual(page[0], { status: "claimed", claimed_tenant_id: tenantId });
+  const au = await withAdmin((db) => many<any>(db, "select detail from audit_log where action = 'prospect_page.claimed' and entity_id = $1", [p.id]));
+  assert.equal(au.length, 1);
+  assert.ok(!JSON.stringify(au).match(/Rose|Claim Me|example\.com/i));
+  await withTenant(tenantId, async (db) => {
+    assert.equal((await many(db, "select 1 from messages")).length, 0);
+    assert.equal((await many(db, "select 1 from drafts")).length, 0);
+  });
+  const before = (await withAdmin((db) => many(db, "select id from tenants"))).length;
+  assert.equal((await claimProspectPage(p.token, { name: "Someone Else", email: "else@example.com" })).kind, "already");
+  assert.equal((await withAdmin((db) => many(db, "select id from tenants"))).length, before);
+});
+
+test("HWB-042: a bad name or email creates nothing and leaves the page open; the form route works end to end", async () => {
+  const p = await createProspectPage("admin:test@heyworkbot.com", { ...input, businessName: "Form Salon" });
+  assert.equal((await claimProspectPage(p.token, { name: "R", email: "nope" })).kind, "invalid");
+  assert.ok(await pageByToken(p.token), "still open");
+  const bad = await app.request(`/p/${p.token}/claim`, { method: "POST", headers: { "content-type": "application/x-www-form-urlencoded", "fly-client-ip": "10.9.9.1" }, body: "name=Rose&email=nope" });
+  assert.equal(bad.status, 400);
+  const ok = await app.request(`/p/${p.token}/claim`, { method: "POST", headers: { "content-type": "application/x-www-form-urlencoded", "fly-client-ip": "10.9.9.2" }, body: "name=Rose+Owner&email=form%40example.com" });
+  assert.equal(ok.status, 200);
+  assert.match(await ok.text(), /Thanks, we have it/);
+  assert.equal(await pageByToken(p.token), undefined);
+});
+
+test("HWB-042: the page's trade picks the closest pack in code", () => {
+  assert.equal(packForTrade("Carpet fitter"), "flooring");
+  assert.equal(packForTrade("hairdresser"), "practitioner");
+  assert.equal(packForTrade("plumber"), "trades");
+});

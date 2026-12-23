@@ -2,7 +2,7 @@ import { anthropic } from "./agents/anthropic-client.js";
 import { TRY_MODEL, stripContactDetails } from "./try-draft.js";
 import { one, withAdmin } from "./db.js";
 import { audit } from "./audit.js";
-import type { ProspectPage } from "./prospect-pages.js";
+import type { ProspectFact, ProspectPage } from "./prospect-pages.js";
 
 /**
  * HWB-039: turns the facts an admin pasted for a prospect (each with its source) into three sample enquiries and the
@@ -34,8 +34,12 @@ const clean = (s: string) => stripContactDetails(String(s)).replace(/[<>]/g, " "
 const building = new Set<string>(); // one build per page at a time
 
 /** Facts with no source are dropped: a fact we can't point back to is not shown. */
-export function usableFacts(facts: { value: string; source: string }[]) {
-  return facts.filter((f) => f?.value?.trim() && f?.source?.trim()).slice(0, MAX_BUILD_FACTS).map((f) => ({ value: clean(f.value), source: clean(f.source) }));
+export function usableFacts(facts: ProspectFact[]): ProspectFact[] {
+  // kind, price and hours are kept: "Make this mine" (HWB-042) carries them into the new business's settings.
+  return facts.filter((f) => f?.value?.trim() && f?.source?.trim()).slice(0, MAX_BUILD_FACTS).map((f) => ({
+    value: clean(f.value), source: clean(f.source),
+    ...(f.kind ? { kind: f.kind } : {}), ...(f.price ? { price: clean(f.price) } : {}), ...(f.hours ? { hours: f.hours } : {}),
+  }));
 }
 
 /** Checks the model's answer against the rules. Returns three samples or undefined. */
