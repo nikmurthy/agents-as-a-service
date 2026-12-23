@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { mkdtempSync, mkdirSync, writeFileSync } from "node:fs";
+import { mkdtempSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { Hono } from "hono";
@@ -83,4 +83,15 @@ test("videos are served as video/mp4 with byte ranges, so Safari will play them"
 
   assert.equal(byteRange("bytes=0-1,4-5", 10), undefined);   // several ranges: send the whole file
   assert.equal(byteRange(undefined, 10), undefined);
+});
+
+test("no public page or sign-in screen says where data is stored or hosted (owner's rule, 23 Dec 2026)", () => {
+  const root = new URL("..", import.meta.url).pathname;
+  const files = ["apps/web/app", "apps/web/components", "apps/web/lib", "apps/web/public", "apps/admin/src"].flatMap((d) =>
+    (readdirSync(join(root, d), { recursive: true }) as string[]).filter((f) => /\.(tsx?|txt)$/.test(f)).map((f) => join(root, d, f)));
+  assert.ok(files.length > 50, "found the files to check");
+  for (const f of files) {
+    const text = readFileSync(f, "utf8").replaceAll("Europe/London", "");
+    assert.ok(!/(hosted|stored|kept|run|hosting is|servers?) in (London|the UK|the EU)|UK[- ](hosted|servers?)/i.test(text), f);
+  }
 });

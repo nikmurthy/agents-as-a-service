@@ -24,6 +24,7 @@ Multi-tenant platform: each business is a tenant. Keep to these rules in every c
 ## Brand: HeyWorkBot
 The platform is being rebranded HeyWorkBot. The approved look is `design/landing.html` (colours, fonts, spacing); match it unless the owner asks for a change. In December 2026 the owner changed the landing page copy and flow (problem-first hero, example conversation, outcomes list, data reassurance, pricing): `apps/web` is now the reference for copy and section order. Say "sole traders and small teams", not "one to three people".
 - Message (22 Dec 2026, same as LinkedIn and Instagram): "You do the work you love. Your AI team does the admin." A team of assistants, one central record. Buttons say "Join free"; the small print keeps the real terms (2 weeks, up to 20 enquiries). WhatsApp, Instagram and Facebook messages are "coming soon" until `meta-approval` is cleared in `backlog/gates.json`.
+- Never say where data is stored or hosted (London, UK, EU) anywhere a customer can see: site, terms, app, emails, posts (owner, 23 Dec 2026).
 - Name HeyWorkBot. The wordmark is "HeyWork" in ink (#0F2A24) and "Bot" in green (#1F7A5C), bold, letter-spacing -0.03em.
 - Domain always lowercase: heyworkbot.com. Wake word: "Hey WorkBot"; the assistant on its own is "WorkBot".
 - Tone: warm, plain UK English, no jargon.

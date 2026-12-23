@@ -27,7 +27,7 @@ export default function Terms() {
       <Header />
       <main id="main" className="max-w-[720px] pt-6 pb-16 text-[17px] leading-[1.6] text-body [&_p]:my-4 [&_ul]:my-4 [&_ul]:list-disc [&_ul]:pl-6 [&_li]:mb-2 [&_strong]:text-ink">
         <h1 className="m-0 text-[40px] font-bold leading-[1.1] tracking-[-0.03em] text-ink">Terms for businesses</h1>
-        <p className="mt-3 text-muted">Last updated 20 December 2026</p>
+        <p className="mt-3 text-muted">Last updated 23 December 2026</p>
 
         <p>
           These are the terms between HeyWorkBot and each business that uses it. They include how we look after your
@@ -108,10 +108,7 @@ export default function Terms() {
           and will send it to you on request. We&apos;ll tell you at least 30 days before adding or changing one, and you
           can object.
         </p>
-        <ul>
-          <li>Your account, messages and audit trail are stored and run in London, UK.</li>
-          <li>The AI provider is in the United States. It receives message text with contact details hidden.</li>
-        </ul>
+        <p>The AI provider is in the United States. It receives message text with contact details hidden.</p>
         <p>
           Where any of these companies is based outside the UK, or could access data from outside it, the transfer is
           covered by the UK International Data Transfer Addendum in our agreement with them. Our AI provider doesn&apos;t

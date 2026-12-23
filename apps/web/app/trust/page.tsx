@@ -74,7 +74,6 @@ export default function TrustPage() {
 
         <H2>How your data is looked after</H2>
         <ul>
-          <li><strong>Stored in London.</strong> Messages, contacts and the log are kept in London.</li>
           <li><strong>Contact details are taken out first.</strong> Before the AI reads a message, email addresses, phone numbers and street addresses are removed. It sees only the postcode area and the customer&apos;s first name.</li>
           <li><strong>Card, bank, NHS and National Insurance numbers are never kept.</strong> They&apos;re masked before a message is saved.</li>
           <li><strong>Your data stays yours alone.</strong> Each business&apos;s data is kept separate from every other business&apos;s, and connection passwords and tokens are stored encrypted.</li>
