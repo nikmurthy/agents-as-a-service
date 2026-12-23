@@ -21,6 +21,7 @@ import { workerStatus } from "./worker-watch.js";
 import { joinWaitlist, tooMany, unsubscribe, webSite } from "./web.js";
 import { draftReply, overDailyLimit, tryTooMany } from "./try-draft.js";
 import { pageByToken } from "./prospect-pages.js";
+import { prospectChat, chatTooMany } from "./prospect-chat.js";
 import { endedPage, prospectPageHtml } from "./prospect-page-html.js";
 import { prospectViewTooMany } from "./prospect-view-limit.js";
 
@@ -39,6 +40,22 @@ app.get("/p/:token", async (c) => {
   if (prospectViewTooMany(ip || "unknown")) return c.text("Too many requests. Try again in a while.", 429, { "retry-after": "3600" });
   const page = await pageByToken(c.req.param("token"));
   return c.body(page ? prospectPageHtml(page) : endedPage(), 200, headers);
+});
+// The 10-message test chat on a prospect's page (HWB-041). No email address, nothing stored or logged. See src/prospect-chat.ts.
+app.post("/p/:token/chat", async (c) => {
+  const headers = { "x-robots-tag": "noindex, nofollow", "cache-control": "private, no-store" };
+  const ip = c.req.header("fly-client-ip") ?? (c.req.header("x-forwarded-for") ?? "").split(",")[0].trim();
+  if (chatTooMany(ip || "unknown")) return c.json({ ok: false, reason: "busy" }, 429, headers);
+  const page = await pageByToken(c.req.param("token"));
+  if (!page) return c.json({ ok: false, reason: "ended" }, 404, headers);
+  const body = await c.req.json().catch(() => null);
+  if (!body || typeof body !== "object") return c.json({ ok: false, reason: "invalid" }, 400, headers);
+  const r = await prospectChat(page, (body as any).message);
+  if (r.kind === "invalid") return c.json({ ok: false, reason: "invalid" }, 400, headers);
+  if (r.kind === "limit") return c.json({ ok: false, reason: "limit", message: "That's the 10 messages for this page. To keep going, press Make this mine and we'll set you up." }, 429, headers);
+  if (r.kind === "busy") return c.json({ ok: false, reason: "busy" }, 429, headers);
+  if (r.kind === "error") return c.json({ ok: false, reason: "error" }, 502, headers);
+  return c.json({ ok: true, ...r }, 200, headers);
 });
 // The HeyWorkBot website at the root (heyworkbot.com). Before adminApp, so the site keeps its own headers.
 app.route("/", webSite("./apps/web/out"));
