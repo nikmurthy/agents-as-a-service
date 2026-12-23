@@ -164,7 +164,7 @@ const COLUMNS: { title: string; sub: string; flow?: boolean; layers: Layer[] }[]
     layers: [
       { title: "Tenant layer", note: "The foundation", serves: "every customer: each business is a separate tenant", chips: [
         { name: "Per-tenant settings", sub: "Channels, pack, tone, escalation contacts", kind: "infra", live: () => ["live", "Settings page for each business"] },
-        { name: "Database with isolation", sub: "Supabase, London, row-level security", kind: "infra", live: ({ counts: c }) => ["live", `${biz(sum(c.tenants))}, each walled off`] },
+        { name: "Database with isolation", sub: "Supabase, row-level security", kind: "infra", live: ({ counts: c }) => ["live", `${biz(sum(c.tenants))}, each walled off`] },
         { name: "Secrets vault", sub: "Sign-in tokens encrypted per tenant. Never passwords", kind: "infra", live: ({ keys }) => {
           const k = Object.values(keys).filter(Boolean).length;
           return [k === 3 ? "live" : "built", `Business tokens encrypted. Platform keys in Bitwarden: ${k} of 3 services`];
@@ -209,7 +209,7 @@ const COLUMNS: { title: string; sub: string; flow?: boolean; layers: Layer[] }[]
         { name: "Consent and opt-outs", sub: "Suppression list checked before any send", kind: "infra", live: ({ counts: c }) => ["built", `Suppression list: ${c.suppressed}`] },
         { name: "Retention and deletion", sub: "Automatic deletion per data type and tenant", kind: "infra", live: ({ counts: c }) => ["live", c.retentionRuns ? `Ran ${plural(c.retentionRuns, "time")}` : "Runs daily. Nothing old enough yet"] },
         { name: "People's rights", sub: "Find, export or erase one person's data", kind: "infra", live: ({ counts: c }) => ["live", c.dataRequests ? `${plural(c.dataRequests, "request")} handled` : "Data requests page"] },
-        { name: "Suppliers and transfers", sub: "Sub-processors, DPAs, UK or EU hosting", kind: "infra", live: doc("Hosting is in London. The register is a document") },
+        { name: "Suppliers and transfers", sub: "Sub-processors, DPAs, UK or EU hosting", kind: "infra", live: doc("The register is a document") },
         { name: "Processor contract", sub: "You process data for each client", kind: "infra", live: doc() },
         { name: "Assessments", sub: "DPIA per pack; health data needs one first", kind: "infra", live: doc() },
         { name: "Breach response", sub: "Detect, log, report to the ICO in 72 hours", kind: "infra", live: todo() },

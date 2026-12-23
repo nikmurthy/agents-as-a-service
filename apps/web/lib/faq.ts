@@ -129,7 +129,7 @@ export const FAQ: FaqGroup[] = [
     title: "Your data",
     items: [
       {
-        q: "Where is my data stored?",
+        q: "What happens to my data?",
         a: [
           "All messages are processed under UK GDPR transfer safeguards. To read messages and write replies, HeyWorkBot sends the message text to its AI provider, which doesn't use it to train its models.",
           "Before anything reaches the AI, customers' email addresses and phone numbers are taken out.",

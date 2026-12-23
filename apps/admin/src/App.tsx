@@ -78,7 +78,7 @@ function AuthFrame({ children, voice }: { children: ReactNode; voice?: boolean }
           )}
         </section>
         <footer className="auth-foot">
-          <span>Data hosted in London · UK GDPR{team ? "" : " · You decide what gets sent"}</span>
+          <span>UK GDPR{team ? "" : " · You decide what gets sent"}</span>
           <span>© 2026 heyworkbot.com</span>
         </footer>
       </div>
