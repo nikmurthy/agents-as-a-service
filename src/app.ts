@@ -20,8 +20,8 @@ import { adminApp } from "./admin/static.js";
 import { workerStatus } from "./worker-watch.js";
 import { joinWaitlist, tooMany, unsubscribe, webSite } from "./web.js";
 import { draftReply, overDailyLimit, tryTooMany } from "./try-draft.js";
-import { pageByToken } from "./prospect-pages.js";
-import { endedPage, prospectPageHtml } from "./prospect-page-html.js";
+import { pageByToken, claimProspectPage } from "./prospect-pages.js";
+import { claimedPage, claimFormPage, endedPage, prospectPageHtml } from "./prospect-page-html.js";
 import { prospectViewTooMany } from "./prospect-view-limit.js";
 
 export const app = new Hono();
@@ -39,6 +39,23 @@ app.get("/p/:token", async (c) => {
   if (prospectViewTooMany(ip || "unknown")) return c.text("Too many requests. Try again in a while.", 429, { "retry-after": "3600" });
   const page = await pageByToken(c.req.param("token"));
   return c.body(page ? prospectPageHtml(page) : endedPage(), 200, headers);
+});
+// "Make this mine" (HWB-042): name and email only. Same per-address sign-up limit as the waitlist; the hidden field is for bots.
+app.post("/p/:token/claim", async (c) => {
+  const headers = { "content-type": "text/html; charset=utf-8", "x-robots-tag": "noindex, nofollow", "referrer-policy": "no-referrer", "cache-control": "private, no-store" };
+  const ip = c.req.header("fly-client-ip") ?? (c.req.header("x-forwarded-for") ?? "").split(",")[0].trim();
+  if (tooMany(ip || "unknown")) return c.text("Too many requests. Try again in a while.", 429, { "retry-after": "60" });
+  const form = await c.req.parseBody().catch(() => ({} as Record<string, unknown>));
+  const str = (v: unknown) => (typeof v === "string" ? v : "");
+  if (str(form.company)) return c.body(endedPage(), 200, headers); // the hidden field only bots fill in
+  const token = c.req.param("token");
+  const r = await claimProspectPage(token, { name: str(form.name), email: str(form.email) });
+  if (r.kind === "claimed") return c.body(claimedPage(), 200, headers);
+  if (r.kind === "invalid") {
+    const page = await pageByToken(token);
+    return c.body(page ? claimFormPage(page, "Please check your name and email address.") : endedPage(), 400, headers);
+  }
+  return c.body(endedPage().replace("This link has ended.", "Already set up, or this link has ended."), 200, headers);
 });
 // The HeyWorkBot website at the root (heyworkbot.com). Before adminApp, so the site keeps its own headers.
 app.route("/", webSite("./apps/web/out"));

@@ -19,6 +19,7 @@ h2{color:var(--ink);font-size:1.3rem;letter-spacing:-0.02em;margin:2.25rem 0 .75
 .card p{margin:.25rem 0 .75rem}.label{font-size:13px;font-weight:600;text-transform:uppercase;letter-spacing:.08em;color:var(--green)}
 .owner{border-left:4px solid var(--green)}.muted{color:var(--muted);font-size:15px}.mono{font-family:"IBM Plex Mono",ui-monospace,monospace;font-size:14px}
 ul{padding-left:1.1rem}li{margin:.4rem 0}
+.mine input{height:3rem;border:1px solid #C9D2CD;border-radius:10px;padding:0 .75rem;font:inherit;color:var(--ink);background:#fff;width:100%;margin:.25rem 0 .75rem}.mine label{font-weight:600;color:var(--ink);font-size:15px}.mine button{display:block;width:100%;min-height:48px;border:0;border-radius:10px;background:#1F7A5C;color:#fff;font:600 16px Inter,system-ui,sans-serif;cursor:pointer}.mine .hp{position:absolute;left:-9999px}
 .calc{display:grid;gap:.75rem}.calc label{display:flex;flex-direction:column;gap:.25rem;font-weight:600;color:var(--ink);font-size:15px}.calc input{height:3rem;border:1px solid #C9D2CD;border-radius:10px;padding:0 .75rem;font:inherit;color:var(--ink);background:#fff}.sum{font-size:18px;color:var(--ink);margin:1rem 0 .5rem}
 </style>
 <body><main><p class="word"><span style="color:#0F2A24">HeyWork</span><span>Bot</span></p>${body}</main></body></html>`;
@@ -41,6 +42,20 @@ fetch("/analytics.json",{cache:"no-store",credentials:"omit"}).then(function(r){
 
 export function endedPage(): string {
   return shell("This link has ended · HeyWorkBot", `<h1>This link has ended.</h1><p>If you were sent it by someone at HeyWorkBot, ask them for a new one.</p>`);
+}
+
+export function claimedPage(): string {
+  return shell("You're on the list · HeyWorkBot", `<h1>Thanks, we have it.</h1><p>We'll be in touch by email to set you up. Nothing is sent to your customers until you say so.</p>`);
+}
+
+export function claimFormPage(p: Pick<ProspectPage, "business_name">, message?: string): string {
+  return shell("Make this mine · HeyWorkBot", `<h1>Make this mine</h1>${claimFormHtml(p, message)}`);
+}
+
+/** HWB-042: the "Make this mine" form. Asks only for a name and email; says plainly what happens next. */
+function claimFormHtml(p: Pick<ProspectPage, "business_name">, message?: string): string {
+  return `<div class="card mine"><p>Free for 2 weeks, up to 20 enquiries, no card. The 2 weeks start once we've set up ${esc(p.business_name)} with you. Nothing is sent to your customers until you say so.</p>${message ? `<p role="alert"><strong>${esc(message)}</strong></p>` : ""}
+<form method="post" action="" id="mine"><label for="mn">Your name</label><input id="mn" name="name" autocomplete="name" required minlength="2" maxlength="100"><label for="me">Your email</label><input id="me" name="email" type="email" autocomplete="email" required maxlength="254"><input class="hp" name="company" tabindex="-1" autocomplete="off" aria-hidden="true"><button type="submit">Make this mine</button></form></div>`;
 }
 
 export function prospectPageHtml(p: Pick<ProspectPage, "id" | "business_name" | "trade" | "facts" | "sample_enquiries">): string {
@@ -70,5 +85,5 @@ export function prospectPageHtml(p: Pick<ProspectPage, "id" | "business_name" | 
 <script>(function(){var f=new Intl.NumberFormat("en-GB",{style:"currency",currency:"GBP",maximumFractionDigits:0});function n(id){var v=parseFloat(document.getElementById(id).value.replace(/[£,%\\s]/g,""));return isFinite(v)&&v>=0?v:undefined}
 function go(){var m=n("cm"),v=n("cv"),w=n("cw"),o=document.getElementById("csum");if(m===undefined||v===undefined||w===undefined||w>100){o.innerHTML='<span class="muted">Fill in your three numbers to see the sum.</span>';return}var k=m*v*w/100;o.innerHTML="On your numbers, that's about <strong>"+f.format(k)+" a week</strong>, or <strong>"+f.format(k*52)+" over a year</strong> if every week were like this."}
 ["cm","cv","cw"].forEach(function(i){document.getElementById(i).addEventListener("input",go)})})();</script>
-<h2>${esc(DATA_HEADING)}</h2><ul>${DATA_POINTS.map(([t, x]) => `<li><strong>${esc(t)}</strong> ${esc(x)}</li>`).join("")}</ul><p class="muted">More on the <a href="https://heyworkbot.com/trust">trust page</a>.</p>${prospectAnalyticsScript(p.id)}`);
+<h2>Make this mine</h2>${claimFormHtml(p)}<h2>${esc(DATA_HEADING)}</h2><ul>${DATA_POINTS.map(([t, x]) => `<li><strong>${esc(t)}</strong> ${esc(x)}</li>`).join("")}</ul><p class="muted">More on the <a href="https://heyworkbot.com/trust">trust page</a>.</p>${prospectAnalyticsScript(p.id)}`);
 }
