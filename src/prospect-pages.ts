@@ -52,3 +52,33 @@ export async function listProspectPages(): Promise<ProspectPage[]> {
 export async function expireOldPages(now = new Date()): Promise<number> {
   return withAdmin(async (db) => (await db.query("update prospect_pages set status = 'expired' where status in ('draft', 'sent') and expires_at <= $1", [now])).rowCount ?? 0);
 }
+
+/** HWB-015: corrections a prospect has sent about facts on their page. */
+export type ProspectCorrection = { id: string; fact_key: string; note: string; created_at: Date };
+export const MAX_CORRECTIONS_PER_PAGE = 20;
+export const MAX_CORRECTION_NOTE = 500;
+
+export async function listCorrections(pageId: string): Promise<ProspectCorrection[]> {
+  return withAdmin((db) => many<ProspectCorrection>(db,
+    "select id, fact_key, note, created_at from prospect_corrections where page_id = $1 order by created_at", [pageId]));
+}
+
+/**
+ * Records "this is wrong" for one fact. The token must belong to a live page and `factKey` must be the position of a fact
+ * on it. Not applied to anything by code: corrections are listed for the admin and passed on as the owner's own words
+ * when they make the page theirs. The audit row holds ids only, never the note.
+ */
+export async function addCorrection(token: string, factKey: string, note: string): Promise<"ok" | "ended" | "invalid" | "too_many"> {
+  const text = typeof note === "string" ? note.trim() : "";
+  if (!text || text.length > MAX_CORRECTION_NOTE) return "invalid";
+  const page = await pageByToken(token);
+  if (!page) return "ended";
+  if (typeof factKey !== "string" || !/^\d{1,3}$/.test(factKey) || Number(factKey) >= page.facts.length) return "invalid";
+  return withAdmin(async (db) => {
+    const n = Number((await one<{ n: string }>(db, "select count(*) as n from prospect_corrections where page_id = $1", [page.id]))!.n);
+    if (n >= MAX_CORRECTIONS_PER_PAGE) return "too_many" as const;
+    const row = await one<{ id: string }>(db, "insert into prospect_corrections (page_id, fact_key, note) values ($1, $2, $3) returning id", [page.id, factKey, text]);
+    await audit(db, { actor: "prospect", action: "prospect_page.correction_added", entity: "prospect_page", entityId: page.id, detail: { correction: row!.id, fact: factKey } });
+    return "ok" as const;
+  });
+}
