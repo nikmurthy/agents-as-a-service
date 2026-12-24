@@ -14,7 +14,6 @@ _Nothing is marked `ready` yet. Triage the ideas below._
 
 | ID | Title | Type | Effort | Score |
 |---|---|---|---|---|
-| HWB-027 | "Your team" layer: a coordinator agent that directs other agents and works overnight | feature | L | 3.5 |
 | HWB-049 | Admin Flows and Canvas list use cases from the registry instead of by hand | tech-debt | M | 3.5 |
 
 ## 3. Needs you (owner tasks and approvals)
