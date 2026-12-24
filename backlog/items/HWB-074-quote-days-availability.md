@@ -7,8 +7,8 @@ type: feature
 impact: 4
 urgency: 3
 effort: M
-blocked_by: [HWB-073]
-touches: [src/calendar.ts, src/workflows]
+blocked_by: []
+touches: [src/calendar.ts, src/locations.ts, src/quote-days.ts, src/settings-schema.ts]
 source: issue #154
 added: 2026-12-22
 ---
