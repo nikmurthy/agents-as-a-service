@@ -263,6 +263,55 @@ test("the inbox preview carries up to 300 characters, enough to wrap to three li
   assert.equal(c.preview, long.slice(0, 300));
 });
 
+async function makeSetAside(tenantId: string) {
+  return withTenant(tenantId, async (db) => {
+    const ct = await one<{ id: string }>(db, "insert into contacts (tenant_id, name) values (app_current_tenant(), 'Cheap Pills') returning id");
+    const cv = await one<{ id: string }>(db, "insert into conversations (tenant_id, contact_id, last_inbound_at) values (app_current_tenant(), $1, now()) returning id", [ct!.id]);
+    const m = await one<{ id: string }>(db, "insert into messages (tenant_id, conversation_id, direction, channel, body, from_name) values (app_current_tenant(), $1, 'in', 'whatsapp', 'Can you quote for a kitchen floor, about 12 square metres?', 'Cheap Pills') returning id", [cv!.id]);
+    const r = await one<{ id: string }>(db, "insert into runs (tenant_id, message_id, use_case, status, outcome, outcome_reason, finished_at) values (app_current_tenant(), $1, 'answer_enquiries', 'done', 'ignored', 'Spam or a personal message.', now()) returning id", [m!.id]);
+    await db.query("insert into audit_log (tenant_id, actor, action, entity, entity_id) values (app_current_tenant(), 'system', 'message.received', 'message', $1), (app_current_tenant(), 'system', 'run.ignored', 'run', $2)", [m!.id, r!.id]);
+    return { conversationId: cv!.id, contactId: ct!.id, messageId: m!.id };
+  });
+}
+
+test("a set-aside message can be removed by the owner: gone for good, others untouched, audited without text", async () => {
+  const keep = await makeDraft(A);
+  const { conversationId, contactId } = await makeSetAside(A);
+  assert.equal((await api("ownerA", "GET", `/businesses/${A}/conversations/${conversationId}`)).json.conversation.set_aside, true);
+  assert.equal((await api("ownerB", "POST", `/businesses/${A}/conversations/${conversationId}/remove-set-aside`)).status, 404);
+  assert.equal((await api("staffA", "POST", `/businesses/${A}/conversations/${conversationId}/remove-set-aside`)).status, 403);
+  // A real customer's conversation can never be removed this way.
+  assert.equal((await api("ownerA", "POST", `/businesses/${A}/conversations/${keep.conversationId}/remove-set-aside`)).status, 409);
+  assert.equal((await api("ownerA", "POST", `/businesses/${A}/conversations/${conversationId}/remove-set-aside`)).status, 200);
+  const left = await withTenant(A, async (db) => ({
+    conv: await one(db, "select 1 from conversations where id = $1", [conversationId]),
+    contact: await one(db, "select 1 from contacts where id = $1", [contactId]),
+    kept: await one(db, "select 1 from conversations where id = $1", [keep.conversationId]),
+    log: await one<any>(db, "select actor, detail from audit_log where action = 'message.removed' order by id desc limit 1"),
+  }));
+  assert.ok(!left.conv); assert.ok(!left.contact); assert.ok(left.kept);
+  assert.match(left.log.actor, /^member:/);
+  assert.ok(!JSON.stringify(left.log.detail).includes("kitchen"), "no message text in the audit entry");
+  const feedText = JSON.stringify((await api("ownerA", "GET", `/businesses/${A}/feed`)).json);
+  assert.ok(!feedText.includes("set aside as spam"), "the removed message's lines are hidden");
+  assert.equal((await api("ownerA", "POST", `/businesses/${A}/conversations/${conversationId}/remove-set-aside`)).status, 404);
+});
+
+test("'It's a customer' on a set-aside message gets a reply drafted", async () => {
+  const { conversationId, messageId } = await makeSetAside(A);
+  assert.equal((await api("ownerB", "POST", `/businesses/${A}/conversations/${conversationId}/set-aside-is-customer`)).status, 404);
+  assert.equal((await api("ownerA", "POST", `/businesses/${A}/conversations/${conversationId}/set-aside-is-customer`)).status, 200);
+  await drain();
+  const out = await withTenant(A, async (db) => ({
+    drafts: await many(db, "select id from drafts where conversation_id = $1", [conversationId]),
+    runs: await many<any>(db, "select outcome from runs where message_id = $1 order by created_at", [messageId]),
+  }));
+  assert.ok(out.drafts.length >= 1, "a draft is waiting for the owner");
+  assert.notEqual(out.runs[out.runs.length - 1].outcome, "ignored");
+  assert.equal((await api("ownerA", "GET", `/businesses/${A}/conversations/${conversationId}`)).json.conversation.set_aside, false);
+  assert.equal((await api("ownerA", "POST", `/businesses/${A}/conversations/${conversationId}/set-aside-is-customer`)).status, 409);
+});
+
 test("Checkatrade lead: the owner adds the customer's details on the web; another business can't", async () => {
   const { conversationId } = await makeDraft(A);
   await withTenant(A, async (db) => {
