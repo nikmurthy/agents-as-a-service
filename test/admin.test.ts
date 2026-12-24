@@ -218,7 +218,17 @@ test("services without minutes save and come back as saved", async () => {
   const r = await api("ownerA", "PUT", `/businesses/${A}/settings`, { settings: { ...settings, services, priceGuide: [{ item: "Laminate, fitting only", range: "£12–£18 per m²" }] } });
   assert.equal(r.status, 200, JSON.stringify(r.json));
   const back = (await api("ownerA", "GET", `/businesses/${A}/settings`)).json.settings;
-  assert.deepEqual(back.services, [{ name: "Measure-up and quote visit", price: "Free" }, { name: "Fitting job" }]);
+  assert.deepEqual(back.services, [{ name: "Measure-up and quote visit", price: "Free" }, { name: "Fitting job" }, { name: "Laminate, fitting only", price: "£12–£18 per m²" }], "a price guide is folded into the services");
+  assert.equal(back.priceGuide, undefined, "the price guide is no longer written");
+});
+
+test("saving services and a price guide with the same name leaves one line, keeping the service's own price", async () => {
+  const cur = (await api("ownerA", "GET", `/businesses/${A}/settings`)).json;
+  const settings = { ...cur.settings }; delete settings.agentVersions;
+  const r = await api("ownerA", "PUT", `/businesses/${A}/settings`, { settings: { ...settings, services: [{ name: "Fitting job", price: "from £45" }, { name: "Skirting" }], priceGuide: [{ item: "fitting JOB", range: "£99" }, { item: "skirting", range: "£3 per metre" }] } });
+  assert.equal(r.status, 200, JSON.stringify(r.json));
+  const back = (await api("ownerA", "GET", `/businesses/${A}/settings`)).json.settings;
+  assert.deepEqual(back.services, [{ name: "Fitting job", price: "from £45" }, { name: "Skirting", price: "£3 per metre" }]);
 });
 
 test("approving in the Inbox sends once, and a second tap does nothing", async () => {
