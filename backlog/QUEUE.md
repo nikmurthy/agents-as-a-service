@@ -8,13 +8,7 @@ Open gates: meta-approval, meta-account-restored, dpia, google-verification, fir
 
 Take the first group from the top. Items in a group touch the same files, so do them in **one branch, one PR**.
 
-### Group 1 (3 items, shared files)
-
-| ID | Title | Type | Effort | Score |
-|---|---|---|---|---|
-| HWB-042 | Pre-built page 5/5: "Make this mine" starts the trial and carries the draft into setup | feature | M | 12.5 |
-| HWB-041 | Pre-built page 4/5: a 10-message test chat on the page, no email address needed | feature | M | 11 |
-| HWB-015 | Pre-built page: label where each fact came from and add "this is wrong" buttons | site | M | 8.5 |
+_Nothing is marked `ready` yet. Triage the ideas below._
 
 ## 2. Needs triage (ideas without enough detail to build)
 
@@ -56,6 +50,9 @@ Take the first group from the top. Items in a group touch the same files, so do 
 | ID | Title | Type | Effort | Score |
 |---|---|---|---|---|
 | HWB-010 | Finish Meta app review, Tech Provider status and Embedded Signup | owner-task | L | 5.5 |
+| HWB-015 | Pre-built page: label where each fact came from and add "this is wrong" buttons | site | M | 8.5 |
+| HWB-041 | Pre-built page 4/5: a 10-message test chat on the page, no email address needed | feature | M | 11 |
+| HWB-042 | Pre-built page 5/5: "Make this mine" starts the trial and carries the draft into setup | feature | M | 12.5 |
 | HWB-069 | Settings: one "Services and prices" card instead of Services plus Price guide | feature | M | 7.5 |
 | HWB-070 | Owners can remove a set-aside (spam) message, or mark it as a customer | feature | M | 7.5 |
 | HWB-071 | Admin: switch a demo business to another template | feature | M | 6.5 |
