@@ -35,6 +35,7 @@ import { costUsd } from "../agents/pricing.js";
 import { feed, trail } from "./feed.js";
 import { weekNumbers } from "../workflows/weekly-summary.js";
 import { ownerReport, platformReport } from "../reports.js";
+import { switchTemplate, switchablePacks } from "../switch-template.js";
 import { workerStatus } from "../worker-watch.js";
 import { createTestBusiness } from "../test-business.js";
 import { forgetSeoCache, seoOverrides, sitePages } from "../seo.js";
@@ -1692,6 +1693,19 @@ admin.post("/businesses/:id/clear-history", async (c) => {
   if (t.paying_since) throw new HTTPException(409, { message: "This business has paid, so its history can't be wiped." });
   if (confirm.toLowerCase() !== t.name.trim().toLowerCase()) throw new HTTPException(400, { message: `Type the business name, ${t.name}, to confirm.` });
   return c.json({ ok: true, ...(await clearHistory(id, `admin:${email}`)) });
+});
+
+// Switch a demo business to another sector template (its pack, services and price guide). Platform admins only, never for a business that has paid.
+admin.post("/businesses/:id/switch-template", async (c) => {
+  const { email } = requireAdmin(c);
+  const id = uuid(c.req.param("id"));
+  const { pack } = await parse(c, z.object({ pack: z.string().trim().min(1).max(40) }));
+  if (!switchablePacks(pack)) throw new HTTPException(400, { message: "There is no template with that name." });
+  const r = await switchTemplate(id, pack, `admin:${email}`);
+  if (r === "not_found") throw notFound();
+  if (r === "paid") throw new HTTPException(409, { message: "This business has paid, so its template can't be switched." });
+  if (r === "unknown_pack") throw new HTTPException(400, { message: "There is no template with that name." });
+  return c.json({ ok: true, ...r });
 });
 
 // ---------------------------------------------------------------- test businesses and new features (platform admin)
