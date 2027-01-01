@@ -20,7 +20,7 @@ import { adminApp } from "./admin/static.js";
 import { workerStatus } from "./worker-watch.js";
 import { joinWaitlist, tooMany, unsubscribe, webSite } from "./web.js";
 import { draftReply, overDailyLimit, tryTooMany } from "./try-draft.js";
-import { pageByToken } from "./prospect-pages.js";
+import { addCorrection, listCorrections, pageByToken } from "./prospect-pages.js";
 import { endedPage, prospectPageHtml } from "./prospect-page-html.js";
 import { prospectViewTooMany } from "./prospect-view-limit.js";
 
@@ -38,7 +38,24 @@ app.get("/p/:token", async (c) => {
   const ip = c.req.header("fly-client-ip") ?? (c.req.header("x-forwarded-for") ?? "").split(",")[0].trim();
   if (prospectViewTooMany(ip || "unknown")) return c.text("Too many requests. Try again in a while.", 429, { "retry-after": "3600" });
   const page = await pageByToken(c.req.param("token"));
-  return c.body(page ? prospectPageHtml(page) : endedPage(), 200, headers);
+  return c.body(page ? prospectPageHtml(page, await listCorrections(page.id)) : endedPage(), 200, headers);
+});
+// "This is wrong" on a fact (HWB-015). Same private token, rate limit and human check as the page; bad links get the same "ended" answer.
+app.post("/p/:token/corrections", async (c) => {
+  const ip = c.req.header("fly-client-ip") ?? (c.req.header("x-forwarded-for") ?? "").split(",")[0].trim();
+  if (prospectViewTooMany(ip || "unknown", Date.now(), 20)) return c.json({ ok: false, reason: "busy" }, 429);
+  const body = await c.req.json().catch(() => null);
+  if (!body || typeof body !== "object") return c.json({ ok: false, reason: "invalid" }, 400);
+  if (env.humanCheckReady) {
+    const t = typeof (body as any).human === "string" ? (body as any).human : "";
+    const human = t ? await clients.humanCheck.verify(t, ip || undefined).catch(() => false) : false;
+    if (!human) return c.json({ ok: false, reason: "human" }, 400);
+  }
+  const r = await addCorrection(c.req.param("token"), String((body as any).fact ?? ""), (body as any).note);
+  if (r === "ended") return c.json({ ok: false, reason: "ended" }, 404);
+  if (r === "too_many") return c.json({ ok: false, reason: "limit" }, 429);
+  if (r === "invalid") return c.json({ ok: false, reason: "invalid" }, 400);
+  return c.json({ ok: true });
 });
 // The HeyWorkBot website at the root (heyworkbot.com). Before adminApp, so the site keeps its own headers.
 app.route("/", webSite("./apps/web/out"));
