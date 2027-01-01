@@ -425,9 +425,9 @@ app.post("/connect/whatsapp/finish", async (c) => {
   const b = await c.req.json().catch(() => ({}));
   const state = verify<{ t: string; exp?: number }>(String(b.s ?? ""));
   const ok = (v: unknown) => typeof v === "string" && /^[\w-]{1,512}$/.test(v);
-  if (!state || !ok(b.code) || !ok(b.wabaId) || (b.phoneNumberId != null && !ok(b.phoneNumberId))) return c.json({ message: "Something went wrong. Please try the link again." }, 400);
+  if (!state || !ok(b.code) || (b.wabaId != null && !ok(b.wabaId)) || (b.phoneNumberId != null && !ok(b.phoneNumberId))) return c.json({ message: "Something went wrong. Please try the link again." }, 400);
   try {
-    const r = await finishWhatsAppSignup(state.t, { code: b.code, wabaId: b.wabaId, phoneNumberId: b.phoneNumberId ?? undefined }, "owner");
+    const r = await finishWhatsAppSignup(state.t, { code: b.code, wabaId: b.wabaId ?? undefined, phoneNumberId: b.phoneNumberId ?? undefined }, "owner");
     return c.json({ ok: true, ...r });
   } catch (e: any) {
     console.error("whatsapp signup failed", state.t, e?.message);
@@ -450,16 +450,16 @@ const whatsappSignupPage = (nonce: string, s: string) => `<!doctype html><meta c
   // Meta sends two things (the account details and a sign-in code) and the page needs both. If one never arrives, say which, instead of waiting in silence.
   function waiting() {
     clearTimeout(timer);
-    if (got.code && got.wabaId) return;
-    if (got.wabaId) say("Meta has confirmed your number. Waiting for its sign-in code…");
+    if (got.code && got.fin) return;
+    if (got.fin) say("Meta has confirmed your number. Waiting for its sign-in code…");
     else if (got.code) say("Meta has signed you in. Waiting for it to send your account details…");
     timer = setTimeout(function () {
-      if (got.code && got.wabaId) return;
-      say((got.wabaId ? "Meta confirmed your number but didn't send the sign-in code." : got.code ? "Meta signed you in but didn't send your account details." : "Nothing came back from Meta.") + " Nothing has been saved. Press Connect WhatsApp to try again. If it keeps happening, tell us this: " + (seen.length ? "Meta sent: " + seen.join(", ") : "Meta sent nothing") + ".");
+      if (got.code && got.fin) return;
+      say((got.fin ? "Meta confirmed your number but didn't send the sign-in code." : got.code ? "Meta signed you in but never said it had finished." : "Nothing came back from Meta.") + " Nothing has been saved. Press Connect WhatsApp to try again. If it keeps happening, tell us this: " + (seen.length ? "Meta sent: " + seen.join(", ") : "Meta sent nothing") + ".");
     }, 20000);
   }
   function finish() {
-    if (!got.code || !got.wabaId) { waiting(); return; }
+    if (!got.code || !got.fin) { waiting(); return; }
     clearTimeout(timer);
     say("Connecting…");
     fetch("/connect/whatsapp/finish", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ s: S, code: got.code, wabaId: got.wabaId, phoneNumberId: got.phoneNumberId }) })
@@ -475,7 +475,7 @@ const whatsappSignupPage = (nonce: string, s: string) => `<!doctype html><meta c
       seen.push(String(d.event).replace(/[^A-Z_]/g, "").slice(0, 60));
       // FINISH: a new number. FINISH_WHATSAPP_BUSINESS_APP_ONBOARDING: a number from the WhatsApp Business app.
       if (d.event === "FINISH_ONLY_WABA") say("No number was added, so there's nothing to connect yet. Press Connect WhatsApp and choose or add a number.");
-      else if (/^FINISH/.test(d.event)) { got.wabaId = d.data.waba_id; got.phoneNumberId = d.data.phone_number_id; finish(); }
+      else if (/^FINISH/.test(d.event)) { var dd = d.data || {}; seen.push("details: " + Object.keys(dd).join("/").replace(/[^a-z_\\/]/gi, "").slice(0, 80)); got.fin = true; got.wabaId = dd.waba_id || dd.wabaId || undefined; got.phoneNumberId = dd.phone_number_id || dd.phoneNumberId || undefined; finish(); }
       else if (d.event === "CANCEL") say(d.data && d.data.error_message ? "Meta reported a problem: " + d.data.error_message : "Stopped before the end. Press Connect WhatsApp to try again.");
       else if (d.event === "ERROR") say("Meta reported a problem: " + (d.data && d.data.error_message || "unknown"));
     } catch (_) {}
