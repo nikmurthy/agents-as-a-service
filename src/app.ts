@@ -446,8 +446,21 @@ const whatsappSignupPage = (nonce: string, s: string) => `<!doctype html><meta c
 <script nonce="${nonce}">
   var S = ${JSON.stringify(s)}, got = {}, msg = document.getElementById("msg");
   function say(t) { msg.textContent = t; }
+  var seen = [], timer;
+  // Meta sends two things (the account details and a sign-in code) and the page needs both. If one never arrives, say which, instead of waiting in silence.
+  function waiting() {
+    clearTimeout(timer);
+    if (got.code && got.wabaId) return;
+    if (got.wabaId) say("Meta has confirmed your number. Waiting for its sign-in code…");
+    else if (got.code) say("Meta has signed you in. Waiting for it to send your account details…");
+    timer = setTimeout(function () {
+      if (got.code && got.wabaId) return;
+      say((got.wabaId ? "Meta confirmed your number but didn't send the sign-in code." : got.code ? "Meta signed you in but didn't send your account details." : "Nothing came back from Meta.") + " Nothing has been saved. Press Connect WhatsApp to try again. If it keeps happening, tell us this: " + (seen.length ? "Meta sent: " + seen.join(", ") : "Meta sent nothing") + ".");
+    }, 20000);
+  }
   function finish() {
-    if (!got.code || !got.wabaId) return;
+    if (!got.code || !got.wabaId) { waiting(); return; }
+    clearTimeout(timer);
     say("Connecting…");
     fetch("/connect/whatsapp/finish", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ s: S, code: got.code, wabaId: got.wabaId, phoneNumberId: got.phoneNumberId }) })
       .then(function (r) { return r.json().then(function (j) { return [r.ok, j]; }); })
@@ -459,6 +472,7 @@ const whatsappSignupPage = (nonce: string, s: string) => `<!doctype html><meta c
     try {
       var d = JSON.parse(e.data);
       if (d.type !== "WA_EMBEDDED_SIGNUP") return;
+      seen.push(String(d.event).replace(/[^A-Z_]/g, "").slice(0, 60));
       // FINISH: a new number. FINISH_WHATSAPP_BUSINESS_APP_ONBOARDING: a number from the WhatsApp Business app.
       if (d.event === "FINISH_ONLY_WABA") say("No number was added, so there's nothing to connect yet. Press Connect WhatsApp and choose or add a number.");
       else if (/^FINISH/.test(d.event)) { got.wabaId = d.data.waba_id; got.phoneNumberId = d.data.phone_number_id; finish(); }
@@ -468,8 +482,9 @@ const whatsappSignupPage = (nonce: string, s: string) => `<!doctype html><meta c
   });
   window.fbAsyncInit = function () { FB.init({ appId: ${JSON.stringify(env.metaAppId)}, autoLogAppEvents: true, xfbml: false, version: ${JSON.stringify(env.graphApiVersion)} }); };
   document.getElementById("go").addEventListener("click", function () {
+    got = {}; seen = []; say("Waiting for Meta's window…");
     // Embedded Signup v5: which products are offered (new numbers and the WhatsApp Business app) is set in the Facebook Login for Business configuration.
-    FB.login(function (r) { if (r.authResponse && r.authResponse.code) { got.code = r.authResponse.code; finish(); } else say("Stopped before the end. Press Connect WhatsApp to try again."); },
+    FB.login(function (r) { seen.push("login window closed" + (r && r.authResponse && r.authResponse.code ? " with a code" : " without a code")); if (r && r.authResponse && r.authResponse.code) { got.code = r.authResponse.code; finish(); } else if (!got.wabaId) say("Stopped before the end. Press Connect WhatsApp to try again."); else waiting(); },
       { config_id: ${JSON.stringify(env.metaSignupConfigId)}, response_type: "code", override_default_response_type: true, extras: { version: "v5" } });
   });
 </script>

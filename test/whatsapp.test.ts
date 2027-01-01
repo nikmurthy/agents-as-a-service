@@ -105,6 +105,11 @@ test("connect page: needs a valid link, waits for Meta approval, then loads only
   const html = await res.text();
   assert.match(html, /version: "v5"/, "Embedded Signup v5: products come from the configuration");
   assert.doesNotMatch(html, /featureType|sessionInfoVersion/, "the retired v2/v3 options are gone");
+  // The inline script must be valid, and must say so when Meta sends only one of the two things it needs (it used to wait in silence).
+  const script = html.match(/<script nonce="[^"]+">([\s\S]*?)<\/script>/)![1];
+  assert.doesNotThrow(() => new Function(script), "the connect page script parses");
+  assert.match(html, /Nothing has been saved/);
+  assert.match(html, /Waiting for Meta's window/);
 });
 
 test("owner connects their WhatsApp Business app number: token swapped, webhooks subscribed, contacts requested, history not", async () => {
