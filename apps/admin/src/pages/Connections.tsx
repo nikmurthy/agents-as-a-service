@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import { get, post, put } from "../api";
 import { useBiz } from "../ctx";
 import { Card, Empty, ErrorNote, Field, Loading, Page, Status, useAction, useLoad, when } from "../ui";
@@ -10,6 +10,13 @@ export function Connections() {
   const { id, canManage } = useBiz();
   const { data, error, reload } = useLoad(() => get(`/businesses/${id}/connections`), [id]);
   const act = useAction();
+  // Connecting happens in another tab (Meta's window), so check again whenever the person comes back to this one.
+  useEffect(() => {
+    const back = () => { if (document.visibilityState === "visible") reload(); };
+    document.addEventListener("visibilitychange", back);
+    window.addEventListener("focus", back);
+    return () => { document.removeEventListener("visibilitychange", back); window.removeEventListener("focus", back); };
+  }, [reload]);
   const [google, setGoogle] = useState<string>();
   const [jobber, setJobber] = useState<string>();
   const [microsoft, setMicrosoft] = useState<string>();
@@ -54,7 +61,7 @@ export function Connections() {
         </Card>}
         {data.integrations?.facebook?.show && <FacebookPage id={id} onDone={reload} hidden={data.integrations.facebook.hiddenFromBusiness}
           instagram={!!data.integrations.instagram?.show} />}
-        <WhatsAppBusiness id={id} ready={data.whatsappSignupReady} />
+        <WhatsAppBusiness id={id} ready={data.whatsappSignupReady} connected={live.find((c: any) => c.kind === "whatsapp" && c.coexistence)?.label ?? (live.some((c: any) => c.kind === "whatsapp" && c.coexistence) ? "your number" : undefined)} />
         {live.some((c: any) => c.kind === "whatsapp" && c.coexistence) && <WhoToAnswer id={id} value={data.whatsappPeople} onDone={reload} />}
         <WhatsApp id={id} onDone={reload} />
         {(["cliniko", "halaxy", "calendly"] as const).some((k) => data.integrations?.[k]?.show) && <BookingSystem id={id} onDone={reload} shown={data.integrations} />}
@@ -84,7 +91,7 @@ export function Connections() {
 }
 
 /** The sole trader's one number: the one they already use in the WhatsApp Business app (Meta Embedded Signup). */
-function WhatsAppBusiness({ id, ready }: { id: string; ready: boolean }) {
+function WhatsAppBusiness({ id, ready, connected }: { id: string; ready: boolean; connected?: string }) {
   const [link, setLink] = useState<string>();
   const { busy, error, run } = useAction();
   return (
@@ -95,6 +102,7 @@ function WhatsAppBusiness({ id, ready }: { id: string; ready: boolean }) {
         <li>If you answer a customer yourself in the app, the reply waiting here is dropped, so nobody gets two.</li>
         <li>Replies waiting for you are in this app's Inbox. Everything sent from your number also shows in the WhatsApp Business app.</li>
       </ul>
+      {connected && <p className="note">Connected: {connected}. Customer messages to this number now arrive in your Inbox. Use the button below only to connect a different number.</p>}
       {ready ? (<>
         <p className="muted">This opens Meta's own window, where you sign in to Facebook; we never see your password.</p>
         <button disabled={busy} onClick={() => {
@@ -105,7 +113,7 @@ function WhatsAppBusiness({ id, ready }: { id: string; ready: boolean }) {
             const url = (await get(`/businesses/${id}/connections/whatsapp-link`)).url as string;
             if (win && !win.closed) { win.location.href = url; setLink(undefined); opened = true; } else setLink(url);
           }).then(() => { if (!opened) win?.close(); });
-        }}>Click here to connect</button>
+        }}>{connected ? "Connect a different number" : "Click here to connect"}</button>
         {link && <p className="muted">Your browser blocked the new window. <a href={link} target="_blank" rel="noreferrer">Open the connect page</a></p>}
       </>) : <p className="note">Waiting for Meta to approve the platform. Until then, test with a Meta test number below.</p>}
       <ErrorNote message={error} />
