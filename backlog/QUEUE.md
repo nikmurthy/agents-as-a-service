@@ -14,7 +14,6 @@ _Nothing is marked `ready` yet. Triage the ideas below._
 
 | ID | Title | Type | Effort | Score |
 |---|---|---|---|---|
-| HWB-013 | Build the "We've already built yours" page generator | growth | L | 11.3 🚦 |
 | HWB-049 | Admin Flows and Canvas list use cases from the registry instead of by hand | tech-debt | M | 3.5 |
 
 ## 3. Needs you (owner tasks and approvals)
