@@ -1,13 +1,13 @@
 ---
 id: HWB-017
 title: Pre-built page: "Send it the hardest enquiry you get" box, and a test chat that needs no email address
-status: ready
+status: in-review
 type: site
 impact: 4
 urgency: 3
 effort: M
 blocked_by: [HWB-041]
-touches: [src/prospect-chat.ts, src/app.ts, apps/web/app/p, apps/web/components, test/prospect-chat.test.ts]
+touches: [src/prospect-chat.ts, src/prospect-page-html.ts, src/app.ts, test/prospect-chat.test.ts]
 source: sme-convincer-research (12 Dec 2026)
 added: 2026-12-17
 ---

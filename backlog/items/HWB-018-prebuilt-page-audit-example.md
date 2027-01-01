@@ -1,13 +1,13 @@
 ---
 id: HWB-018
 title: Pre-built page: show a real-looking audit trail entry
-status: ready
+status: in-review
 type: site
 impact: 3
 urgency: 3
 effort: S
 blocked_by: [HWB-040, HWB-041]
-touches: [apps/web/app/p, src/prospect-chat.ts, test/prospect-chat.test.ts]
+touches: [src/prospect-chat.ts, src/prospect-page-html.ts, src/app.ts, test/prospect-chat.test.ts]
 source: sme-convincer-research (12 Dec 2026)
 added: 2026-12-17
 ---
