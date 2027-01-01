@@ -16,7 +16,7 @@ import { BookingSystemError } from "../integrations/booking.js";
 import { sendDueWelcomes } from "../web.js";
 
 export const taskList: TaskList = {
-  process_inbound: async (p: any) => answerEnquiry(p.tenantId, p.messageId),
+  process_inbound: async (p: any) => answerEnquiry(p.tenantId, p.messageId, new Date(), { customer: p.customer === true }),
   send_outbox: async (p: any, helpers) => sendOutbox(p.tenantId, p.draftId, helpers.job.attempts, helpers.job.max_attempts),
 
   /** Add a new enquirer to the business's Jobber. A "no" from Jobber is shown in Connections, not retried. */

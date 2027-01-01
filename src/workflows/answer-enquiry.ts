@@ -34,12 +34,13 @@ const ESCALATE_INTENTS = new Set(["emergency", "complaint", "clinical_question"]
  * triage -> (booking) -> draft -> independent review -> waits in the Inbox for the owner (or sends, if automated).
  * Agents judge; the fixed rules here decide what is allowed. Nothing reaches a customer without the owner's approval.
  */
-export async function answerEnquiry(tenantId: string, messageId: string, now = new Date()): Promise<void> {
+/** `opts.customer`: the owner said "It's a customer" about a message that was set aside, so triage can't set it aside again. */
+export async function answerEnquiry(tenantId: string, messageId: string, now = new Date(), opts: { customer?: boolean } = {}): Promise<void> {
   const pushes: { connId: string; conversationId: string }[] = [];
   let watch: { conversationId: string; known: boolean; view: ReturnType<typeof modelView>; route: string } | undefined;
   await withTenantSession(tenantId, async (db) => {
     if (!(await useCaseEnabled(db, "answer_enquiries"))) return;
-    if (await one(db, "select 1 from runs where message_id = $1 and status = 'done'", [messageId])) return; // already handled
+    if (!opts.customer && await one(db, "select 1 from runs where message_id = $1 and status = 'done'", [messageId])) return; // already handled
 
     const tenant = await loadTenant(db, tenantId);
     if (tenant.status === "watching") {
@@ -98,6 +99,10 @@ export async function answerEnquiry(tenantId: string, messageId: string, now = n
 
       // 1. Triage
       const triage = await runAgent<TriageResult>(agents.triage, { message: view, knownCustomer: msg.known, offeredTimes: offered, services: tenant.settings.services.map((s) => s.name) }, ctx, events);
+      if (opts.customer) { // the owner overruled the set-aside: code decides, not the agent
+        if (triage.nextStep === "ignore") triage.nextStep = "reply_with_info";
+        if (triage.intent === "spam") triage.intent = "other";
+      }
       // A new Checkatrade lead: suggest "I'm interested" or "Not for me" (the owner does it in Checkatrade by hand).
       const lead = msg.channel === "checkatrade" && isNewLead(msg.structured) ? suggestForLead(triage) : undefined;
       if (lead) await recordLead(db, { id: messageId, conv_id: msg.conv_id, structured: msg.structured }, lead);

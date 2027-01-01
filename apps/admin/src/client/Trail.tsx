@@ -1,10 +1,10 @@
 import { useEffect, useState } from "react";
-import { Link, useParams } from "react-router-dom";
+import { Link, useNavigate, useParams } from "react-router-dom";
 import { get, post } from "../api";
 import { useBiz } from "../ctx";
 import { Icon } from "../icons";
 import { ErrorNote, Loading, useAction, useLoad, when } from "../ui";
-import { CheckatradeLead, Draft, JobDone, Personal, Quote, WriteReply } from "../pages/Inbox";
+import { CheckatradeLead, Draft, JobDone, Personal, Quote, SetAsideActions, WriteReply } from "../pages/Inbox";
 import { Offer } from "../pages/Queue";
 import { NeedsOk } from "./Today";
 import { FailedSend } from "./FailedSend";
@@ -18,6 +18,7 @@ export function Trail() {
   const conv = useLoad(() => get(`/businesses/${id}/conversations/${convId}`), [id, convId]);
   const trail = useLoad(() => get(`/businesses/${id}/conversations/${convId}/trail`), [id, convId]);
   const reload = () => { conv.reload(); trail.reload(); };
+  const nav = useNavigate();
   const data = conv.data;
   const sending: any[] = data?.drafts.filter((d: any) => d.status === "approved") ?? [];
   useEffect(() => {
@@ -87,6 +88,7 @@ export function Trail() {
                       <span className="muted small">{WHO[e.who] ?? e.who}{e.agent ? ` · ${e.agent.id} agent v${e.agent.version}` : ""}{e.why ? ` · ${e.why}` : ""}</span>
                       {e.authorship && <span className={`tag wrote ${e.authorship}`}>{WROTE[e.authorship]}</span>}
                       {e.authorship === "agent_edited" && e.draftId && <Changes bizId={id} draftId={e.draftId} />}
+                      {e.setAside && <SetAsideActions conv={c} bizId={id} onChange={reload} canManage={canManage} onRemoved={() => nav(`/b/${id}`)} />}
                     </div>
                   </div>
                 </li>
@@ -108,6 +110,7 @@ export function Trail() {
               )}
               {m.subject && <strong>{m.subject}</strong>}
               <p>{m.body ?? <em className="muted">Removed under your data settings</em>}</p>
+              {m.id === lastIn?.id && <SetAsideActions conv={c} bizId={id} onChange={reload} canManage={canManage} onRemoved={() => nav(`/b/${id}`)} />}
             </div>
           ))}
           {sending.map((d: any) => <div key={d.id} className="bubble out sending" role="status"><div className="muted small">Sending…</div><p>{d.body}</p></div>)}

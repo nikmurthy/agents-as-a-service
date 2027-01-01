@@ -218,6 +218,21 @@ export function JobDone({ conv, bizId, onChange }: { conv: any; bizId: string; o
 }
 
 /** A personal chat on the owner's one WhatsApp number (a friend, family): ignore the person, and forget what they said. */
+/** Buttons for a message WorkBot set aside as spam or a personal chat: remove it for good, or say it is a customer after all. */
+export function SetAsideActions({ conv, bizId, onChange, canManage, onRemoved }: { conv: any; bizId: string; onChange: () => void; canManage: boolean; onRemoved?: () => void }) {
+  const { busy, error, run } = useAction();
+  if (!conv.set_aside || !canManage) return null;
+  return (
+    <div className="set-aside-actions">
+      <ErrorNote message={error} />
+      <div className="buttons">
+        <button disabled={busy} onClick={() => run(async () => { await post(`/businesses/${bizId}/conversations/${conv.id}/set-aside-is-customer`); onChange(); })}>It's a customer</button>
+        <button className="danger" disabled={busy} onClick={() => confirm("Remove this message? It can't be undone.") && run(async () => { await post(`/businesses/${bizId}/conversations/${conv.id}/remove-set-aside`); (onRemoved ?? onChange)(); })}>Remove</button>
+      </div>
+    </div>
+  );
+}
+
 export function Personal({ conv, bizId, onChange }: { conv: any; bizId: string; onChange: () => void }) {
   const { busy, error, run } = useAction();
   if (conv.ignored_at) return (
