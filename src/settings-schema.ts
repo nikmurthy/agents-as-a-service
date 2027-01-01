@@ -21,7 +21,8 @@ export const tenantSettingsSchema = z.object({
     /** Only used to offer booking times; left out for businesses that don't book from a diary (DEFAULT_SERVICE_MINUTES). */
     durationMinutes: z.number().int().min(5, "At least 5 minutes").max(24 * 60).nullish().transform((v) => v ?? undefined),
     price: z.string().trim().max(200).optional(),
-  })).max(50),
+  })).max(100),
+  /** No longer written: price-guide items are saved as services with a price. Still read so older businesses keep their ranges. */
   priceGuide: z.array(z.object({
     item: z.string().trim().min(1).max(120),
     range: z.string().trim().min(1).max(120),

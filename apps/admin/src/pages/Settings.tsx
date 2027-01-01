@@ -11,6 +11,21 @@ const CHANNELS: [string, string][] = [["email", "Email enquiries"], ["whatsapp",
 const ROUTES: [string, string][] = [["whatsapp", "WhatsApp"], ["email", "Email"], ["checkatrade_message", "Checkatrade message"], ["sms", "Text"], ["phone", "Phone call"], ["facebook", "Messenger (within 24 hours)"], ["instagram", "Instagram (within 24 hours)"]];
 const DAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
 
+/** One list of services and prices: an older Price guide is folded into the services (no duplicates by name), and no longer saved. */
+function foldPriceGuide(st: any) {
+  const services: any[] = [];
+  const at = new Map<string, number>();
+  const key = (n: string) => String(n ?? "").trim().toLowerCase();
+  for (const x of st.services ?? []) { if (at.has(key(x.name)) && key(x.name)) continue; at.set(key(x.name), services.length); services.push(x); }
+  for (const g of st.priceGuide ?? []) {
+    const i = at.get(key(g.item));
+    if (i === undefined) { at.set(key(g.item), services.length); services.push({ name: g.item, price: g.range }); }
+    else if (!services[i].price) services[i] = { ...services[i], price: g.range };
+  }
+  const { priceGuide, ...rest } = st;
+  return { ...rest, services };
+}
+
 export function Settings() {
   const { id, canManage } = useBiz();
   const { data, error } = useLoad(() => get(`/businesses/${id}/settings`), [id]);
@@ -21,7 +36,7 @@ export function Settings() {
 
 function Form({ id, initial, canEdit }: { id: string; initial: any; canEdit: boolean }) {
   const [name, setName] = useState<string>(initial.name);
-  const [s, setS] = useState<any>(() => structuredClone(initial.settings));
+  const [s, setS] = useState<any>(() => foldPriceGuide(structuredClone(initial.settings)));
   const { busy, error, field, done, run } = useAction();
   const set = (k: string, v: unknown) => setS({ ...s, [k]: v });
   const num = (v: string) => (v === "" ? NaN : Number(v));
@@ -29,7 +44,7 @@ function Form({ id, initial, canEdit }: { id: string; initial: any; canEdit: boo
   // What was last saved, so the page can say "Unsaved changes" and warn before leaving with them (Dec 2026: edits were
   // lost because the save message showed at the very bottom of the page, out of sight).
   const snapshot = () => JSON.stringify({ name, s });
-  const [savedAs, setSavedAs] = useState(() => JSON.stringify({ name: initial.name, s: initial.settings }));
+  const [savedAs, setSavedAs] = useState(() => JSON.stringify({ name: initial.name, s: foldPriceGuide(structuredClone(initial.settings)) }));
   const dirty = snapshot() !== savedAs;
   useEffect(() => {
     if (!dirty) return;
@@ -88,30 +103,18 @@ function Form({ id, initial, canEdit }: { id: string; initial: any; canEdit: boo
 
           <QuoteDaysCard value={s.quoteDays} onChange={(v) => set("quoteDays", v)} />
 
-          <Card title="Services">
+          <Card title="Services and prices">
+            <p className="muted">What you do and what it costs. A price can be a range ("£12–£18 per m²"), "from £45" or "Free". The assistant gives prices as a guide only.</p>
             {(s.services ?? []).map((sv: any, i: number) => (
               <div key={i} className="grid three">
                 <Field label="Name"><input value={sv.name} onChange={(e) => set("services", s.services.map((x: any, j: number) => (j === i ? { ...x, name: e.target.value } : x)))} /></Field>
                 {(books || sv.durationMinutes != null) && <Field label="Minutes" hint={books ? "How long to book. Leave empty for an hour." : undefined}><input type="number" min={5} value={sv.durationMinutes ?? ""} onChange={(e) => set("services", s.services.map((x: any, j: number) => (j === i ? { ...x, durationMinutes: e.target.value === "" ? undefined : num(e.target.value) } : x)))} /></Field>}
-                <Field label="Price (optional)"><input value={sv.price ?? ""} onChange={(e) => set("services", s.services.map((x: any, j: number) => (j === i ? { ...x, price: e.target.value || undefined } : x)))} /></Field>
+                <Field label="Price or range (optional)"><input value={sv.price ?? ""} onChange={(e) => set("services", s.services.map((x: any, j: number) => (j === i ? { ...x, price: e.target.value || undefined } : x)))} /></Field>
                 <button type="button" onClick={() => set("services", s.services.filter((_: any, j: number) => j !== i))}>Remove</button>
               </div>
             ))}
-            <button type="button" onClick={() => set("services", [...(s.services ?? []), { name: "" }])}>Add a service</button>
+            <button type="button" onClick={() => set("services", [...(s.services ?? []), { name: "" }])}>Add a service or price</button>
           </Card>
-
-          <Card title="Price guide">
-            <p className="muted">Rough prices the assistant may quote.</p>
-            {(s.priceGuide ?? []).map((p: any, i: number) => (
-              <div key={i} className="grid three">
-                <Field label="Item"><input value={p.item} onChange={(e) => set("priceGuide", s.priceGuide.map((x: any, j: number) => (j === i ? { ...x, item: e.target.value } : x)))} /></Field>
-                <Field label="Range"><input value={p.range} onChange={(e) => set("priceGuide", s.priceGuide.map((x: any, j: number) => (j === i ? { ...x, range: e.target.value } : x)))} /></Field>
-                <button type="button" onClick={() => set("priceGuide", s.priceGuide.filter((_: any, j: number) => j !== i))}>Remove</button>
-              </div>
-            ))}
-            <button type="button" onClick={() => set("priceGuide", [...(s.priceGuide ?? []), { item: "", range: "" }])}>Add a price</button>
-          </Card>
-
 
           <Card title="Suppliers and usual materials">
             <p className="muted">Where you buy materials, and what a job usually needs. This is only saved for now: nothing is sent to a supplier.</p>
@@ -199,12 +202,11 @@ function FillIn({ id, s, setS }: { id: string; s: any; setS: (v: any) => void })
   const add = () => {
     if (!got) return;
     const services = got.services.filter((x, i) => !skip.has(`s${i}`) && !have.has(x.name.toLowerCase()));
-    const guide = got.priceGuide.filter((_, i) => !skip.has(`p${i}`));
+    const guide = got.priceGuide.filter((_, i) => !skip.has(`p${i}`)).map((g) => ({ name: g.item, price: g.range }));
     const areas = got.serviceArea.filter((_, i) => !skip.has(`a${i}`));
     setS({
       ...s,
-      services: [...(s.services ?? []), ...services],
-      ...(guide.length ? { priceGuide: [...(s.priceGuide ?? []), ...guide] } : {}),
+      services: foldPriceGuide({ services: [...(s.services ?? []), ...services], priceGuide: guide.map((g) => ({ item: g.name, range: g.price })) }).services,
       ...(got.workingHours && !skip.has("h") ? { workingHours: got.workingHours } : {}),
       ...(areas.length ? { serviceArea: [...new Set([...(s.serviceArea ?? []), ...areas])] } : {}),
     });
@@ -231,7 +233,7 @@ function FillIn({ id, s, setS }: { id: string; s: any; setS: (v: any) => void })
               {x.name}{x.price ? ` · ${x.price}` : ""}{have.has(x.name.toLowerCase()) ? " (already listed)" : ""}</label>))}</>}
           {got.workingHours && <><h3>Opening hours</h3>
             <label className="check"><input type="checkbox" checked={!skip.has("h")} onChange={tick("h")} />{days(got.workingHours.days)}, {got.workingHours.start} to {got.workingHours.end} (replaces your current hours)</label></>}
-          {got.priceGuide.length > 0 && <><h3>Price guide</h3>{got.priceGuide.map((x, i) => (
+          {got.priceGuide.length > 0 && <><h3>Prices</h3>{got.priceGuide.map((x, i) => (
             <label key={i} className="check"><input type="checkbox" checked={!skip.has(`p${i}`)} onChange={tick(`p${i}`)} />{x.item}: {x.range}</label>))}</>}
           {got.serviceArea.length > 0 && <><h3>Areas</h3>{got.serviceArea.map((x, i) => (
             <label key={i} className="check"><input type="checkbox" checked={!skip.has(`a${i}`)} onChange={tick(`a${i}`)} />{x}</label>))}</>}

@@ -36,6 +36,7 @@ import { feed, trail } from "./feed.js";
 import { weekNumbers } from "../workflows/weekly-summary.js";
 import { ownerReport, platformReport } from "../reports.js";
 import { workerStatus } from "../worker-watch.js";
+import { mergeServicesAndPrices } from "../services-merge.js";
 import { createTestBusiness } from "../test-business.js";
 import { forgetSeoCache, seoOverrides, sitePages } from "../seo.js";
 import { FEATURES, featureModes, featuresFor, setFeatureMode, type FeatureId } from "../features.js";
@@ -576,7 +577,9 @@ admin.put("/businesses/:id/settings", async (c) => {
     if (!old) throw notFound();
     // Keep settings the form doesn't manage (e.g. pinned agent versions); everything the form does manage is replaced.
     const kept = Object.fromEntries(Object.entries(old.settings).filter(([k]) => !known.includes(k)));
-    const next = { ...kept, ...body.settings };
+    // One list of services and prices: fold any price guide into the services and stop writing it.
+    const { priceGuide, ...rest } = body.settings;
+    const next = { ...kept, ...rest, services: mergeServicesAndPrices(rest.services, priceGuide) };
     await db.query("update tenants set settings = $1, name = $2 where id = app_current_tenant()", [next, body.name ?? old.name]);
     await audit(db, { tenantId, actor: actor.audit, action: "settings.updated", entity: "tenant", entityId: tenantId, detail: { previous: withoutExamples(old.settings), previousName: old.name } });
     // Supplier changes name only counts and ids: no supplier email or material text in the audit trail.

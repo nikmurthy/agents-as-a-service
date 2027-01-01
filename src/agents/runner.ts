@@ -1,3 +1,4 @@
+import { mergeServicesAndPrices } from "../services-merge.js";
 import type { AgentDefinition, ReplyStyle, RunEvent, Tenant } from "../types.js";
 import { env } from "../env.js";
 import { tools, type ToolContext, type ToolName } from "./tools.js";
@@ -29,14 +30,15 @@ export function styleLines(st: ReplyStyle | undefined): string[] {
 
 export function tenantSummary(tenant: Tenant, now: Date): string {
   const s = tenant.settings;
+  const services = mergeServicesAndPrices(s.services, s.priceGuide); // an old business may still hold a separate price guide
   const local = utcToLocal(now, s.timezone);
   return [
     `Name: ${tenant.name}`,
     `Tone: ${s.tone}`,
     `Sign-off: ${s.signOff}`,
     s.serviceArea?.length ? `Service area (postcode districts): ${s.serviceArea.join(", ")}` : undefined,
-    `Services: ${s.services.map((x) => `${x.name}${[x.durationMinutes ? `${x.durationMinutes} min` : "", x.price ?? ""].filter(Boolean).length ? ` (${[x.durationMinutes ? `${x.durationMinutes} min` : "", x.price ?? ""].filter(Boolean).join(", ")})` : ""}`).join("; ")}`,
-    s.priceGuide?.length ? `Price guide (ranges only, never a firm quote):\n${s.priceGuide.map((p) => `  - ${p.item}: ${p.range}`).join("\n")}` : undefined,
+    `Services: ${services.map((x) => `${x.name}${[x.durationMinutes ? `${x.durationMinutes} min` : "", x.price ?? ""].filter(Boolean).length ? ` (${[x.durationMinutes ? `${x.durationMinutes} min` : "", x.price ?? ""].filter(Boolean).join(", ")})` : ""}`).join("; ")}`,
+    services.some((x) => x.price) ? "Prices (ranges only, never a firm quote): where a service shows a price or range, give it as a guide and say the owner confirms the final price." : undefined,
     ...styleLines(s.replyStyle),
     s.replyGuidance ? `How to shape replies: ${s.replyGuidance}` : undefined,
     `Working hours: ${s.workingHours.start}-${s.workingHours.end}, days ${s.workingHours.days.join(",")} (1=Mon)`,
