@@ -1,7 +1,7 @@
 ---
 id: HWB-042
 title: Pre-built page 5/5: "Make this mine" starts the trial and carries the draft into setup
-status: in-review
+status: merged
 pr: 180
 type: feature
 impact: 5

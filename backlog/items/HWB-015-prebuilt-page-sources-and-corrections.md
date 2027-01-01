@@ -1,7 +1,7 @@
 ---
 id: HWB-015
 title: Pre-built page: label where each fact came from and add "this is wrong" buttons
-status: in-review
+status: merged
 pr: 179
 type: site
 impact: 4

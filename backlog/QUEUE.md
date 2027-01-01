@@ -8,12 +8,18 @@ Open gates: meta-approval, meta-account-restored, dpia, google-verification, fir
 
 Take the first group from the top. Items in a group touch the same files, so do them in **one branch, one PR**.
 
-_Nothing is marked `ready` yet. Triage the ideas below._
+### Group 1 (2 items, shared files)
+
+| ID | Title | Type | Effort | Score |
+|---|---|---|---|---|
+| HWB-018 | Pre-built page: show a real-looking audit trail entry | site | S | 15 |
+| HWB-017 | Pre-built page: "Send it the hardest enquiry you get" box, and a test chat that needs no email address | site | M | 8.5 |
 
 ## 2. Needs triage (ideas without enough detail to build)
 
 | ID | Title | Type | Effort | Score |
 |---|---|---|---|---|
+| HWB-013 | Build the "We've already built yours" page generator | growth | L | 11.3 🚦 |
 | HWB-049 | Admin Flows and Canvas list use cases from the registry instead of by hand | tech-debt | M | 3.5 |
 
 ## 3. Needs you (owner tasks and approvals)
@@ -37,9 +43,6 @@ _Nothing is marked `ready` yet. Triage the ideas below._
 | ID | Title | Waiting on |
 |---|---|---|
 | HWB-011 | Customers connect their own WhatsApp number with Embedded Signup | meta-approval |
-| HWB-013 | Build the "We've already built yours" page generator | HWB-041, HWB-042 |
-| HWB-017 | Pre-built page: "Send it the hardest enquiry you get" box, and a test chat that needs no email address | HWB-041 |
-| HWB-018 | Pre-built page: show a real-looking audit trail entry | HWB-041 |
 | HWB-028 | Billing (Stripe) and self-serve sign-up | first-customer-live |
 | HWB-030 | Separate development and production Supabase projects; restrict database network access to the app host | owner-decision |
 | HWB-047 | Order materials 3/3: when a job is confirmed, draft the supplier order for delivery the day before | HWB-046 |
@@ -49,10 +52,3 @@ _Nothing is marked `ready` yet. Triage the ideas below._
 | ID | Title | Type | Effort | Score |
 |---|---|---|---|---|
 | HWB-010 | Finish Meta app review, Tech Provider status and Embedded Signup | owner-task | L | 5.5 |
-| HWB-015 | Pre-built page: label where each fact came from and add "this is wrong" buttons | site | M | 8.5 |
-| HWB-041 | Pre-built page 4/5: a 10-message test chat on the page, no email address needed | feature | M | 11 |
-| HWB-042 | Pre-built page 5/5: "Make this mine" starts the trial and carries the draft into setup | feature | M | 12.5 |
-| HWB-069 | Settings: one "Services and prices" card instead of Services plus Price guide | feature | M | 7.5 |
-| HWB-070 | Owners can remove a set-aside (spam) message, or mark it as a customer | feature | M | 7.5 |
-| HWB-071 | Admin: switch a demo business to another template | feature | M | 6.5 |
-| HWB-074 | Quote days (b): quote visits are only offered on quote days | feature | M | 8.5 |
