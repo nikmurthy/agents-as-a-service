@@ -143,11 +143,18 @@ export async function stopIgnoring(tenantId: string, conversationId: string, act
  * store the connection (replacing any earlier WhatsApp number), and ask for the saved-contacts list once.
  * Message history is deliberately not requested: it would pull in personal chats.
  */
-export async function finishWhatsAppSignup(tenantId: string, s: { code: string; wabaId: string; phoneNumberId?: string }, actor: string) {
+export async function finishWhatsAppSignup(tenantId: string, s: { code: string; wabaId?: string; phoneNumberId?: string }, actor: string) {
   const { accessToken } = await clients.whatsapp.exchangeSignupCode(s.code);
-  await clients.whatsapp.subscribeApp(s.wabaId, accessToken);
+  // Meta's popup sometimes finishes without naming the account. The token knows which account it was granted, so ask Meta.
+  let wabaId = s.wabaId;
+  if (!wabaId) {
+    const found = await clients.whatsapp.accountsForToken(accessToken);
+    if (found.length !== 1) throw new Error(found.length ? "Meta granted more than one WhatsApp account" : "Meta didn't name a WhatsApp account");
+    wabaId = found[0];
+  }
+  await clients.whatsapp.subscribeApp(wabaId, accessToken);
   // The Business-app flow may report only the account; its number is then the account's only one.
-  const phoneNumberId = s.phoneNumberId ?? (await clients.whatsapp.accountNumbers(s.wabaId, accessToken))[0];
+  const phoneNumberId = s.phoneNumberId ?? (await clients.whatsapp.accountNumbers(wabaId, accessToken))[0];
   if (!phoneNumberId) throw new Error("No phone number on that WhatsApp account");
   const sender = { phoneNumberId, accessToken };
   const info = await clients.whatsapp.numberInfo(sender);
@@ -163,7 +170,7 @@ export async function finishWhatsAppSignup(tenantId: string, s: { code: string; 
     await db.query(
       `insert into channel_connections (tenant_id, kind, external_id, label, secret_ciphertext, config) values (app_current_tenant(), 'whatsapp', $1, $2, $3, $4)
        on conflict (kind, external_id) do update set label = excluded.label, secret_ciphertext = excluded.secret_ciphertext, config = excluded.config, status = 'active', last_error = null`,
-      [phoneNumberId, info.displayPhone ?? null, encryptJson(pin ? { accessToken, pin } : { accessToken }), { coexistence: info.onBusinessApp, wabaId: s.wabaId, verifiedName: info.verifiedName }]);
+      [phoneNumberId, info.displayPhone ?? null, encryptJson(pin ? { accessToken, pin } : { accessToken }), { coexistence: info.onBusinessApp, wabaId, verifiedName: info.verifiedName }]);
     await audit(db, { tenantId, actor, action: "whatsapp.connected", detail: { coexistence: info.onBusinessApp, registered: !!pin } });
   });
   if (info.onBusinessApp) {

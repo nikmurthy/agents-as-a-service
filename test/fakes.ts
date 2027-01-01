@@ -48,6 +48,7 @@ export function fakeWhatsApp() {
       signup.push(`subscribe:${wabaId}:${token}`);
     },
     accountNumbers: async () => ["BIZ_APP_NUMBER"],
+    accountsForToken: async (token) => token.includes("NOWABA-NONE") ? [] : token.includes("NOWABA-TWO") ? ["WABA-A", "WABA-B"] : ["WABA-FOUND"],
     numberInfo: async (from) => {
       if (from.phoneNumberId.startsWith("999")) throw new Error("Meta 400: Unsupported get request");
       return ({ displayPhone: "+44 7700 900777", verifiedName: "Sole Trader", onBusinessApp: !from.phoneNumberId.endsWith("NOT_ON_APP") });

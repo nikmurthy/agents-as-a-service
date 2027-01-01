@@ -18,6 +18,8 @@ export interface WhatsAppClient {
   /** Asks Meta to send this business's messages to our webhook. */
   subscribeApp(wabaId: string, accessToken: string): Promise<void>;
   accountNumbers(wabaId: string, accessToken: string): Promise<string[]>;
+  /** The WhatsApp Business Account ids this token was granted, read from Meta's debug_token (for when the popup doesn't report one). */
+  accountsForToken(accessToken: string): Promise<string[]>;
   numberInfo(from: WaSender): Promise<{ displayPhone?: string; verifiedName?: string; onBusinessApp: boolean }>;
   /** One-off: Meta sends the contacts saved in the WhatsApp Business app to the webhook (smb_app_state_sync). */
   requestContactSync(from: WaSender): Promise<{ requestId?: string }>;
@@ -82,6 +84,12 @@ export const whatsAppCloud: WhatsAppClient = {
   async accountNumbers(wabaId, accessToken) {
     const j = await graphCall(`${wabaId}/phone_numbers`, accessToken, { query: { fields: "id" } });
     return (j.data ?? []).map((n: any) => String(n.id));
+  },
+  async accountsForToken(accessToken) {
+    const j = await graphCall("debug_token", "", { query: { input_token: accessToken, access_token: `${env.metaAppId}|${env.metaAppSecret}` } });
+    const scopes: any[] = j?.data?.granular_scopes ?? [];
+    const ids = scopes.filter((g) => g?.scope === "whatsapp_business_management").flatMap((g) => g?.target_ids ?? []);
+    return [...new Set(ids.map(String))];
   },
   async numberInfo(from) {
     const j = await graphCall(from.phoneNumberId, from.accessToken, { query: { fields: "display_phone_number,verified_name,is_on_biz_app,platform_type" } });

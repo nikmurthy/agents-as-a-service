@@ -323,3 +323,20 @@ test("Meta accepts a reply, then can't deliver it: the Inbox says why instead of
 async function setPeople(people: string) {
   await withTenant(A, (db) => db.query("update tenants set settings = settings || $1::jsonb where id = app_current_tenant()", [{ whatsappPeople: people }]));
 }
+
+test("Meta's popup finishes without naming the account: it's worked out from the token, or the connection is refused", async () => {
+  const s = new URL(whatsappConnectLink(A)).searchParams.get("s")!;
+  const post = (code: string) => app.request("/connect/whatsapp/finish", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ s, code }) });
+
+  const before = wa.signup.length;
+  const ok = await post("c9");
+  assert.equal(ok.status, 200);
+  assert.deepEqual(wa.signup.slice(before, before + 2), ["exchange:c9", "subscribe:WABA-FOUND:biz-token-c9"]);
+
+  for (const code of ["NOWABA-NONE", "NOWABA-TWO"]) {
+    const n = wa.signup.length;
+    const res = await post(code);
+    assert.equal(res.status, 502, `${code}: never guess an account`);
+    assert.ok(!wa.signup.slice(n).some((x) => x.startsWith("subscribe:")), "nothing subscribed");
+  }
+});
