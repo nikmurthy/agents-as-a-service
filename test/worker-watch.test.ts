@@ -57,3 +57,13 @@ test("a job overdue by 10+ minutes alerts the admins once, shows on /health, and
   assert.equal(sent.length, 4);
   assert.match(sent[2].subject, /running again/);
 });
+
+test("a job that has used up its tries is not a stopped worker: the queue will never pick it up again", async () => {
+  resetWorkerAlert(); sent.length = 0;
+  await age(60);
+  await getPool().query("update graphile_worker._private_jobs set attempts = max_attempts, last_error = 'gave up'");
+  const s = await checkWorker();
+  assert.equal(s.state, "ok");
+  assert.equal(s.overdueJobs, 0);
+  assert.equal(sent.length, 0);
+});
