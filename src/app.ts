@@ -67,6 +67,12 @@ app.post("/p/:token/chat", async (c) => {
   if (!page) return c.json({ ok: false, reason: "ended" }, 404, headers);
   const body = await c.req.json().catch(() => null);
   if (!body || typeof body !== "object") return c.json({ ok: false, reason: "invalid" }, 400, headers);
+  // Same human check as the corrections box, when it is on. The widget is reset after every message, so each one carries a fresh token.
+  if (env.humanCheckReady) {
+    const t = typeof (body as any).human === "string" ? (body as any).human : "";
+    const human = t ? await clients.humanCheck.verify(t, ip || undefined).catch(() => false) : false;
+    if (!human) return c.json({ ok: false, reason: "human" }, 400, headers);
+  }
   const r = await prospectChat(page, (body as any).message);
   if (r.kind === "invalid") return c.json({ ok: false, reason: "invalid" }, 400, headers);
   if (r.kind === "limit") return c.json({ ok: false, reason: "limit", message: "That's the 10 messages for this page. To keep going, press Make this mine and we'll set you up." }, 429, headers);

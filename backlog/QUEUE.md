@@ -8,12 +8,7 @@ Open gates: meta-approval, meta-account-restored, dpia, google-verification, fir
 
 Take the first group from the top. Items in a group touch the same files, so do them in **one branch, one PR**.
 
-### Group 1 (2 items, shared files)
-
-| ID | Title | Type | Effort | Score |
-|---|---|---|---|---|
-| HWB-018 | Pre-built page: show a real-looking audit trail entry | site | S | 15 |
-| HWB-017 | Pre-built page: "Send it the hardest enquiry you get" box, and a test chat that needs no email address | site | M | 8.5 |
+_Nothing is marked `ready` yet. Triage the ideas below._
 
 ## 2. Needs triage (ideas without enough detail to build)
 
@@ -52,3 +47,5 @@ Take the first group from the top. Items in a group touch the same files, so do 
 | ID | Title | Type | Effort | Score |
 |---|---|---|---|---|
 | HWB-010 | Finish Meta app review, Tech Provider status and Embedded Signup | owner-task | L | 5.5 |
+| HWB-017 | Pre-built page: "Send it the hardest enquiry you get" box, and a test chat that needs no email address | site | M | 8.5 |
+| HWB-018 | Pre-built page: show a real-looking audit trail entry | site | S | 15 |
