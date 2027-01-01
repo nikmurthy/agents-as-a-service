@@ -110,6 +110,17 @@ test("connect page: needs a valid link, waits for Meta approval, then loads only
   assert.doesNotThrow(() => new Function(script), "the connect page script parses");
   assert.match(html, /Nothing has been saved/);
   assert.match(html, /Waiting for Meta's window/);
+  assert.match(html, /class="hg"/, "a moving hourglass while it works");
+  assert.match(html, /RETURN = ""/, "no return address on an old-style link");
+
+  // A link made from the admin app remembers where to send the person back to; anywhere else is ignored.
+  const back = "https://platform.example/app/#/b/abc/connections";
+  const withBack = await (await app.request(whatsappConnectLink(A, back).replace("https://platform.example", ""))).text();
+  assert.ok(withBack.includes(`RETURN = ${JSON.stringify(back)}`), "sent back to the screen the link was made from");
+  for (const evil of ["https://evil.example/app/", "https://platform.example/other", "javascript:alert(1)"]) {
+    const t = await (await app.request(whatsappConnectLink(A, evil).replace("https://platform.example", ""))).text();
+    assert.match(t, /RETURN = ""/, `${evil} is not allowed`);
+  }
 });
 
 test("owner connects their WhatsApp Business app number: token swapped, webhooks subscribed, contacts requested, history not", async () => {

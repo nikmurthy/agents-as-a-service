@@ -102,7 +102,6 @@ function WhatsAppBusiness({ id, ready, connected }: { id: string; ready: boolean
         <li>If you answer a customer yourself in the app, the reply waiting here is dropped, so nobody gets two.</li>
         <li>Replies waiting for you are in this app's Inbox. Everything sent from your number also shows in the WhatsApp Business app.</li>
       </ul>
-      {connected && <p className="note">Connected: {connected}. Customer messages to this number now arrive in your Inbox. Use the button below only to connect a different number.</p>}
       {ready ? (<>
         <p className="muted">This opens Meta's own window, where you sign in to Facebook; we never see your password.</p>
         <button disabled={busy} onClick={() => {
@@ -110,10 +109,10 @@ function WhatsAppBusiness({ id, ready, connected }: { id: string; ready: boolean
           const win = window.open("", "_blank");
           let opened = false;
           run(async () => {
-            const url = (await get(`/businesses/${id}/connections/whatsapp-link`)).url as string;
+            const url = (await get(`/businesses/${id}/connections/whatsapp-link?return=${encodeURIComponent(window.location.href)}`)).url as string;
             if (win && !win.closed) { win.location.href = url; setLink(undefined); opened = true; } else setLink(url);
           }).then(() => { if (!opened) win?.close(); });
-        }}>{connected ? "Connect a different number" : "Click here to connect"}</button>
+        }}>{connected ? `Connected to ${connected} · Click here to connect a different number` : "Click here to connect"}</button>
         {link && <p className="muted">Your browser blocked the new window. <a href={link} target="_blank" rel="noreferrer">Open the connect page</a></p>}
       </>) : <p className="note">Waiting for Meta to approve the platform. Until then, test with a Meta test number below.</p>}
       <ErrorNote message={error} />
