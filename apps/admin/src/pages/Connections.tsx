@@ -96,9 +96,17 @@ function WhatsAppBusiness({ id, ready }: { id: string; ready: boolean }) {
         <li>Replies waiting for you are in this app's Inbox. Everything sent from your number also shows in the WhatsApp Business app.</li>
       </ul>
       {ready ? (<>
-        <p className="muted">Make a one-time link for the owner. They sign in to Facebook in Meta's own window; we never see their password.</p>
-        <button disabled={busy} onClick={() => run(async () => setLink((await get(`/businesses/${id}/connections/whatsapp-link`)).url))}>Click here to connect</button>
-        {link && <p><code className="wrap">{link}</code> <button type="button" onClick={() => navigator.clipboard.writeText(link)}>Copy</button></p>}
+        <p className="muted">This opens Meta's own window, where you sign in to Facebook; we never see your password.</p>
+        <button disabled={busy} onClick={() => {
+          // Open the window straight away (inside the click) so the browser doesn't block it, then send it to the link once we have it.
+          const win = window.open("", "_blank");
+          let opened = false;
+          run(async () => {
+            const url = (await get(`/businesses/${id}/connections/whatsapp-link`)).url as string;
+            if (win && !win.closed) { win.location.href = url; setLink(undefined); opened = true; } else setLink(url);
+          }).then(() => { if (!opened) win?.close(); });
+        }}>Click here to connect</button>
+        {link && <p className="muted">Your browser blocked the new window. <a href={link} target="_blank" rel="noreferrer">Open the connect page</a></p>}
       </>) : <p className="note">Waiting for Meta to approve the platform. Until then, test with a Meta test number below.</p>}
       <ErrorNote message={error} />
     </Card>
