@@ -97,7 +97,7 @@ function WhatsAppBusiness({ id, ready }: { id: string; ready: boolean }) {
       </ul>
       {ready ? (<>
         <p className="muted">Make a one-time link for the owner. They sign in to Facebook in Meta's own window; we never see their password.</p>
-        <button disabled={busy} onClick={() => run(async () => setLink((await get(`/businesses/${id}/connections/whatsapp-link`)).url))}>Make a connect link</button>
+        <button disabled={busy} onClick={() => run(async () => setLink((await get(`/businesses/${id}/connections/whatsapp-link`)).url))}>Click here to connect</button>
         {link && <p><code className="wrap">{link}</code> <button type="button" onClick={() => navigator.clipboard.writeText(link)}>Copy</button></p>}
       </>) : <p className="note">Waiting for Meta to approve the platform. Until then, test with a Meta test number below.</p>}
       <ErrorNote message={error} />

@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from "react";
 import { Link } from "react-router-dom";
-import { get, post } from "../api";
+import { get, post, put } from "../api";
 import type { Me } from "../App";
 import { panel } from "../panel";
 import { slugify } from "../slug";
@@ -30,6 +30,7 @@ export function Businesses({ me }: { me: Me }) {
                 {b.last_message_at && <span className="muted">{when(b.last_message_at)}</span>}
               </div>
             </Link>
+            {panel === "team" && me.isAdmin && <RenameBusiness id={b.id} name={b.name} onDone={reload} />}
             {(b.locations ?? []).length > 1 && (
               <ul className="branches" aria-label={`Locations of ${b.name}`} style={{ listStyle: "none", margin: "4px 0 8px", padding: "0 0 0 28px" }}>
                 {b.locations.map((l: any) => (
@@ -41,6 +42,21 @@ export function Businesses({ me }: { me: Me }) {
         ))}
       </div>
     </Page>
+  );
+}
+
+function RenameBusiness({ id, name, onDone }: { id: string; name: string; onDone: () => void }) {
+  const { busy, error, run } = useAction();
+  const [editing, setEditing] = useState(false);
+  const [value, setValue] = useState(name);
+  if (!editing) return <p style={{ margin: "0 0 8px 28px" }}><button type="button" className="link" onClick={() => { setValue(name); setEditing(true); }}>Rename</button></p>;
+  return (
+    <form style={{ margin: "0 0 8px 28px" }} onSubmit={(e) => { e.preventDefault(); run(async () => { await put(`/businesses/${id}/name`, { name: value }); setEditing(false); onDone(); }); }}>
+      <input aria-label={`New name for ${name}`} required maxLength={120} value={value} onChange={(e) => setValue(e.target.value)} />{" "}
+      <button className="primary" disabled={busy || !value.trim()}>Save name</button>{" "}
+      <button type="button" disabled={busy} onClick={() => setEditing(false)}>Cancel</button>
+      <ErrorNote message={error} />
+    </form>
   );
 }
 

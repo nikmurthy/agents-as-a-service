@@ -570,6 +570,19 @@ admin.get("/businesses/:id/settings", async (c) => {
   return c.json({ name: t.name, pack: t.pack, status: t.status, settings: t.settings, books: t.books, canEdit: role === "admin" || role === "owner" });
 });
 
+// Quick rename from the Businesses list. Only the name changes; the short name (slug) stays as it is.
+admin.put("/businesses/:id/name", async (c) => {
+  const { tenantId, actor } = tenantAccess(c, c.req.param("id"), "manage");
+  const body = await parse(c, z.object({ name: z.string().trim().min(1).max(120) }));
+  await withTenant(tenantId, async (db) => {
+    const old = await one<{ name: string }>(db, "select name from tenants where id = app_current_tenant() for update");
+    if (!old) throw notFound();
+    await db.query("update tenants set name = $1 where id = app_current_tenant()", [body.name]);
+    await audit(db, { tenantId, actor: actor.audit, action: "tenant.renamed", entity: "tenant", entityId: tenantId, detail: { previousName: old.name } });
+  });
+  return c.json({ ok: true, name: body.name });
+});
+
 admin.put("/businesses/:id/settings", async (c) => {
   const { tenantId, actor } = tenantAccess(c, c.req.param("id"), "manage");
   const body = await parse(c, z.object({ name: z.string().trim().min(1).max(120).optional(), settings: tenantSettingsSchema }));
