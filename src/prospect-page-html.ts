@@ -20,6 +20,7 @@ h2{color:var(--ink);font-size:1.3rem;letter-spacing:-0.02em;margin:2.25rem 0 .75
 .owner{border-left:4px solid var(--green)}.muted{color:var(--muted);font-size:15px}.mono{font-family:"IBM Plex Mono",ui-monospace,monospace;font-size:14px}
 ul{padding-left:1.1rem}.wrong{margin-left:.25rem;border:1px solid #D5DBD7;background:#fff;color:#0F2A24;border-radius:8px;padding:.15rem .6rem;font:600 14px Inter,system-ui,sans-serif;cursor:pointer}li{margin:.4rem 0}
 .chat textarea{width:100%;min-height:5rem;border:1px solid #C9D2CD;border-radius:10px;padding:.6rem .75rem;font:inherit;color:var(--ink);background:#fff}.chat button{margin-top:.5rem;min-height:48px;padding:0 1.25rem;border:0;border-radius:10px;background:#1F7A5C;color:#fff;font:600 16px Inter,system-ui,sans-serif;cursor:pointer}.chat button[disabled]{opacity:.6}
+.mine input{height:3rem;border:1px solid #C9D2CD;border-radius:10px;padding:0 .75rem;font:inherit;color:var(--ink);background:#fff;width:100%;margin:.25rem 0 .75rem}.mine label{font-weight:600;color:var(--ink);font-size:15px}.mine button{display:block;width:100%;min-height:48px;border:0;border-radius:10px;background:#1F7A5C;color:#fff;font:600 16px Inter,system-ui,sans-serif;cursor:pointer}.mine .hp{position:absolute;left:-9999px}
 .calc{display:grid;gap:.75rem}.calc label{display:flex;flex-direction:column;gap:.25rem;font-weight:600;color:var(--ink);font-size:15px}.calc input{height:3rem;border:1px solid #C9D2CD;border-radius:10px;padding:0 .75rem;font:inherit;color:var(--ink);background:#fff}.sum{font-size:18px;color:var(--ink);margin:1rem 0 .5rem}
 </style>
 <body><main><p class="word"><span style="color:#0F2A24">HeyWork</span><span>Bot</span></p>${body}</main></body></html>`;
@@ -53,6 +54,20 @@ document.addEventListener("click",function(e){var b=e.target;if(b&&b.classList&&
 
 export function endedPage(): string {
   return shell("This link has ended · HeyWorkBot", `<h1>This link has ended.</h1><p>If you were sent it by someone at HeyWorkBot, ask them for a new one.</p>`);
+}
+
+export function claimedPage(): string {
+  return shell("You're on the list · HeyWorkBot", `<h1>Thanks, we have it.</h1><p>We'll be in touch by email to set you up. Nothing is sent to your customers until you say so.</p>`);
+}
+
+export function claimFormPage(p: Pick<ProspectPage, "business_name">, message?: string): string {
+  return shell("Make this mine · HeyWorkBot", `<h1>Make this mine</h1>${claimFormHtml(p, message)}`);
+}
+
+/** HWB-042: the "Make this mine" form. Asks only for a name and email; says plainly what happens next. */
+function claimFormHtml(p: Pick<ProspectPage, "business_name">, message?: string): string {
+  return `<div class="card mine"><p>Free for 2 weeks, up to 20 enquiries, no card. The 2 weeks start once we've set up ${esc(p.business_name)} with you. Nothing is sent to your customers until you say so.</p>${message ? `<p role="alert"><strong>${esc(message)}</strong></p>` : ""}
+<form method="post" action="" id="mine"><label for="mn">Your name</label><input id="mn" name="name" autocomplete="name" required minlength="2" maxlength="100"><label for="me">Your email</label><input id="me" name="email" type="email" autocomplete="email" required maxlength="254"><input class="hp" name="company" tabindex="-1" autocomplete="off" aria-hidden="true"><button type="submit">Make this mine</button></form></div>`;
 }
 
 export function prospectPageHtml(p: Pick<ProspectPage, "id" | "business_name" | "trade" | "facts" | "sample_enquiries">, corrections: Pick<ProspectCorrection, "fact_key" | "note">[] = []): string {
@@ -92,5 +107,5 @@ function add(l,t,c){var d=document.createElement("div");d.className="card"+(c?" 
 go.addEventListener("click",function(){var m=inp.value.trim();if(m.length<3)return;go.disabled=true;if(!started){started=true;if(window.hwbTrack)window.hwbTrack("prospect_chat_started")}
 fetch(location.pathname.replace(/\\/$/,"")+"/chat",{method:"POST",headers:{"content-type":"application/json"},credentials:"omit",referrerPolicy:"no-referrer",body:JSON.stringify({message:m})}).then(function(r){return r.json()}).then(function(j){go.disabled=false;
 if(j.ok){add("A customer writes",m);if(j.kind==="reply"){add(j.label,j.text)}else{add(j.label,j.reason,"owner")}inp.value="";note.textContent=j.remaining+" of 10 messages left."}
-else if(j.reason==="limit"){note.textContent=j.message}else if(j.reason==="invalid"){note.textContent="Please type a message of a few words."}else{note.textContent="Something went wrong. Please try again in a little while."}}).catch(function(){go.disabled=false;note.textContent="Something went wrong. Please try again in a little while."})});})();</script><h2>${esc(DATA_HEADING)}</h2><ul>${DATA_POINTS.map(([t, x]) => `<li><strong>${esc(t)}</strong> ${esc(x)}</li>`).join("")}</ul><p class="muted">More on the <a href="https://heyworkbot.com/trust">trust page</a>.</p>${CORRECTION_SCRIPT}${prospectAnalyticsScript(p.id)}`);
+else if(j.reason==="limit"){note.textContent=j.message}else if(j.reason==="invalid"){note.textContent="Please type a message of a few words."}else{note.textContent="Something went wrong. Please try again in a little while."}}).catch(function(){go.disabled=false;note.textContent="Something went wrong. Please try again in a little while."})});})();</script><h2>Make this mine</h2>${claimFormHtml(p)}<h2>${esc(DATA_HEADING)}</h2><ul>${DATA_POINTS.map(([t, x]) => `<li><strong>${esc(t)}</strong> ${esc(x)}</li>`).join("")}</ul><p class="muted">More on the <a href="https://heyworkbot.com/trust">trust page</a>.</p>${CORRECTION_SCRIPT}${prospectAnalyticsScript(p.id)}`);
 }
