@@ -14,7 +14,7 @@ export function Footer() {
         <a href="/privacy" className="text-muted">Privacy</a>
         <a href="/terms" className="text-muted">Terms</a>
         <a href="/llms.txt" className="text-muted">For AI assistants</a>
-        <span>© 2026 heyworkbot.com · Registered in {COMPANY.registeredIn}, company no. {COMPANY.number} · {COMPANY.email}</span>
+        <span>© 2027 heyworkbot.com · Registered in {COMPANY.registeredIn}, company no. {COMPANY.number} · {COMPANY.email}</span>
       </nav>
     </footer>
   );
