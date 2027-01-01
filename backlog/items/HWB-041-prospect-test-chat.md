@@ -1,7 +1,7 @@
 ---
 id: HWB-041
 title: Pre-built page 4/5: a 10-message test chat on the page, no email address needed
-status: in-review
+status: merged
 pr: 181
 type: feature
 impact: 5

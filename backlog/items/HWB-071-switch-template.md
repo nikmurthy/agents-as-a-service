@@ -1,7 +1,7 @@
 ---
 id: HWB-071
 title: Admin: switch a demo business to another template
-status: in-review
+status: merged
 pr: 163
 type: feature
 impact: 2
