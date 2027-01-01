@@ -47,5 +47,3 @@ _Nothing is marked `ready` yet. Triage the ideas below._
 | ID | Title | Type | Effort | Score |
 |---|---|---|---|---|
 | HWB-010 | Finish Meta app review, Tech Provider status and Embedded Signup | owner-task | L | 5.5 |
-| HWB-017 | Pre-built page: "Send it the hardest enquiry you get" box, and a test chat that needs no email address | site | M | 8.5 |
-| HWB-018 | Pre-built page: show a real-looking audit trail entry | site | S | 15 |

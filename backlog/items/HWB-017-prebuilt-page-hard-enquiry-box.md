@@ -1,7 +1,7 @@
 ---
 id: HWB-017
 title: Pre-built page: "Send it the hardest enquiry you get" box, and a test chat that needs no email address
-status: in-review
+status: merged
 pr: 186
 type: site
 impact: 4
