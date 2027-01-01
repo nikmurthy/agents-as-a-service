@@ -819,7 +819,8 @@ admin.get("/businesses/:id/connections", async (c) => {
 
 admin.get("/businesses/:id/connections/whatsapp-link", (c) => {
   const { tenantId } = tenantAccess(c, c.req.param("id"), "manage");
-  return c.json({ url: whatsappConnectLink(tenantId) });
+  // The page that asked (the Connections screen) is where the connect page sends the person back to afterwards.
+  return c.json({ url: whatsappConnectLink(tenantId, c.req.query("return")) });
 });
 
 /** On a sole trader's one WhatsApp number: answer only new people and existing customers (default), or everyone. */

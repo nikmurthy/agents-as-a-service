@@ -14,7 +14,7 @@ import { connectJobber, jobberRedirectUri } from "./lead-push.js";
 import { connectGoogleBusiness, googleBusinessRedirectUri } from "./google-business.js";
 import { accountingRedirectUri, connectAccounting, isAccountingKind } from "./accounting.js";
 import { ACCOUNTING_NAMES } from "./integrations/accounting.js";
-import { whatsappConnectLink } from "./whatsapp-link.js";
+import { whatsappConnectLink, safeReturn } from "./whatsapp-link.js";
 import { admin } from "./admin/routes.js";
 import { adminApp } from "./admin/static.js";
 import { workerStatus } from "./worker-watch.js";
@@ -410,7 +410,8 @@ export { whatsappConnectLink };
 
 app.get("/connect/whatsapp", (c) => {
   const s = c.req.query("s") ?? "";
-  if (!verify<{ t: string; exp?: number }>(s)) return c.html(page("This link has expired. Ask for a new one."), 400);
+  const state = verify<{ t: string; exp?: number; r?: string }>(s);
+  if (!state) return c.html(page("This link has expired. Ask for a new one."), 400);
   if (!env.metaAppId || !env.metaSignupConfigId) return c.html(page("Connecting a WhatsApp Business app number isn't switched on yet. It's waiting for Meta's approval."), 503);
   const nonce = randomToken(12);
   c.header("Content-Security-Policy", [
@@ -418,12 +419,12 @@ app.get("/connect/whatsapp", (c) => {
     "connect-src 'self' https://*.facebook.com", "img-src 'self' data: https:", "style-src 'unsafe-inline'",
     "frame-ancestors 'none'", "base-uri 'none'", "form-action 'self'",
   ].join("; "));
-  return c.html(whatsappSignupPage(nonce, s));
+  return c.html(whatsappSignupPage(nonce, s, safeReturn(state.r)));
 });
 
 app.post("/connect/whatsapp/finish", async (c) => {
   const b = await c.req.json().catch(() => ({}));
-  const state = verify<{ t: string; exp?: number }>(String(b.s ?? ""));
+  const state = verify<{ t: string; exp?: number; r?: string }>(String(b.s ?? ""));
   const ok = (v: unknown) => typeof v === "string" && /^[\w-]{1,512}$/.test(v);
   if (!state || !ok(b.code) || (b.wabaId != null && !ok(b.wabaId)) || (b.phoneNumberId != null && !ok(b.phoneNumberId))) return c.json({ message: "Something went wrong. Please try the link again." }, 400);
   try {
@@ -435,37 +436,77 @@ app.post("/connect/whatsapp/finish", async (c) => {
   }
 });
 
-const whatsappSignupPage = (nonce: string, s: string) => `<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+const whatsappSignupPage = (nonce: string, s: string, returnTo?: string) => `<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Connect your WhatsApp</title>
-<body style="font-family:Inter,system-ui,sans-serif;max-width:32rem;margin:3rem auto;padding:0 1rem;line-height:1.6;font-size:18px;color:#3E4C48;background:#F4F6F3">
-<h1 style="font-size:1.5rem;color:#0F2A24">Connect your WhatsApp</h1>
+<style>
+  body{font-family:Inter,system-ui,sans-serif;max-width:32rem;margin:2.5rem auto;padding:0 1rem;line-height:1.6;font-size:18px;color:#3E4C48;background:#F4F6F3}
+  .brand{font-weight:700;letter-spacing:-0.03em;font-size:1.3rem;color:#0F2A24}.brand span{color:#1F7A5C}
+  h1{font-size:1.5rem;color:#0F2A24;margin:1.2rem 0 .5rem}
+  .card{background:#fff;border:1px solid #E1E6E2;border-radius:12px;padding:1.25rem 1.5rem;margin:1rem 0}
+  button.go{font-family:inherit;font-size:1.1rem;font-weight:600;min-height:48px;padding:0 1.5rem;border-radius:8px;border:0;background:#1F7A5C;color:#fff;cursor:pointer}
+  #status{text-align:center;padding:1.5rem 1rem}#status[hidden]{display:none}
+  #status .title{font-size:1.25rem;font-weight:600;color:#0F2A24;margin:.6rem 0 .2rem}#status .detail{margin:0;color:#5A6662}
+  .icon{height:48px;display:flex;justify-content:center;align-items:center}
+  .hg,.tick,.cross{display:none}
+  #status.wait .hg{display:block;animation:flip 2.4s ease-in-out infinite}
+  #status.ok .tick,#status.bad .cross{display:flex;width:44px;height:44px;border-radius:50%;align-items:center;justify-content:center;font-weight:700;font-size:1.4rem;color:#fff}
+  #status.ok .tick{background:#1F7A5C}#status.bad .cross{background:#B3412E}
+  @keyframes flip{0%,35%{transform:rotate(0)}65%,100%{transform:rotate(180deg)}}
+  @media (prefers-reduced-motion:reduce){#status.wait .hg{animation:none}}
+  #back{display:inline-block;margin-top:.8rem;color:#1F7A5C;font-weight:600}#back[hidden]{display:none}
+  .small{font-size:.9rem;color:#5A6662}
+</style>
+<body>
+<div class="brand">HeyWork<span>Bot</span></div>
+<h1>Connect your WhatsApp</h1>
+<div id="intro">
 <p>You'll sign in to Facebook in Meta's own window, then choose the number you want HeyWorkBot to answer from. Use the number you already have in the WhatsApp Business app, or add a new one. We never see your Facebook password.</p>
 <ul><li>If you use the WhatsApp Business app, keep it on your phone and carry on using it exactly as now.</li><li>Your personal chats stay yours: people saved in your phone are left alone.</li></ul>
-<button id="go" style="font-family:inherit;font-size:1.1rem;font-weight:600;min-height:48px;padding:0 1.5rem;border-radius:8px;border:0;background:#1F7A5C;color:#fff;cursor:pointer">Connect WhatsApp</button>
-<p id="msg" role="status"></p>
+</div>
+<p><button id="go" class="go">Connect WhatsApp</button></p>
+<div id="status" class="card" role="status" aria-live="polite" hidden>
+  <div class="icon">
+    <svg class="hg" width="44" height="44" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 2h12v4.5a6 6 0 0 1-3 5.2.6.6 0 0 0 0 .6 6 6 0 0 1 3 5.2V22H6v-4.5a6 6 0 0 1 3-5.2.6.6 0 0 0 0-.6A6 6 0 0 1 6 6.5z" fill="none" stroke="#1F7A5C" stroke-width="1.8" stroke-linejoin="round"/><path d="M8.6 5.5h6.8L12 9.5z" fill="#8FD6B4"/><path d="M8 20h8l-4-4z" fill="#1F7A5C"/></svg>
+    <span class="tick" aria-hidden="true">&#10003;</span><span class="cross" aria-hidden="true">!</span>
+  </div>
+  <p class="title" id="t"></p><p class="detail" id="d"></p>
+  <a id="back" href="#" hidden>Take me back now</a>
+</div>
 <script nonce="${nonce}">
-  var S = ${JSON.stringify(s)}, got = {}, msg = document.getElementById("msg");
-  function say(t) { msg.textContent = t; }
-  var seen = [], timer;
-  // Meta sends two things (the account details and a sign-in code) and the page needs both. If one never arrives, say which, instead of waiting in silence.
+  var S = ${JSON.stringify(s)}, RETURN = ${JSON.stringify(returnTo ?? "").replace(/</g, "\\u003c")}, got = {}, seen = [], timer;
+  var box = document.getElementById("status"), goBtn = document.getElementById("go"), intro = document.getElementById("intro"), back = document.getElementById("back");
+  // kind: wait (hourglass), ok (tick), bad (needs another go)
+  function show(kind, title, detail) {
+    box.hidden = false; box.className = "card " + kind;
+    document.getElementById("t").textContent = title; document.getElementById("d").textContent = detail || "";
+    goBtn.parentNode.hidden = kind !== "bad"; intro.hidden = kind === "ok";
+    if (kind === "bad") goBtn.textContent = "Try again";
+  }
+  function say(t) { show("bad", t, ""); }
+  // Meta sends two things (a "finished" message and a sign-in code) and the page needs both. If one never arrives, say which, instead of waiting in silence.
   function waiting() {
     clearTimeout(timer);
     if (got.code && got.fin) return;
-    if (got.fin) say("Meta has confirmed your number. Waiting for its sign-in code…");
-    else if (got.code) say("Meta has signed you in. Waiting for it to send your account details…");
+    if (got.fin) show("wait", "Almost there…", "Meta has confirmed your number. Waiting for its sign-in code.");
+    else if (got.code) show("wait", "Almost there…", "Meta has signed you in. Waiting for it to finish.");
     timer = setTimeout(function () {
       if (got.code && got.fin) return;
-      say((got.fin ? "Meta confirmed your number but didn't send the sign-in code." : got.code ? "Meta signed you in but never said it had finished." : "Nothing came back from Meta.") + " Nothing has been saved. Press Connect WhatsApp to try again. If it keeps happening, tell us this: " + (seen.length ? "Meta sent: " + seen.join(", ") : "Meta sent nothing") + ".");
+      show("bad", (got.fin ? "Meta confirmed your number but didn't send the sign-in code." : got.code ? "Meta signed you in but never said it had finished." : "Nothing came back from Meta."),
+        "Nothing has been saved. Press Try again. If it keeps happening, tell us this: " + (seen.length ? "Meta sent: " + seen.join(", ") : "Meta sent nothing") + ".");
     }, 20000);
+  }
+  function done(display) {
+    show("ok", display ? "Connected to " + display : "Connected", RETURN ? "Taking you back…" : "You can close this page.");
+    if (RETURN) { back.hidden = false; back.href = RETURN; setTimeout(function () { location.href = RETURN; }, 2500); }
   }
   function finish() {
     if (!got.code || !got.fin) { waiting(); return; }
     clearTimeout(timer);
-    say("Connecting…");
+    show("wait", "Connecting your number…", "This takes a few seconds. Please keep this page open.");
     fetch("/connect/whatsapp/finish", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ s: S, code: got.code, wabaId: got.wabaId, phoneNumberId: got.phoneNumberId }) })
       .then(function (r) { return r.json().then(function (j) { return [r.ok, j]; }); })
-      .then(function (x) { say(x[0] ? "Connected ✓ " + (x[1].display || "Your number") + " is linked. You can close this page." : x[1].message); })
-      .catch(function () { say("Something went wrong. Please try again."); });
+      .then(function (x) { if (x[0]) done(x[1].display); else show("bad", x[1].message, "Nothing has been saved."); })
+      .catch(function () { show("bad", "Something went wrong.", "Please try again."); });
   }
   window.addEventListener("message", function (e) {
     if (!/facebook\\.com$/.test(new URL(e.origin).hostname)) return;
@@ -474,17 +515,18 @@ const whatsappSignupPage = (nonce: string, s: string) => `<!doctype html><meta c
       if (d.type !== "WA_EMBEDDED_SIGNUP") return;
       seen.push(String(d.event).replace(/[^A-Z_]/g, "").slice(0, 60));
       // FINISH: a new number. FINISH_WHATSAPP_BUSINESS_APP_ONBOARDING: a number from the WhatsApp Business app.
-      if (d.event === "FINISH_ONLY_WABA") say("No number was added, so there's nothing to connect yet. Press Connect WhatsApp and choose or add a number.");
+      if (d.event === "FINISH_ONLY_WABA") say("No number was added, so there's nothing to connect yet. Press Try again and choose or add a number.");
       else if (/^FINISH/.test(d.event)) { var dd = d.data || {}; seen.push("details: " + Object.keys(dd).join("/").replace(/[^a-z_\\/]/gi, "").slice(0, 80)); got.fin = true; got.wabaId = dd.waba_id || dd.wabaId || undefined; got.phoneNumberId = dd.phone_number_id || dd.phoneNumberId || undefined; finish(); }
-      else if (d.event === "CANCEL") say(d.data && d.data.error_message ? "Meta reported a problem: " + d.data.error_message : "Stopped before the end. Press Connect WhatsApp to try again.");
+      else if (d.event === "CANCEL") say(d.data && d.data.error_message ? "Meta reported a problem: " + d.data.error_message : "Stopped before the end. Press Try again.");
       else if (d.event === "ERROR") say("Meta reported a problem: " + (d.data && d.data.error_message || "unknown"));
     } catch (_) {}
   });
   window.fbAsyncInit = function () { FB.init({ appId: ${JSON.stringify(env.metaAppId)}, autoLogAppEvents: true, xfbml: false, version: ${JSON.stringify(env.graphApiVersion)} }); };
-  document.getElementById("go").addEventListener("click", function () {
-    got = {}; seen = []; say("Waiting for Meta's window…");
+  goBtn.addEventListener("click", function () {
+    got = {}; seen = []; clearTimeout(timer);
+    show("wait", "Waiting for Meta's window", "Follow the steps in the window that just opened. Keep this page open: it updates by itself when you finish.");
     // Embedded Signup v5: which products are offered (new numbers and the WhatsApp Business app) is set in the Facebook Login for Business configuration.
-    FB.login(function (r) { seen.push("login window closed" + (r && r.authResponse && r.authResponse.code ? " with a code" : " without a code")); if (r && r.authResponse && r.authResponse.code) { got.code = r.authResponse.code; finish(); } else if (!got.wabaId) say("Stopped before the end. Press Connect WhatsApp to try again."); else waiting(); },
+    FB.login(function (r) { seen.push("login window closed" + (r && r.authResponse && r.authResponse.code ? " with a code" : " without a code")); if (r && r.authResponse && r.authResponse.code) { got.code = r.authResponse.code; finish(); } else if (!got.fin) say("Stopped before the end. Press Try again."); else waiting(); },
       { config_id: ${JSON.stringify(env.metaSignupConfigId)}, response_type: "code", override_default_response_type: true, extras: { version: "v5" } });
   });
 </script>
