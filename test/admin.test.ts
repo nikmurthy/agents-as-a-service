@@ -187,6 +187,19 @@ test("staff can look and decide on replies but not change settings or people", a
   assert.equal((await api("staffA", "POST", `/businesses/${A}/drafts/${draftId}/reject`)).status, 200);
 });
 
+test("rename a business: managers can, staff and other businesses can't, and it is audited", async () => {
+  const before = (await api("ownerA", "GET", `/businesses/${A}/settings`)).json.name;
+  assert.equal((await api("staffA", "PUT", `/businesses/${A}/name`, { name: "Nope" })).status, 403);
+  assert.equal((await api("ownerB", "PUT", `/businesses/${A}/name`, { name: "Nope" })).status, 404);
+  assert.equal((await api("ownerA", "PUT", `/businesses/${A}/name`, { name: "   " })).status, 400);
+  const ok = await api("ownerA", "PUT", `/businesses/${A}/name`, { name: "  Tom's floor fitting service " });
+  assert.equal(ok.status, 200);
+  assert.equal((await api("ownerA", "GET", `/businesses/${A}/settings`)).json.name, "Tom's floor fitting service");
+  const a = await withTenant(A, (db) => one<{ detail: any }>(db, "select detail from audit_log where action = 'tenant.renamed' order by at desc limit 1"));
+  assert.equal(a?.detail.previousName, before);
+  await api("ownerA", "PUT", `/businesses/${A}/name`, { name: before });
+});
+
 test("owner edits settings; invalid settings are refused with a clear reason; unmanaged keys survive", async () => {
   await withTenant(A, (db) => db.query("update tenants set settings = settings || '{\"agentVersions\": {\"triage\": \"1\"}}'"));
   const cur = (await api("ownerA", "GET", `/businesses/${A}/settings`)).json;
