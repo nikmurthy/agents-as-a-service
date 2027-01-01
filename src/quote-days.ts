@@ -51,3 +51,8 @@ export function filterQuoteSlots<S extends { start: string; end: string }>(q: Qu
     return s.start.slice(11, 16) >= q!.window.start && s.end.slice(11, 16) <= q!.window.end;
   });
 }
+
+/** Is this service a quote / measure-up visit? Decided here, not by the agent, from the service name. */
+export function isQuoteService(service?: string | null): boolean {
+  return !!service && /\b(quote|quotation|measure|measuring|measure-up|survey|estimate|estimating)\b/i.test(service);
+}
